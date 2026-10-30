@@ -1,59 +1,116 @@
-# Gurkirat Singh Ater — Portfolio
+# Gurkirat Singh Ater — portfolio
 
-CS Honours @ University of Guelph · AI Specialization & Statistics Minor.
+Computer Science (Co-op) student at the University of Guelph · Area of emphasis in Artificial
+Intelligence · Intended minor in Statistics.
 
-A dark, AI-themed portfolio built with **Next.js 15 (App Router)**, **TypeScript**, **Tailwind CSS**,
-**Framer Motion** and **Lucide** icons. No backend, no API keys.
+A static site generated from one content file. No framework, no backend, no API keys or
+environment variables. The output is plain HTML, CSS and a small script, so it can be hosted
+anywhere that serves files.
 
-## Getting started
+## Working on it
 
-Requires Node.js 18.18+ (20+ recommended).
+Requires Node.js 20.11 or later.
 
 ```bash
-npm install
-npm run dev        # http://localhost:3000
-npm run build      # production build
-npm start          # serve the production build
-npm run lint       # ESLint (next/core-web-vitals + TypeScript)
-npm run typecheck  # tsc --noEmit
+npm install          # installs playwright-core, used only by the browser tests
+npm run dev          # builds to dist/ and serves it at http://localhost:4321, rebuilding on change
+npm run build        # writes the site to dist/
 ```
 
-Deploys as-is to Vercel (import the repo, no settings needed) or any host that runs `next start`.
+To deploy, upload the contents of `dist/` to any static host (GitHub Pages, Netlify,
+Cloudflare Pages, …). `.github/workflows/deploy.yml` publishes to GitHub Pages on every push
+to `main` once Pages is enabled for the repository (Settings → Pages → Source: GitHub Actions).
+Then set `person.siteUrl` in `content/site.mjs` so canonical and social-preview tags are generated.
 
 ## Where things live
 
 | Path | What it is |
 |---|---|
-| `src/content/portfolioData.ts` | **Everything the site says**: profile, links, projects, skills, certifications, awards, timeline, terminal script |
-| `src/app/layout.tsx` | Fonts (self-hosted Inter + JetBrains Mono), metadata |
-| `src/app/page.tsx` | Page composition |
-| `src/app/globals.css` | Design tokens, glass + rotating glow-border effects, reduced-motion rules |
-| `src/components/ui/NeuralBackground.tsx` | Canvas neural network: drifting nodes, synapse links, cursor "firing", floating math/code glyphs |
-| `src/components/ui/Hero.tsx` | Terminal typing intro + GitHub / LinkedIn / Resume / Email links |
-| `src/components/ui/AIModelGraph.tsx` | Interactive SVG neural network "model card" (About section) |
-| `src/components/ui/ProjectsSection.tsx`, `ProjectCard.tsx`, `ProjectModal.tsx` | Filterable project grid (All · AI/Agents · Systems/C · Games/Java) and detail modal |
-| `src/components/ui/ExperienceTimeline.tsx` | Scroll-filled timeline |
-| `src/components/ui/SkillsGrid.tsx` | Skill category filters, skill → project links, certifications, awards |
-| `src/components/ui/ContactSection.tsx`, `InteractiveTerminal.tsx` | Contact links and a working mini shell |
-| `public/` | Resume PDF, project screenshots, icon |
+| `content/site.mjs` | Everything the site says: bio, projects, skills, education, links |
+| `src/render.mjs` | HTML templates for the home page and case-study pages |
+| `src/styles.css` | The design system: tokens, type, layout, components |
+| `src/main.js` | Progressive enhancement: neural-network background, hero entrance, reveals, parallax, magnetic buttons, custom cursor, nav indicator, mobile menu, contact form, copy email |
+| `public/` | Fonts, images and the icon, copied to `dist/` as they are |
+| `scripts/` | Build, dev server, static checks and browser tests |
+| `test/` | Unit tests (`node --test`) |
 
-## Editing content
+### Night and day, and the background
 
-- **Add a project:** append to `projects` in `portfolioData.ts`. `categories` controls which filter
-  tabs show it; `images` (optional) go in `public/images/`.
-- **Skills:** each skill has a `category` and optional `usedIn` project slugs — those power the
-  "used in N projects" coverage bars and the clickable links under the skill grid.
-- **Resume:** replace `public/Gurkirat_Singh_Ater_Resume.pdf` (or change `profile.resume`).
+The site opens in night mode (cool near-black, electric-cyan accent). The clock switch in the
+header flips to day mode (paper, deep-teal accent) for the rest of that visitor's session.
+Colours for both modes are tokens at the top of `src/styles.css`.
 
-## Terminal commands
+Behind every page a canvas draws a neural constellation: nodes that drift, link up when close
+and reach toward the pointer, with a few math and code glyphs floating through. It pauses when
+the tab is hidden, uses fewer nodes on phones, and draws one still frame under
+`prefers-reduced-motion`.
 
-`help`, `whoami`, `projects`, `open <project>`, `skills [ai|languages|web|tools]`, `certs`, `awards`,
-`experience`, `education`, `contact`, `email`, `resume`, `github`, `linkedin`, `cd <section>`,
-`history`, `clear` — with ↑/↓ history and Tab completion.
+### The visitor counter
 
-## Accessibility & performance
+The corner badge and the visitor log show a unique-visitor count from the free Abacus counting
+API (`person.visitorCounter` in `content/site.mjs`; set it to `null` to remove it). Each browser
+is counted once. Open the site once with `?me` on each of your own browsers so your visits
+aren't counted (`?me=off` undoes it). Visits from `localhost` go to a separate `-dev` counter.
+If the API can't be reached, nothing about the counter shows.
 
-- Every animation respects `prefers-reduced-motion` (the canvas draws one still frame).
-- The canvas pauses when the tab is hidden and scales node count to screen size.
-- Modal traps focus, closes on Escape, and supports ←/→ to step through projects.
-- No horizontal scroll from 375px up; zero console errors in production.
+### The contact form
+
+Messages are delivered to `person.email` by FormSubmit (formsubmit.co). The very first message
+triggers an activation email to that address; click its link once and every message after
+arrives normally. Set `contact.form` to `false` to remove the form.
+
+### Adding a project
+
+Append an object to `projects` in `content/site.mjs`. `layout` picks how it
+appears on the home page: `feature` (large, full width), `dark`
+(complementary split on a dark band) or `brief` (compact). Every project also
+gets a case-study page at `<slug>.html`. Put screenshots in `public/images/`
+and list them in `gallery`; a project with `gallery: []` shows a system diagram
+built from its `approach.steps` instead. The tests fail if a field the layout
+needs, an image, or its alt text is missing.
+
+### Optional settings
+
+- `person.resume`: a path under `public/` (now `files/gurkirat-singh-ater-resume.pdf`).
+  Set to `null` to hide every resume link.
+- `person.siteUrl`: the deployed URL, for canonical and Open Graph tags.
+
+## Checks
+
+```bash
+npm test             # content integrity, templates, and the static checks on a fresh build
+npm run check        # build, then check links, anchors, images, alt text, headings, blocked names
+npm run check:links  # the same, plus a live request to every external link
+npm run test:visual  # opens every page in Chrome at 4 widths, saves screenshots to .visual/,
+                     # and fails on sideways scrolling, console errors, broken images,
+                     # a broken mobile menu or nav links that miss their section
+npm run test:all     # all of the above, plus a reduced-motion browser pass
+```
+
+The browser tests use your installed Google Chrome through `playwright-core`;
+no browser is downloaded. Set `CHROME_PATH` to use another Chromium build.
+
+`scripts/blocklist.mjs` lists names that must never appear on the published
+site. The checks scan `content/` and everything in `dist/` for them.
+
+## Images
+
+The M.E.D.I.Q. screenshots are from the real project running locally on its bundled synthetic
+data. Projects without screenshots use the generated system diagram until real ones are added.
+
+## Fonts
+
+Newsreader (display), Inter (text) and JetBrains Mono (metadata), self-hosted
+from `public/fonts/` (all under the SIL Open Font License). If they fail to
+load, the stacks fall back to system fonts.
+
+## Motion
+
+Every animation uses the same easing and durations (the `--ease`, `--t-*`
+tokens in `src/styles.css`), and only transform and opacity, so it stays on the
+compositor. The hero plays one entrance once the fonts load; sections reveal
+as they scroll in; screenshots are uncovered by a curtain in their project's
+stage colour. All of it, including the neural background, is off under
+`prefers-reduced-motion`; the background then draws a single still frame. Small
+and touch screens skip the grain layer and the parallax, and run the background
+with fewer nodes at a lower frame rate.

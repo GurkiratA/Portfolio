@@ -1,32 +1,23 @@
 {
-  "name": "gurkirat-portfolio",
+  "name": "gurkirat-singh-ater-portfolio",
   "version": "1.0.0",
   "private": true,
-  "description": "Gurkirat Singh Ater's portfolio — CS Honours, AI specialization, Statistics minor.",
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+  "description": "Gurkirat Singh Ater's portfolio: a static site generated from content/site.mjs.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.11"
   },
-  "dependencies": {
-    "framer-motion": "^14.8.0",
-    "lucide-react": "^1.64.0",
-    "next": "^15.5.28",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+  "scripts": {
+    "dev": "node scripts/serve.mjs --watch",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/serve.mjs",
+    "check": "node scripts/build.mjs && node scripts/check.mjs",
+    "check:links": "node scripts/build.mjs && node scripts/check.mjs --online",
+    "test": "node --test test/*.test.mjs",
+    "test:visual": "node scripts/visual.mjs",
+    "test:all": "npm test && npm run check && npm run test:visual && node scripts/visual.mjs --reduced-motion"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.7",
-    "@types/node": "^22.20.5",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "autoprefixer": "^10.6.2",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "^15.5.28",
-    "postcss": "^8.5.32",
-    "tailwindcss": "^3.4.19",
-    "typescript": "^5.9.3"
+    "playwright-core": "1.56.1"
   }
 }
