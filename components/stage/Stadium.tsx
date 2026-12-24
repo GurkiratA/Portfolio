@@ -375,6 +375,9 @@ function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
     kit.dome.visible = day > 0.001
     u.uOn.value = s.on * (1 - day)
     const rising = clamp((s.on - 0.05) / 0.8)
+    // By day the page is pale, so an unlit stadium would be a dark band across it. It fades to the page instead.
+    const seen = mix(1, smooth(clamp(c.light / 0.7)), day).toFixed(3)
+    if (gl.domElement.style.opacity !== seen) gl.domElement.style.opacity = seen
     u.uLight.value = c.light * mix(0.06, 1, rising) * (1 - s.off * 0.93 * (1 - day))
 
     // 4b. What is being played: the match, one player on their own, or the shot in the footer.

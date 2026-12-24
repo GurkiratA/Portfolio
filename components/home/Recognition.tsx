@@ -35,6 +35,7 @@ export function Recognition() {
             </ul>
           </div>
         </div>
+        <div aria-hidden="true" className="cups-end" />
         <span data-cue="cups-out" data-cue-at="0" className="absolute bottom-[-40svh] h-px w-px" />
       </div>
       <div className="ground ground-stand" style={{ '--stand': `url(${asset('/images/stage/stand.webp')})`, '--stand-day': `url(${asset('/images/stage/stand-day.webp')})` } as React.CSSProperties}><div className="frame py-24 lg:py-28">

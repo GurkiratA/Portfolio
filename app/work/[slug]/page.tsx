@@ -53,7 +53,7 @@ export default async function Work({ params }: Props) {
       <div data-cue={`${p.slug}-out`} data-cue-at="0.02" className="relative">
         <Study project={p} />
 
-        <nav aria-label="More projects" className="border-t border-line">
+        <nav aria-label="More projects" className="border-t border-line bg-linear-to-b from-transparent to-midnight">
           <div className="frame flex flex-wrap items-baseline justify-between gap-x-10 gap-y-6 py-16">
             <Link href={`/work/${next.slug}/`} className="group">
               <span className="block">Next project, number {next.shirt.no}</span>

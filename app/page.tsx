@@ -17,7 +17,7 @@ export default function Home() {
       <Timeline />
       <Skills groups={skills} projects={projects.map(({ slug, name, shirt }) => ({ slug, name, no: shirt.no }))} />
       <Recognition />
-      <span data-cue="quiet" data-cue-at="0" className="block h-px" />
+      <span data-cue="quiet" data-cue-at="0" className="relative -mt-px block h-px" />
       <Contact />
     </main>
   )

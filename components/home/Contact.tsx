@@ -22,6 +22,7 @@ export function Contact() {
     <section id="contact" data-cue="contact" data-cue-at="0.33" aria-labelledby="contact-title" className="relative flex min-h-svh flex-col justify-end lg:justify-center">
       <div aria-hidden="true" className="profile-shade" />
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-40 bg-linear-to-b from-midnight to-transparent" />
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-midnight to-transparent" />
       <GoalPad />
       <div className="frame pointer-events-none relative grid pt-[46svh] pb-16 lg:grid-cols-12 lg:py-32">
         <div className="flex flex-col items-start *:pointer-events-auto lg:col-span-7">

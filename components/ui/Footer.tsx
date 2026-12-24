@@ -6,7 +6,7 @@ import { Visitors } from './Visitors'
 
 export function Footer() {
   return (
-    <footer className="relative z-10 border-t border-line/70 bg-midnight">
+    <footer className="relative z-10 bg-midnight">
       <div className="frame flex flex-col gap-8 py-10 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="semi text-white" translate="no">{site.name}</p>
