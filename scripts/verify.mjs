@@ -301,6 +301,17 @@ async function scene(browser, plain) {
   check('A small tug on the rope does nothing', (await drag(12)) === 'false')
   check('Pulling the rope down starts a day match', (await drag(55)) === 'true')
   check('Pulling it again brings the night back', (await drag(55)) === 'false')
+  // The ball comes to a mouse that is near it, but not to one on its way to a button.
+  const under = (x, y) => page.evaluate(([a, b]) => document.elementFromPoint(a, b).closest('button, a, .pad')?.className || '', [x, y])
+  const knot = await rope.boundingBox()
+  const [mx, my] = [Math.round(knot.x + 10), Math.round(knot.y + 95)]
+  await page.mouse.move(mx, my, { steps: 5 })
+  const reached = (x, y, want) => page.waitForFunction(([a, b, c]) => document.elementFromPoint(a, b).closest('button, a, .pad')?.className.includes(c), [x, y, want], { timeout: 15000 }).then(() => true, () => false)
+  const came = await reached(mx, my, 'cord-ball')
+  const resume = await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Resume' }).boundingBox()
+  await page.mouse.move(resume.x + 50, resume.y + 20, { steps: 5 })
+  await page.waitForTimeout(3000)
+  check('The ball comes to the mouse, and keeps clear of buttons', came && (await under(resume.x + 50, resume.y + 20)).includes('btn'), `${came}; ${await under(resume.x + 50, resume.y + 20)}`)
   await page.getByRole('button', { name: 'My ability card' }).click()
   check('A walkout leads to the card', await page.waitForSelector('.card-stage[data-phase=walkout]', { timeout: 20000 }).then(() => true, () => false))
   check('The card is drawn in 3D', await page.waitForSelector('.tcg[data-live=true]', { timeout: 30000 }).then(() => true, () => false))
@@ -325,6 +336,8 @@ async function scene(browser, plain) {
   // A second look in the same visit goes straight to the page. A new visit can be cut short.
   await page.reload()
   check('The intro plays once a visit', (await page.locator('.intro').count()) === 0 || !(await page.locator('.intro').isVisible()))
+  // Stop the 3D here first: drawn in software, it would slow the next page down.
+  await page.goto('about:blank')
   const again = await open(plain, { viewport: { width: 1440, height: 900 } }, '/', noise)
   const shown = await again.locator('.intro').isVisible()
   await again.keyboard.press('Space')

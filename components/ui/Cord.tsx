@@ -7,7 +7,12 @@ import { Football } from './Football'
 const POINTS = 11
 /** How far down the ball has to come, in pixels, before the match changes. */
 const PULL = 26
-const STRETCH = 64
+const STRETCH = 160
+/** A mouse this close, in pixels, draws the ball toward it. The rope gives a little to let it. */
+const NEAR = 280
+const GIVE = 110
+/** From the knot, where the rope ends, to the middle of the ball. */
+const MIDDLE = 27
 
 /** A football in a net, hung on a rope. Pull it down, or press it, to move the match between night and day. */
 export function Cord() {
@@ -26,7 +31,8 @@ export function Cord() {
     let rest = 0
     let length = 0
     let speed = 0
-    let hold: { x: number; y: number; dx: number; dy: number; far: boolean } | null = null
+    let hold: { x: number; y: number; dx: number; dy: number; far: boolean; from: { y: number; long: number } } | null = null
+    let lure: { x: number; y: number } | null = null
     let tug = -1
     let quiet = 0
     let frame = 0
@@ -52,7 +58,10 @@ export function Cord() {
       outer.current?.setAttribute('d', d)
       twist.current?.setAttribute('d', d)
       const lean = Math.atan2(a.x - b.x, b.y - a.y)
-      if (ball.current) ball.current.style.transform = `translate(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px) rotate(${lean.toFixed(3)}rad)`
+      if (!ball.current) return
+      ball.current.style.transform = `translate(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px) rotate(${lean.toFixed(3)}rad)`
+      // The label stays level while the ball leans.
+      ball.current.style.setProperty('--level', `${(-lean).toFixed(3)}rad`)
     }
     const step = (dt: number) => {
       const end = line[POINTS - 1]!
@@ -70,7 +79,7 @@ export function Cord() {
         length += speed * dt
       }
       for (const p of line.slice(1)) {
-        const [vx, vy] = [(p.x - p.px) * 0.988, (p.y - p.py) * 0.988]
+        const [vx, vy] = [(p.x - p.px) * 0.983, (p.y - p.py) * 0.983]
         p.px = p.x
         p.py = p.y
         p.x += vx
@@ -80,10 +89,17 @@ export function Cord() {
         const [x, y] = [hold.x, hold.y - from]
         const far = Math.hypot(x, y)
         const keep = Math.min(1, (rest + STRETCH) / Math.max(1, far))
-        length = Math.max(rest, far * keep)
+        length = Math.max(rest * 0.6, far * keep)
         speed = 0
         end.x = x * keep
         end.y = from + y * keep
+      } else if (lure && tug < 0) {
+        // Eased from where it was before gravity, so it glides over and stays.
+        end.x = end.px + (lure.x - end.px) * 0.055
+        end.y = end.py + (lure.y - end.py) * 0.055
+        // Always taut, or the ball would turn over when it comes up to meet the mouse.
+        length = Math.hypot(end.x, end.y - from)
+        speed = 0
       }
       const link = length / (POINTS - 1)
       for (let n = 0; n < 14; n++)
@@ -93,7 +109,7 @@ export function Cord() {
           const d = Math.hypot(dx, dy) || 0.001
           const off = (d - link) / d
           // The top is tied, and the ball is far heavier than the rope.
-          const [up, down] = i === 1 ? [0, 1] : i === POINTS - 1 ? (hold ? [1, 0] : [0.88, 0.12]) : [0.5, 0.5]
+          const [up, down] = i === 1 ? [0, 1] : i === POINTS - 1 ? (hold || (lure && tug < 0) ? [1, 0] : [0.88, 0.12]) : [0.5, 0.5]
           p.x += dx * off * up
           p.y += dy * off * up
           q.x -= dx * off * down
@@ -109,7 +125,8 @@ export function Cord() {
       }
       draw()
       const end = line[POINTS - 1]!
-      const still = !hold && tug < 0 && Math.abs(end.x) < 0.25 && Math.hypot(end.x - end.px, end.y - end.py) < 0.03 && Math.abs(length - rest) < 0.2
+      const settled = lure ? Math.hypot(end.x - lure.x, end.y - lure.y) < 0.3 : Math.abs(end.x) < 0.25 && Math.abs(length - rest) < 0.2
+      const still = !hold && tug < 0 && settled && Math.hypot(end.x - end.px, end.y - end.py) < 0.03
       quiet = still ? quiet + 1 : 0
       frame = quiet > 12 ? 0 : requestAnimationFrame(run)
     }
@@ -144,7 +161,7 @@ export function Cord() {
       if (calm.matches || (e.pointerType === 'mouse' && e.button !== 0)) return
       const at = place(e)
       const end = line[POINTS - 1]!
-      hold = { x: end.x, y: end.y, dx: at.x - end.x, dy: at.y - end.y, far: false }
+      hold = { x: end.x, y: end.y, dx: at.x - end.x, dy: at.y - end.y, far: false, from: { y: end.y, long: Math.max(rest, Math.hypot(end.x, end.y - from)) } }
       button.setPointerCapture(e.pointerId)
       wake()
     }
@@ -160,7 +177,7 @@ export function Cord() {
     const up = () => {
       if (!hold) return
       // Measured from the hand and not the drawing, so a quick pull counts between two frames.
-      const pulled = hold.far && Math.hypot(hold.x, hold.y - from) > rest + PULL
+      const pulled = hold.far && (Math.hypot(hold.x, hold.y - from) > hold.from.long + PULL || hold.y - hold.from.y > PULL + 8)
       hold = null
       if (pulled) flip()
       wake()
@@ -170,7 +187,29 @@ export function Cord() {
       if (!dragged) yank.current()
       dragged = false
     }
-    const enter = (e: PointerEvent) => !hold && e.pointerType === 'mouse' && push(e.movementX < 0 ? -1.2 : 1.2)
+    // The ball comes to meet the mouse, unless the mouse is on its way to something else that can be pressed.
+    const near = (e: PointerEvent) => {
+      if (hold || calm.matches || !wide.matches || e.pointerType !== 'mouse') return
+      const at = place(e)
+      const away = Math.hypot(at.x, at.y - rest - MIDDLE)
+      const was = lure
+      lure = null
+      const busy = () => document.elementsFromPoint(e.clientX, e.clientY).some((el) => !button.contains(el) && el.closest('a, button, input, dialog, header'))
+      if (away < NEAR && !busy()) {
+        // Fully under the mouse when close, and only leaning when further off.
+        const t = Math.min(1, (NEAR - away) / (NEAR * 0.5))
+        const pull = t * t * (3 - 2 * t)
+        const [x, y] = [at.x * pull, Math.max(rest * 0.62, rest + (at.y - MIDDLE - rest) * pull)]
+        const keep = Math.min(1, (rest + GIVE) / Math.max(1, Math.hypot(x, y)))
+        lure = { x: x * keep, y: y * keep }
+      }
+      if (lure || was) wake()
+    }
+    const leave = () => {
+      if (lure) wake()
+      lure = null
+    }
+    const enter = (e: PointerEvent) => !hold && !lure && e.pointerType === 'mouse' && push(e.movementX < 0 ? -1.2 : 1.2)
     let last = window.scrollY
     const scroll = () => {
       const by = window.scrollY - last
@@ -196,6 +235,8 @@ export function Cord() {
     button.addEventListener('pointercancel', up)
     button.addEventListener('pointerenter', enter)
     button.addEventListener('click', click)
+    window.addEventListener('pointermove', near, { passive: true })
+    document.documentElement.addEventListener('pointerleave', leave)
     window.addEventListener('scroll', scroll, { passive: true })
     window.addEventListener('resize', size)
     return () => {
@@ -206,6 +247,8 @@ export function Cord() {
       button.removeEventListener('pointercancel', up)
       button.removeEventListener('pointerenter', enter)
       button.removeEventListener('click', click)
+      window.removeEventListener('pointermove', near)
+      document.documentElement.removeEventListener('pointerleave', leave)
       window.removeEventListener('scroll', scroll)
       window.removeEventListener('resize', size)
     }

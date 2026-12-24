@@ -46,7 +46,7 @@ export function Intro() {
     let left = false
     const timers: ReturnType<typeof setTimeout>[] = []
 
-    const open = (by?: Event) => {
+    const open = (by?: Event | 'early') => {
       // The space bar would also scroll the page underneath.
       if (by instanceof KeyboardEvent && by.key === ' ') by.preventDefault()
       if (left) return
@@ -84,6 +84,8 @@ export function Intro() {
       else frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
+    // Pressed before this script was here to notice.
+    if (html.dataset.introSkip) open('early')
     // Anything a visitor does means they would rather be on the page.
     const acts = ['pointerdown', 'keydown', 'wheel', 'touchmove'] as const
     acts.forEach((a) => window.addEventListener(a, open, { passive: a !== 'keydown' }))
