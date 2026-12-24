@@ -236,12 +236,26 @@ async function scene(browser, plain) {
   const page = await open(browser, { stage: true, viewport: { width: 900, height: 600 } }, '/', noise)
   await page.waitForSelector('.stage[data-ready=true]', { state: 'attached', timeout: 30000 })
   check('3D loads', true)
-  await page.waitForTimeout(3000)
+  check('The intro opens onto the page by itself', await page.waitForSelector('.intro', { state: 'detached', timeout: 15000 }).then(() => page.evaluate(() => !document.documentElement.dataset.intro), () => false))
+  await page.waitForTimeout(6000)
   const before = await page.screenshot({ clip: { x: 500, y: 80, width: 400, height: 420 } })
-  await page.getByRole('button', { name: 'Floodlights off' }).click()
+  await page.mouse.click(860, 110)
   await page.waitForTimeout(3500)
   const after = await page.screenshot({ clip: { x: 500, y: 80, width: 400, height: 420 } })
-  check('Floodlights switch off', !before.equals(after) && (await page.getByRole('button', { name: 'Floodlights on' }).count()) === 1)
+  // The brightest pixels are the lamps.
+  const lamps = (png) => page.evaluate(async (b64) => {
+    const img = new Image()
+    img.src = `data:image/png;base64,${b64}`
+    await img.decode()
+    const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d')
+    c.drawImage(img, 0, 0)
+    const { data } = c.getImageData(0, 0, img.width, img.height * 0.4)
+    let sum = 0
+    for (let i = 0; i < data.length; i += 4) sum += data[i] + data[i + 1] + data[i + 2]
+    return sum / (data.length / 4)
+  }, png.toString('base64'))
+  const [lit, unlit] = [await lamps(before), await lamps(after)]
+  check('Pressing the roof puts the floodlights out', unlit < lit * 0.7, `${lit} to ${unlit}`)
   await page.setViewportSize({ width: 1100, height: 640 })
   await page.evaluate(() => scrollTo({ top: document.getElementById('work').offsetTop + innerHeight * 0.75, behavior: 'instant' }))
   await page.waitForTimeout(5000)
@@ -304,7 +318,19 @@ async function scene(browser, plain) {
   await page.evaluate(() => document.querySelector('.ground-stand').scrollIntoView({ behavior: 'instant', block: 'center' }))
   await page.waitForTimeout(4000)
   check('3D rests while reading', (await page.getAttribute('.stage', 'data-resting')) === 'true')
+  await page.getByRole('button', { name: 'Pause motion' }).click()
+  check('Motion can be paused from the footer', await page.getByRole('button', { name: 'Resume motion' }).isVisible())
   check('No errors with 3D running', !noise.length, noise.join('; '))
+
+  // A second look in the same visit goes straight to the page. A new visit can be cut short.
+  await page.reload()
+  check('The intro plays once a visit', (await page.locator('.intro').count()) === 0 || !(await page.locator('.intro').isVisible()))
+  const again = await open(plain, { viewport: { width: 1440, height: 900 } }, '/', noise)
+  const shown = await again.locator('.intro').isVisible()
+  await again.keyboard.press('Space')
+  check('Any key skips the intro', shown && (await again.waitForSelector('.intro', { state: 'detached', timeout: 1800 }).then(() => again.evaluate(() => scrollY === 0), () => false)))
+  const deep = await open(plain, {}, '/work/vela/', noise)
+  check('No intro on other pages', !(await deep.locator('.intro').count()) || !(await deep.locator('.intro').isVisible()))
 
   const none = []
   const flat = await open(plain, { viewport: { width: 1440, height: 900 } }, '/', none)
@@ -318,7 +344,7 @@ async function scene(browser, plain) {
   await flat.getByRole('switch', { name: /^Day match/ }).click()
   await flat.waitForTimeout(900)
   check('Without WebGL: a day match has its own picture', (await flat.locator('.stage-still:visible').getAttribute('src')).includes('stadium-day'))
-  check('Without WebGL: no buttons that need the 3D', !(await flat.getByRole('button', { name: /Take a Shot|Show me a trick|Start a wave/ }).count()))
+  check('Without WebGL: no buttons that need the 3D', !(await flat.getByRole('button', { name: /Take a Shot|Show me a trick|Pause motion/ }).count()))
 
   const context = await plain.newContext({ javaScriptEnabled: false })
   const bare = await context.newPage()

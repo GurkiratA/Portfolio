@@ -112,7 +112,7 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
   const kit = useMemo(() => build(lite), [lite])
   const anchors = useRef<Anchor[]>([])
   const cam = useRef<{ from: THREE.Vector3; to: THREE.Vector3; fov: number; light: number; marks: number; pan: [number, number] } | null>(null)
-  const live = useRef({ day: isDay() ? 1 : 0, pool: 0, walk: calm ? 1 : 0, on: calm ? 1 : 0, off: 0, turnX: 0, turnY: 0, lookX: 0, lookY: 0, time: 0, spots: SLUGS.map(() => 0), resting: false, roll: 0, cheer: 0, cups: 0, solo: 0, play: calm ? 7.6 : 0, rate: 1, home: 0, spot: 0, asked: false, act: '' as Shot3D['act'] | '', surge: -1, along: 0, target: { y: NET.y, z: NET.z }, dive: -1, saved: false, trick: null as typeof stage.trick, since: 0, touch: -1 })
+  const live = useRef({ day: isDay() ? 1 : 0, pool: 0, walk: calm ? 1 : 0, on: calm ? 1 : 0, off: 0, turnX: 0, turnY: 0, lookX: 0, lookY: 0, time: 0, spots: SLUGS.map(() => 0), resting: false, roll: 0, cheer: 0, cups: 0, solo: 0, play: calm ? 7.6 : 0, rate: 1, home: 0, spot: 0, asked: false, act: '' as Shot3D['act'] | '', surge: -1, bored: 9, along: 0, target: { y: NET.y, z: NET.z }, dive: -1, saved: false, trick: null as typeof stage.trick, since: 0, touch: -1 })
   const pointer = useRef({ x: 0, y: 0 })
   const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), eye: new THREE.Vector3(), aim: new THREE.Vector3(), ball: new THREE.Vector3() }), [])
 
@@ -221,8 +221,10 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
     // 2. Walking out: from the tunnel to the touchline, while the floodlights come on.
     const landing = list[0]?.shot === cues.hero && y < size.height * 0.4
     if (!landing) s.walk = s.on = Math.max(s.walk, 1)
-    s.walk = Math.min(1, s.walk + dt / 2.6)
-    s.on = Math.min(1, s.on + dt / 2.8)
+    if (!stage.waiting) {
+      s.walk = Math.min(1, s.walk + dt / 2.6)
+      s.on = Math.min(1, s.on + dt / 2.8)
+    }
     if (y > size.height * 0.5) stage.off = false
     s.off = follow(s.off, stage.off ? 1 : 0, 3)
     const walked = 1 - Math.pow(1 - s.walk, 3)
@@ -581,10 +583,10 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
       trail = clamp((k - strike) / 0.1) * clamp((goal + 0.9 - k) / 0.9) * 0.8
     }
     if (act === 'none') shownBall = 0
-    // The visitor's wave takes nine seconds to go round.
-    if (stage.wave) {
-      s.surge = 0
-      stage.wave = 0
+    // A wave takes nine seconds to go round. A visitor can start one, and the crowd does so itself every so often.
+    if (moving && act === 'match' && s.surge < 0 && s.on >= 1) s.bored += dt
+    if (stage.wave || s.bored > 14) {
+      s.surge = s.bored = stage.wave = 0
     }
     if (s.surge >= 0) s.surge = s.surge > 1 ? -1 : s.surge + dt / 9
     kit.fans.material.uniforms.uSurge!.value = s.surge

@@ -2,30 +2,19 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { asset, site } from '@/lib/site'
+import { isDay } from '@/lib/match'
 import { stage } from '@/lib/stage'
 import { Outbound } from '../ui/Outbound'
 import { AbilityCard } from './AbilityCard'
 import { Portrait } from './Portrait'
 
 export function Hero({ projects }: { projects: number }) {
-  const [off, setOff] = useState(false)
   const [card, setCard] = useState(false)
-  const [paused, setPaused] = useState(false)
   const drag = useRef<{ x: number; y: number; far: boolean } | null>(null)
 
-  // The stage outlives this page, so pick up where it was left.
-  useEffect(() => {
-    setPaused(stage.paused)
-    return () => {
-      stage.off = false
-    }
-  }, [])
+  // The stage outlives this page, so leave the lights on.
+  useEffect(() => () => void (stage.off = false), [])
 
-  const toggle = () => {
-    stage.off = !stage.off
-    setOff(stage.off)
-    stage.wake()
-  }
   const drop = () => {
     drag.current = null
     stage.dragging = false
@@ -56,7 +45,15 @@ export function Hero({ projects }: { projects: number }) {
           d.y = e.clientY
           stage.wake()
         }}
-        onPointerUp={drop}
+        onPointerUp={(e) => {
+          // A press that didn't drag: the lamps go out or come back, or the crowd starts a wave.
+          const box = e.currentTarget.getBoundingClientRect()
+          if (drag.current && !drag.current.far) {
+            if (!isDay() && e.clientY < box.top + box.height * 0.36) stage.off = !stage.off
+            else stage.wave = 1
+          }
+          drop()
+        }}
         onPointerCancel={drop}
       />
       <button type="button" aria-haspopup="dialog" onClick={() => setCard(true)} className="me group">
@@ -99,31 +96,6 @@ export function Hero({ projects }: { projects: number }) {
           <a href="#recognition"><b>1st</b><span>Experience Ventures Hackathon, 2026</span></a>
           <a href="#recognition"><b>2nd</b><span>Hacktoberfest Hack Day, 2026</span></a>
           <a href="#work"><b>{projects}</b><span>Projects in the line-up</span></a>
-          <p className="stage-control">
-            <button type="button" onClick={toggle} className="needs-night link">{off ? 'Floodlights on' : 'Floodlights off'}</button>
-            <button
-              type="button"
-              onClick={() => {
-                stage.paused = !stage.paused
-                setPaused(stage.paused)
-                stage.wake()
-              }}
-              className="link motion-reduce:hidden"
-            >
-              {paused ? 'Resume motion' : 'Pause motion'}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                stage.wave = 1
-                stage.wake()
-              }}
-              className="needs-stage link items-center"
-            >
-              Start a wave
-            </button>
-            <span className="max-2xl:hidden">Drag to look around.</span>
-          </p>
         </div>
       </div>
     </section>

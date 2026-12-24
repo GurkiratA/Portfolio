@@ -5,6 +5,7 @@ import { Stage } from '@/components/stage/Stage'
 import { Cord } from '@/components/ui/Cord'
 import { Footer } from '@/components/ui/Footer'
 import { Header } from '@/components/ui/Header'
+import { Intro } from '@/components/ui/Intro'
 import { asset, site } from '@/lib/site'
 import './globals.css'
 
@@ -50,7 +51,10 @@ export default function Layout({ children }: { children: ReactNode }) {
       <body>
         {/* Before anything is drawn, so a day match never opens in the dark. */}
         <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('match')==='day')document.documentElement.dataset.match='day'}catch{}" }} />
+        {/* The intro plays on the home page once a visit. If its own script never arrives, the page still opens. */}
+        <script dangerouslySetInnerHTML={{ __html: `try{if(location.pathname===${JSON.stringify(asset('/'))}&&!location.hash&&!sessionStorage.getItem('intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){let d=document.documentElement.dataset;d.intro='on';setTimeout(()=>{delete d.intro},11000)}}catch{}` }} />
         <a href="#main" className="btn btn-main fixed top-3 left-3 z-50 -translate-y-24 focus:translate-y-0">Skip to content</a>
+        <Intro />
         <Stage />
         <Header />
         <Cord />

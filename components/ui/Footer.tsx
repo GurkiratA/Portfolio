@@ -1,6 +1,7 @@
 import { asset, nav, site } from '@/lib/site'
 import Link from 'next/link'
 import { Outbound } from './Outbound'
+import { Pause } from './Pause'
 import { ToTop } from './ToTop'
 import { Visitors } from './Visitors'
 
@@ -20,6 +21,7 @@ export function Footer() {
           <a href={asset(site.resume)} download className="hover:text-white">Resume</a>
           <Outbound href={site.github} className="hover:text-white">GitHub</Outbound>
           <Outbound href={site.linkedin} className="hover:text-white">LinkedIn</Outbound>
+          <Pause />
         </nav>
       </div>
     </footer>

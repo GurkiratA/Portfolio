@@ -44,6 +44,8 @@ npm run dev
 - `components/stage/props.ts` holds the flags, dust and confetti. `trophies.ts` holds the two trophies.
 - `components/stage/Stadium.tsx` is the frame loop. Each shot in `lib/stage.ts` names an act, and the loop moves the players for it: the match, one player and their tricks, a ball or a runner that keeps pace with the scroll, the team photograph, or the penalty.
 - The penalty repeats until a visitor shoots. From then the keeper guesses a side, so some shots are saved.
+- An intro (`components/ui/Intro.tsx`) plays on the home page once a visit while the stadium loads. Any key, click or scroll skips it, and it is left out with reduced motion.
+- The stadium has no buttons of its own. Press the stands for a wave, press the roof to put the lamps out, or drag to look around. The crowd also starts a wave by itself. "Pause motion" is in the footer.
 - The site is a night match until a visitor pulls the football on the rope (`components/ui/Cord.tsx`), which starts a day match: the light theme. `lib/match.ts` remembers the choice, the colours are at the top of `app/globals.css`, and `uDay` brings the sun into the 3D.
 - `public/images/stage/` holds frames of the same scene, by night and by day. They are used behind the awards, and wherever there is no 3D.
 - The ability card has a 3D scene of its own, loaded the first time it is opened. The stadium stops drawing while it is up. `public/images/card/` holds the pictures used where there is no WebGL; retake them if the card changes.
@@ -63,10 +65,10 @@ On Vercel, import the repository and leave every setting as it is. The address i
 
 ### Visitor count
 
-On Vercel the footer can show how many different people have visited. It needs a Redis store to keep the number in:
+On Vercel the bar at the top and the footer can show how many different people have visited. It needs a Redis store to keep the number in:
 
 1. In the Vercel project, open Storage and create an Upstash Redis database.
 2. Connect it to this project for the Production environment. Vercel adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` itself.
 3. Redeploy.
 
-Until then, and on other hosts, the footer leaves the count out. Only the production site counts, and robots are skipped. A person is counted once: their browser remembers it, and the server keeps a keyed hash of their address and browser in a form that can be counted but not read back. Two people on the same network with identical browsers count as one. No cookies are set. The code is in `app/api/visits/route.server.ts`.
+Until then, and on other hosts, both leave the count out. Only the production site counts, and robots are skipped. A person is counted once: their browser remembers it, and the server keeps a keyed hash of their address and browser in a form that can be counted but not read back. Two people on the same network with identical browsers count as one. No cookies are set. The code is in `app/api/visits/route.server.ts`.

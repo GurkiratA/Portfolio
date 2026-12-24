@@ -1,29 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { asset } from '@/lib/site'
+import { useVisits } from '@/lib/visits'
 import { Board } from '../home/Board'
 
-const COUNTED = 'visit-counted'
+const people = (count: number) => (count === 1 ? 'visitor' : 'visitors')
 
-/** How many different people have been here. Shows nothing until there is a real number. */
+/** The count in the footer. */
 export function Visitors() {
-  const [count, setCount] = useState<number | null>(null)
-  useEffect(() => {
-    if (!process.env.NEXT_PUBLIC_VISITS) return
-    // This browser remembers that it was counted. The server also checks, for when the note is gone.
-    let seen = false
-    try {
-      seen = !!localStorage.getItem(COUNTED)
-    } catch {}
-    fetch(asset('/api/visits/'), { method: seen || navigator.webdriver ? 'GET' : 'POST' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { count: number | null; counted: boolean } | null) => {
-        if (d?.count) setCount(d.count)
-        if (d?.counted) localStorage.setItem(COUNTED, '1')
-      })
-      .catch(() => {})
-  }, [])
+  const count = useVisits()
   if (!count) return null
   return (
     <div className="flex items-center gap-4">
@@ -33,5 +17,18 @@ export function Visitors() {
         Each person counts once
       </p>
     </div>
+  )
+}
+
+/** The same count in the bar at the top. On a phone it takes the match clock's place. */
+export function VisitorsBar() {
+  const count = useVisits()
+  if (!count) return null
+  return (
+    <span className="visits" title={`${count.toLocaleString('en-CA')} ${people(count)} so far`}>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="4.6" r="3.1" /><path d="M1.8 15c.3-3.7 2.8-5.6 6.2-5.6s5.9 1.9 6.2 5.6z" /></svg>
+      <span className="tabular-nums">{count.toLocaleString('en-CA')}</span>
+      <span className="visits-word">{people(count)}</span>
+    </span>
   )
 }

@@ -148,7 +148,9 @@ export const stage = {
   trick: null as 'juggle' | 'turn' | 'celebrate' | null,
   /** Projects that used the chosen skill. Their players jump. */
   used: [] as string[],
-  /** Set to 1 to send a wave round the crowd. */
+  /** The intro is still up. The walk out of the tunnel waits for it. */
+  waiting: false,
+  /** Set to 1 to send a wave round the crowd. The crowd also starts one itself now and then. */
   wave: 0,
   /** Read the page's camera markers again, after they change without the page changing height. */
   measure: () => {},
