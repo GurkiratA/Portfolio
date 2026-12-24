@@ -8,6 +8,7 @@ export const site = {
   github: 'https://github.com/GurkiratA',
   linkedin: 'https://www.linkedin.com/in/gurkirat-singh-ater/',
   resume: '/files/Gurkirat-Singh-Ater-Resume.pdf',
+  portrait: '/images/profile/gurkirat-singh-ater.webp',
   /** Set NEXT_PUBLIC_SITE_URL when deploying, for canonical and preview tags. */
   url: process.env.NEXT_PUBLIC_SITE_URL || '',
 }

@@ -26,6 +26,7 @@ npm run dev
 | Projects and case studies | `lib/projects.ts` |
 | Experience, skills, awards, certificates | `lib/profile.ts` |
 | Resume | Replace `public/files/Gurkirat-Singh-Ater-Resume.pdf` |
+| Headshot | Replace `public/images/profile/gurkirat-singh-ater.webp` (4:5) |
 | Screenshots | `public/images/projects/<project>/`. Each has a full size and a `-900.webp` version |
 
 `docs/CONTENT.md` records where each claim comes from. Update it when the content changes.

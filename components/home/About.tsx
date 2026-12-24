@@ -5,7 +5,18 @@ export function About() {
   return (
     <section id="about" aria-labelledby="about-title" className="relative border-t border-line bg-midnight">
       <div className="frame grid gap-x-10 gap-y-10 py-24 lg:grid-cols-12 lg:py-36">
-        <h2 id="about-title" className="wide text-title lg:col-span-5">I like software you can talk to, point at and argue with.</h2>
+        <div className="lg:col-span-5">
+          <h2 id="about-title" className="wide text-title">I like software you can talk to, point at and argue with.</h2>
+          <img
+            src={asset(site.portrait)}
+            width={468}
+            height={585}
+            alt={`${site.name}, smiling, in a black turban, black shirt and black suit jacket.`}
+            loading="lazy"
+            decoding="async"
+            className="mt-10 h-auto w-56 rounded-md sm:w-64 lg:mt-14 lg:w-80"
+          />
+        </div>
         <div className="space-y-6 text-lead lg:col-span-6 lg:col-start-7">
           <p className="text-white">
             I’m Gurkirat Singh Ater. Most of what I build starts with a question about people. How would a tired new mother measure something? What would a nurse do with gloves on? How do you show someone the inside of an engine?
