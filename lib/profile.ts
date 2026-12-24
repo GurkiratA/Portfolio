@@ -168,11 +168,46 @@ export const honours = [
   { title: 'ROPSSAA cricket gold', detail: 'Two regional titles', year: '2022 and 2023' },
 ]
 
-export const certifications = [
-  { from: 'Anthropic', year: '2026', items: ['Build an MCP Server', 'MCP: Advanced Topics', 'Tool Use with the Messages API', 'Claude Code in Action'] },
-  { from: 'OpenAI', year: '2026', items: ['Agents and Workflows', 'Applied AI Foundations'] },
-  { from: 'Harvard CS50', year: '2026', items: ['Introduction to Artificial Intelligence with Python', 'Introduction to Data Science'] },
-  { from: 'Google', year: '2024', items: ['Data Analytics'] },
+type Certificate = { name: string; date: string; href?: string }
+
+/** `href` is the issuer's own page for the certificate. */
+export const certifications: { from: string; note?: string; items: Certificate[] }[] = [
+  {
+    from: 'Anthropic',
+    note: 'Claude Academy',
+    items: [
+      { name: 'Build an MCP server', date: 'Dec 2026', href: 'https://academy.claude.com/verify/5b595324b7f657d0e6b5a196bf2d6a62' },
+      { name: 'Model Context Protocol: Advanced topics', date: 'Dec 2026', href: 'https://academy.claude.com/verify/62ca23bb6ef8d897e31f58fcc9510bea' },
+      { name: 'Introduction to Model Context Protocol', date: 'Dec 2026', href: 'https://academy.claude.com/verify/da56f5466c68eafbf11d01d2943db96f' },
+      { name: 'Tool use with the Messages API', date: 'Dec 2026', href: 'https://academy.claude.com/verify/8476f00ffd53e2bf69bba02ef2820a39' },
+      { name: 'Claude Code in action', date: 'Dec 2026', href: 'https://academy.claude.com/verify/ef786fc70a338bc50cc3820d8c21a29d' },
+      { name: 'Claude 101', date: 'Dec 2026', href: 'https://academy.claude.com/verify/532f924b69b13b14d547a2555a8fed4a' },
+      { name: 'AI Fluency: Framework and foundations', date: 'Dec 2026', href: 'https://academy.claude.com/verify/a5ce12adcc472c2bf4395073173b749a' },
+      { name: 'Introduction to subagents', date: 'May 2026', href: 'https://academy.claude.com/verify/c3d10ba9c56617a05adf42242fa8b232' },
+      { name: 'Introduction to agent skills', date: 'May 2026', href: 'https://academy.claude.com/verify/00f55e5ff94cb5c612e8cedeeedaa952' },
+      { name: 'Claude Code 101', date: 'May 2026', href: 'https://academy.claude.com/verify/a1c9f6c05cc3a4e6c23478cd1b7ee27f' },
+      { name: 'AI capabilities and limitations', date: 'May 2026', href: 'https://academy.claude.com/verify/a894c542c549ee0f198ad7e99141bdca' },
+      { name: 'AI Fluency for Students', date: 'May 2026', href: 'https://academy.claude.com/verify/9423b5ac651f099824ea984ab0f2a477' },
+    ],
+  },
+  {
+    from: 'OpenAI',
+    note: 'Valid until June 2027',
+    items: [
+      { name: 'Agents and Workflows', date: 'Dec 2026', href: 'https://oaiacademy.credential.net/dcc8c816-9a15-4ed8-8291-ca18d88fe867' },
+      { name: 'Applied AI Foundations', date: 'Dec 2026', href: 'https://oaiacademy.credential.net/2b1030ec-a218-420c-b6d3-1e2af28a10bb' },
+      { name: 'AI Foundations', date: 'Dec 2026', href: 'https://oaiacademy.credential.net/137f15e6-f3e2-4742-9282-bd9a811051bf' },
+    ],
+  },
+  {
+    from: 'Harvard University',
+    note: 'CS50',
+    items: [
+      { name: 'Introduction to Artificial Intelligence with Python', date: 'Apr 2026' },
+      { name: 'Introduction to Data Science', date: 'Apr 2026' },
+    ],
+  },
+  { from: 'Google', items: [{ name: 'Data Analytics', date: 'May 2024' }] },
 ]
 
 export const education = {

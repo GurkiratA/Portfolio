@@ -543,3 +543,7 @@ html:has(.card-stage[open]) { overflow: hidden; }
 .card-in[data-on='true'] { visibility: visible; opacity: 1; animation: fade 0.8s 0.5s backwards; }
 @keyframes fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .cut { display: none; } }
+
+/* A certificate that opens on its issuer's site. */
+.cert { color: var(--color-white); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--color-electric) 55%, transparent); text-decoration-thickness: 1px; text-underline-offset: 0.3em; transition: text-decoration-color 0.2s; }
+.cert:hover { text-decoration-color: var(--color-electric); text-decoration-thickness: 2px; }

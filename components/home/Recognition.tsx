@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { certifications, honours } from '@/lib/profile'
 import type { Shot } from '@/lib/projects'
 import { asset } from '@/lib/site'
+import { Outbound } from '../ui/Outbound'
 import { Picture } from '../ui/Picture'
 
 const stagePhoto: Shot = {
@@ -63,30 +64,32 @@ export function Recognition() {
             <p className="mt-3"><Link href="/work/mediq/" className="link">Read about M.E.D.I.Q.</Link></p>
           </div>
         </div>
-        <div className="mt-20 grid gap-x-10 gap-y-16 lg:grid-cols-2">
-          <div>
-            <h3 className="semi text-head">Awards and scholarships</h3>
-            <ul className="mt-6">
-              {honours.map((h) => (
-                <li key={h.title} className="flex flex-wrap justify-between gap-x-6 border-t border-line py-4">
-                  <span><span className="block font-semibold text-white">{h.title}</span>{h.detail}</span>
-                  <span>{h.year}</span>
+        <h3 className="semi mt-20 text-head">Awards and scholarships</h3>
+        <ul className="mt-6 grid gap-x-10 md:grid-cols-2">
+          {honours.map((h) => (
+            <li key={h.title} className="flex flex-wrap justify-between gap-x-6 border-t border-line py-4">
+              <span><span className="block font-semibold text-white">{h.title}</span>{h.detail}</span>
+              <span>{h.year}</span>
+            </li>
+          ))}
+        </ul>
+        <h3 className="semi mt-16 text-head">Certifications</h3>
+        {certifications.map((c) => (
+          <div key={c.from} className="mt-6 grid gap-x-10 gap-y-3 border-t border-line pt-5 lg:grid-cols-12">
+            <div className="lg:col-span-3">
+              <h4 className="text-lg font-semibold text-white">{c.from}</h4>
+              {c.note && <p className="text-[0.9375rem]">{c.note}</p>}
+            </div>
+            <ul className="grid content-start gap-x-10 md:grid-cols-2 lg:col-span-9 lg:-mt-1.5">
+              {c.items.map((x) => (
+                <li key={x.name} className="flex items-baseline justify-between gap-x-5 py-2">
+                  {x.href ? <Outbound href={x.href} className="cert">{x.name}</Outbound> : <span className="text-white">{x.name}</span>}
+                  <span className="flex-none text-[0.9375rem]">{x.date}</span>
                 </li>
               ))}
             </ul>
           </div>
-          <div>
-            <h3 className="semi text-head">Certifications</h3>
-            <ul className="mt-6">
-              {certifications.map((c) => (
-                <li key={c.from} className="flex flex-wrap justify-between gap-x-6 border-t border-line py-4">
-                  <span className="max-w-[80%]"><span className="block font-semibold text-white">{c.from}</span>{c.items.join(', ')}</span>
-                  <span>{c.year}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        ))}
       </div></div>
     </section>
   )

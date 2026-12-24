@@ -29,6 +29,8 @@ On the ability card, one rule sets every rating out of 99: 80, plus 3 for every 
 
 The photo of the M.E.D.I.Q. team with their prizes at Hacktoberfest Hack Day was supplied by Gurkirat. It is cropped and otherwise unchanged. Soccer, basketball and cricket as pastimes are in their own words.
 
+The 18 certificates, their dates and their links are from the list Gurkirat sent in December 2026. Harvard's and Google's came without a link. OpenAI's three expire in June 2027, so update them then.
+
 ## Left out on purpose
 
 - C++, C#, Azure and Power Platform are on the resume but have no project or course to point to.

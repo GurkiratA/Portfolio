@@ -73,7 +73,7 @@ export default function Privacy() {
         </Part>
 
         <Part title="Links to other sites">
-          <p>Links to GitHub, LinkedIn and project demos take you to sites with their own privacy policies.</p>
+          <p>Links to GitHub, LinkedIn, project demos and certificates take you to sites with their own privacy policies.</p>
         </Part>
 
         <Part title="Your choices">
