@@ -77,14 +77,14 @@ export function Hero({ projects }: { projects: number }) {
               <span key={line} className="block">{line} </span>
             ))}
           </p>
-          <p className="mt-4 max-w-[33rem] text-lead lg:max-w-[25rem] xl:max-w-[33rem]">
+          <p className="hero-row mt-4 max-w-[33rem] text-lead lg:[--most:25rem] xl:[--most:33rem]">
             I build software that sees, listens and knows when to ask a person first. I study computer science and AI at the University of Guelph.
           </p>
-          <div className="pointer-events-auto mt-7 lg:[@media(max-height:50rem)]:mt-5 flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-3">
+          <div className="hero-row pointer-events-auto mt-7 lg:[@media(max-height:50rem)]:mt-5 flex w-fit max-w-full flex-wrap items-center gap-3">
             <a href="#work" className="btn btn-main">View My Work</a>
             <a href="#about" className="btn">About Me</a>
             <a href={asset(site.resume)} download className="btn">Resume<span className="sr-only"> (PDF)</span></a>
-            <span className="flex gap-6 xl:pl-2">
+            <span className="flex gap-5 [@media(min-width:80rem)_and_(min-height:50.01rem)]:pl-2">
               <Outbound href={site.github}>GitHub</Outbound>
               <Outbound href={site.linkedin}>LinkedIn</Outbound>
             </span>
