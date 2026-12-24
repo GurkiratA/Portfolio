@@ -104,6 +104,16 @@ async function controls(browser) {
 
   const px = (sel) => page.$eval(sel, (e) => parseFloat(getComputedStyle(e).fontSize))
   check('Name is larger than the headline', (await px('#hero-name')) > 2 * (await px('#hero-name + p')))
+  // Colour in the photo's overlay: 0 is black and white, 255 is fully its own colours.
+  const paint = () => page.$eval('.me canvas', (c) => c.getContext('2d').getImageData(390, 380, 1, 1).data[3])
+  const me = await page.locator('.me').boundingBox()
+  const plain = await paint()
+  await page.mouse.move(me.x + me.width / 2, me.y + me.height * 0.3)
+  await page.waitForTimeout(700)
+  const full = await paint()
+  await page.mouse.move(20, 300)
+  await page.waitForTimeout(900)
+  check('Photo shows its colours under the pointer, then fades back', plain === 0 && full > 240 && (await paint()) === 0, `${plain}, ${full}, ${await paint()}`)
   await page.getByRole('button', { name: 'My ability card' }).click()
   const card = page.locator('.tcg')
   check('Portrait opens the card, with focus on it', await card.evaluate((e) => e === document.activeElement))
@@ -267,7 +277,7 @@ async function scene(browser, plain) {
   await flat.getByRole('button', { name: 'My ability card' }).click()
   await flat.waitForTimeout(400)
   check('Without WebGL: the card is a picture', (await flat.locator('.card-stage canvas').count()) === 0 && (await flat.$$eval('.tcg-in img', (els) => els.length === 2 && els.every((i) => i.naturalWidth > 0))))
-  check('Without WebGL: no buttons that need the 3D', !(await flat.getByRole('button', { name: /Take a Shot|Show me a trick|Start a wave|Crowd sound/ }).count()))
+  check('Without WebGL: no buttons that need the 3D', !(await flat.getByRole('button', { name: /Take a Shot|Show me a trick|Start a wave/ }).count()))
 
   const context = await plain.newContext({ javaScriptEnabled: false })
   const bare = await context.newPage()

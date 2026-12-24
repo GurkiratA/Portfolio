@@ -44,7 +44,6 @@ npm run dev
 - `components/stage/props.ts` holds the flags, dust and confetti. `trophies.ts` holds the two trophies.
 - `components/stage/Stadium.tsx` is the frame loop. Each shot in `lib/stage.ts` names an act, and the loop moves the players for it: the match, one player and their tricks, a ball or a runner that keeps pace with the scroll, the team photograph, or the penalty.
 - The penalty repeats until a visitor shoots. From then the keeper guesses a side, so some shots are saved.
-- `lib/sound.ts` makes the crowd noise with Web Audio. It is off until the speaker button is pressed.
 - `public/images/stage/stand.webp` is a frame of the same scene, used behind the awards.
 - The ability card has a 3D scene of its own, loaded the first time it is opened. The stadium stops drawing while it is up. `public/images/card/` holds the pictures used where there is no WebGL; retake them if the card changes.
 
@@ -60,3 +59,13 @@ Any static host works: build with `npm run build` and publish `out/`. Set these 
 | `NEXT_PUBLIC_BASE_PATH` | `/Portfolio` | Only when served from a sub-path, such as a GitHub Pages project site |
 
 On Vercel, import the repository and leave every setting as it is. The address is filled in for you.
+
+### Visitor count
+
+On Vercel the footer can show how many different people have visited. It needs a Redis store to keep the number in:
+
+1. In the Vercel project, open Storage and create an Upstash Redis database.
+2. Connect it to this project for the Production environment. Vercel adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` itself.
+3. Redeploy.
+
+Until then, and on other hosts, the footer leaves the count out. Only the production site counts, and robots are skipped. A person is counted once: their browser remembers it, and the server keeps a keyed hash of their address and browser in a form that can be counted but not read back. Two people on the same network with identical browsers count as one. No cookies are set. The code is in `app/api/visits/route.server.ts`.

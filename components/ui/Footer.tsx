@@ -2,6 +2,7 @@ import { asset, nav, site } from '@/lib/site'
 import Link from 'next/link'
 import { Outbound } from './Outbound'
 import { ToTop } from './ToTop'
+import { Visitors } from './Visitors'
 
 export function Footer() {
   return (
@@ -11,6 +12,7 @@ export function Footer() {
           <p className="semi text-white" translate="no">{site.name}</p>
           <ToTop />
         </div>
+        <Visitors />
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-3 text-[0.9375rem]">
           {nav.map((n) => (
             <Link key={n.href} href={n.href} className="hover:text-white">{n.label}</Link>

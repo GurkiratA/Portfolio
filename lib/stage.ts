@@ -150,10 +150,6 @@ export const stage = {
   used: [] as string[],
   /** Set to 1 to send a wave round the crowd. */
   wave: 0,
-  /** Something worth hearing. The sound, when it is on, listens here. */
-  heard: (_what: 'kick' | 'goal' | 'save' | 'wave') => {},
-  /** Floodlight level right now, which the crowd's murmur follows. */
-  level: 0,
   /** Read the page's camera markers again, after they change without the page changing height. */
   measure: () => {},
   /** Ask the scene to draw a frame, in case it is resting. */

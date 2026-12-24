@@ -164,11 +164,14 @@ dialog::backdrop { background: rgb(1 3 10 / 0.98); }
   aspect-ratio: 792 / 1400;
   max-width: 35vw;
 }
-.me img {
+.me img, .me canvas {
   width: 100%;
   height: 100%;
   object-fit: contain;
   object-position: bottom;
+}
+.me canvas { position: absolute; inset: 0; pointer-events: none; mask-image: linear-gradient(to bottom, #000 82%, transparent 97%); }
+.me img {
   /* Floodlit from behind: a cool edge keeps black cloth apart from the night. */
   filter: grayscale(1) contrast(1.06) brightness(1.14) drop-shadow(0 0 1px rgb(190 212 255 / 0.85)) drop-shadow(0 0 14px rgb(79 141 255 / 0.28));
   mask-image: linear-gradient(to bottom, #000 82%, transparent 97%);

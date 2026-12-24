@@ -265,7 +265,6 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
     lens.projectionMatrix.elements[9] -= c.pan[1]
     lens.projectionMatrixInverse.copy(lens.projectionMatrix).invert()
     lens.updateMatrixWorld()
-    stage.level = c.light
 
     // 4. Light.
     const u = kit.shared
@@ -286,7 +285,6 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
     const hit = kit.net.netMat.uniforms.uHit!.value as THREE.Vector4
     const ball = kit.sphere.position
     const celebrate = () => {
-      if (act === 'match' && c.light > 0.3) stage.heard('goal')
       hit.set(NET.x + 0.5, NET.y, NET.z, 1)
       s.cheer = 1
     }
@@ -392,10 +390,6 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
           const BEAT = 0.62
           const n = Math.floor(k / BEAT)
           const f = (k % BEAT) / BEAT
-          if (n !== s.touch) {
-            s.touch = n
-            stage.heard('kick')
-          }
           const top = [0.5, 0.75, 1.0, 1.45, 1.0, 0.75, 0.5, 0.3][n % 8]!
           put(mix(0.3, 0.42, busy), 0.11, mix(0.11, 0.36 + 4 * top * f * (1 - f), busy))
           // Each touch lifts the boot to meet the ball.
@@ -419,7 +413,6 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
           if (s.touch < 0 && k > 0.35) {
             s.touch = 0
             s.cheer = 0.75
-            stage.heard('goal')
           }
         }
       } else s.trick = null
@@ -507,18 +500,15 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
       const { strike, goal, again } = spotKick
       const was = s.spot
       if (c.light > 0.5 && (moving || s.asked)) s.spot += Math.min(rawDt, 0.1)
-      if (was < strike && s.spot >= strike) stage.heard('kick')
       if (s.spot > again) {
         s.spot = 0
         s.asked = false
       }
       const k = s.spot
       if (was < goal && k >= goal) {
-        if (s.saved) stage.heard('save')
-        else {
+        if (!s.saved) {
           hit.set(NET.x + 0.5, s.target.y, s.target.z, 1)
           s.cheer = 1
-          stage.heard('goal')
           s.home = (s.home % 9) + 1
         }
         if (s.asked) stage.shot(!s.saved)
@@ -586,7 +576,6 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
     if (stage.wave) {
       s.surge = 0
       stage.wave = 0
-      stage.heard('wave')
     }
     if (s.surge >= 0) s.surge = s.surge > 1 ? -1 : s.surge + dt / 9
     kit.fans.material.uniforms.uSurge!.value = s.surge

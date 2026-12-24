@@ -5,10 +5,12 @@ const DOTS = [
   '01110100011000101110100011000101110', '01110100011000101111000010001001100',
 ]
 
+/** At least four digits, so a small number keeps its zeros. */
 export function Board({ value }: { value: number }) {
+  const digits = String(value).padStart(4, '0').split('')
   return (
-    <svg aria-hidden="true" className="board" viewBox="0 0 26 9">
-      {String(value).split('').map((d, n) => (
+    <svg aria-hidden="true" className="board" viewBox={`0 0 ${digits.length * 6.33 + 0.68} 9`}>
+      {digits.map((d, n) => (
         <g key={n}>
           {[...DOTS[Number(d)]!].map((on, i) => (
             <circle key={i} cx={1.5 + n * 6.33 + (i % 5)} cy={1.5 + Math.floor(i / 5)} r={0.36} data-on={on === '1' || undefined} />

@@ -5,6 +5,7 @@ import { asset, site } from '@/lib/site'
 import { stage } from '@/lib/stage'
 import { Outbound } from '../ui/Outbound'
 import { AbilityCard } from './AbilityCard'
+import { Portrait } from './Portrait'
 
 export function Hero({ projects }: { projects: number }) {
   const [off, setOff] = useState(false)
@@ -59,7 +60,7 @@ export function Hero({ projects }: { projects: number }) {
         onPointerCancel={drop}
       />
       <button type="button" aria-haspopup="dialog" onClick={() => setCard(true)} className="me group">
-        <img src={asset(site.portrait)} width={792} height={1400} alt={site.name} fetchPriority="high" draggable={false} />
+        <Portrait />
         <span className="btn min-h-11 px-4 py-1.5 text-[0.9375rem] group-hover:border-steel group-hover:bg-navy">My ability card</span>
       </button>
       <AbilityCard open={card} onClose={() => setCard(false)} />
