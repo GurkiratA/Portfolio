@@ -25,7 +25,7 @@ Figures that were measured rather than quoted:
 
 All are of the real apps running, with fictional patients. Images of M.E.D.I.Q. are brightened evenly for legibility, because the app is very dark. Vela's phone screens are cropped from its three-screen demo view. The J.A.R.V.I.S. interface, the Vela card the stage photo and the headshot were supplied by Gurkirat. The background was removed from the headshot, and the landing page shows it in black and white.
 
-On the ability card, "1st" and "2nd" are hackathon placings. There are no self-given scores. HoloHand's webcam pictures are from its repository.
+On the ability card, each score is a count: how many of the seven projects use that skill, listed under `card.rows` in `lib/profile.ts`. "1st" and "2nd" on the back are hackathon placings. There are no self-given scores. Shirt numbers and positions in the line-up are design, not claims. HoloHand's webcam pictures are from its repository.
 
 ## Left out on purpose
 

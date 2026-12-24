@@ -11,11 +11,17 @@ export function Header() {
   const menu = useRef<HTMLDialogElement>(null)
   const [solid, setSolid] = useState(false)
   const [here, setHere] = useState('')
+  const clock = useRef<HTMLSpanElement>(null)
+  const played = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     const ids = nav.map((n) => n.href.slice(2))
     const read = () => {
       setSolid(window.scrollY > 40)
+      // How far down the page you are, told as a match clock.
+      const through = Math.min(1, window.scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight))
+      if (clock.current) clock.current.textContent = `${Math.round(through * 90)}′`
+      if (played.current) played.current.style.transform = `scaleX(${through})`
       const line = window.innerHeight * 0.4
       let found = ''
       for (const id of ids) {
@@ -32,11 +38,12 @@ export function Header() {
   const current = (href: string) => (path === '/' && href === `/#${here}`) || (path.startsWith('/work') && href === '/#work')
 
   return (
-    <header className={`fixed inset-x-0 top-0 z-30 border-b transition-colors duration-300 ${solid ? 'border-line/70 bg-midnight' : 'border-transparent'}`}>
+    <header className={`fixed inset-x-0 top-0 z-30 border-b transition-colors duration-300 ${solid ? 'border-line/70 bg-midnight/95 backdrop-blur-md' : 'border-transparent'}`}>
       <div className="frame flex h-16 items-center justify-between gap-6">
-        <Link href="/" className="semi whitespace-nowrap text-white" translate="no">
-          {site.name}
-        </Link>
+        <p className="flex items-center gap-4">
+          <Link href="/" className="semi whitespace-nowrap text-white" translate="no">{site.name}</Link>
+          <span ref={clock} aria-hidden="true" className="clock">0′</span>
+        </p>
         <nav aria-label="Main" className="hidden items-center gap-7 text-[0.9375rem] lg:flex">
           {nav.map((n) => (
             <Link
@@ -56,6 +63,7 @@ export function Header() {
           Menu
         </button>
       </div>
+      <span ref={played} aria-hidden="true" className="absolute inset-x-0 -bottom-px h-0.5 origin-left scale-x-0 bg-electric" />
 
       <dialog ref={menu} aria-label="Menu" className="m-0 h-dvh w-screen overflow-y-auto overscroll-contain bg-midnight open:enter">
         <div className="frame flex min-h-full flex-col pb-10">
@@ -67,7 +75,7 @@ export function Header() {
           </div>
           <nav aria-label="Main" className="mt-8 flex flex-col">
             {nav.map((n) => (
-              <Link key={n.href} href={n.href} onClick={() => menu.current?.close()} className="wide border-b border-line/60 py-4 text-3xl text-white active:text-electric">
+              <Link key={n.href} href={n.href} onClick={() => menu.current?.close()} className="kit border-b border-line/60 py-4 text-3xl text-white active:text-electric">
                 {n.label}
               </Link>
             ))}

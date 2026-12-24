@@ -2,9 +2,11 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Gallery } from '@/components/case/Gallery'
+import { Move } from '@/components/case/Move'
 import { Outbound } from '@/components/ui/Outbound'
 import { projects } from '@/lib/projects'
 import { asset } from '@/lib/site'
+import { cues } from '@/lib/stage'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -33,22 +35,27 @@ export default async function Work({ params }: Props) {
   if (!p) notFound()
   const next = projects[(index + 1) % projects.length]!
   const s = p.study
+  const live = `${p.slug}-out` in cues
   const shots = p.cover ? [p.cover, ...s.shots] : s.shots
 
   return (
     <main id="main" tabIndex={-1} className="relative z-10 outline-none">
-      <header data-cue={p.part?.id ?? 'quiet'} className={`frame relative flex flex-col ${p.part ? 'min-h-[88svh] justify-end pt-[46svh] pb-16 lg:justify-center lg:pt-32' : 'pt-36 pb-16'}`}>
-        <div className={p.part ? 'max-w-[40rem]' : 'max-w-[52rem]'}>
-          <h1 className="wide text-display" translate="no">{p.name}</h1>
+      <header data-cue={live ? p.slug : 'quiet'} className={`relative flex flex-col ${live ? 'min-h-[88svh] justify-end pt-[46svh] pb-16 lg:justify-center lg:pt-32' : 'pt-36 pb-16'}`}>
+        {live && <div aria-hidden="true" className="profile-shade" />}
+        <div className="frame relative"><div className={live ? 'max-w-[40rem]' : 'max-w-[52rem]'}>
+          <div className="flex items-end gap-5 lg:gap-7">
+            <span aria-hidden="true" className="number">{p.shirt.no}</span>
+            <h1 className="kit min-w-0 pb-1 text-display" translate="no">{p.name}</h1>
+          </div>
           <p className="mt-5 text-lead text-white">{p.summary}</p>
           {p.award && <p className="mt-5 border-l-2 border-electric pl-4">{p.award}</p>}
           <p className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
             {p.links.map((l, i) => <Outbound key={l.href} href={l.href} className={i === 0 ? 'btn btn-main' : 'link'}>{l.label}</Outbound>)}
           </p>
-        </div>
+        </div></div>
       </header>
 
-      <div data-cue={p.part ? `${p.part.id}-out` : 'quiet'} data-cue-at="0" className="shade relative">
+      <div data-cue={live ? `${p.slug}-out` : 'quiet'} data-cue-at="0" className="shade relative">
         {shots.length > 0 && <div className="frame"><Gallery shots={shots} name={p.name} /></div>}
         {s.terminal && (
           <figure className="frame">
@@ -73,11 +80,7 @@ export default async function Work({ params }: Props) {
           </Block>
           <Block title="Architecture">
             <p>{s.architecture.text}</p>
-            <ol className="mt-8 grid gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-flow-col sm:auto-cols-fr">
-              {s.architecture.steps.map((step) => (
-                <li key={step.name} className="bg-navy p-4 lg:p-5"><span className="block font-semibold text-white">{step.name}</span><span className="mt-1 block text-[0.9375rem] leading-snug">{step.detail}</span></li>
-              ))}
-            </ol>
+            <Move steps={s.architecture.steps} />
           </Block>
           <Block title={s.challenges.length > 1 ? 'Challenges' : 'The hard part'}>
             <div className="space-y-8">{s.challenges.map((c) => <div key={c.title}><h3 className="semi text-xl">{c.title}</h3><p className="mt-2">{c.body}</p></div>)}</div>
@@ -89,8 +92,8 @@ export default async function Work({ params }: Props) {
         <nav aria-label="More projects" className="border-t border-line">
           <div className="frame flex flex-wrap items-baseline justify-between gap-x-10 gap-y-6 py-16">
             <Link href={`/work/${next.slug}/`} className="group">
-              <span className="block">Next project</span>
-              <span className="wide mt-1 block text-title text-white transition-colors group-hover:text-electric">{next.name}</span>
+              <span className="block">Next project, number {next.shirt.no}</span>
+              <span className="kit mt-1 block text-title text-white transition-colors group-hover:text-electric">{next.name}</span>
             </Link>
             <Link href="/#work" className="link">All projects</Link>
           </div>

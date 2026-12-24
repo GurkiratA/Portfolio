@@ -1,6 +1,6 @@
 # Gurkirat Singh Ater, portfolio
 
-A static Next.js site built around one interactive 3D object: an optical instrument that comes apart. Each layer stands for a featured project. The ring measures (Vela), the iris stays shut until a clinician opens it (M.E.D.I.Q.), the lens sees (HoloHand) and the core listens (J.A.R.V.I.S.).
+A static Next.js site set in a football stadium at night. You walk out as the floodlights come on, see the seven projects lined up on the pitch from above, and meet each one as a player with a shirt number. How a project works is drawn as a passing move.
 
 ## Run it
 
@@ -27,16 +27,18 @@ npm run dev
 | Experience, skills, awards, certificates | `lib/profile.ts` |
 | Resume | Replace `public/files/Gurkirat-Singh-Ater-Resume.pdf` |
 | Portrait | Replace `public/images/profile/gurkirat-singh-ater-cutout.webp`, a cut-out with a transparent background, 792 by 1400 |
-| Ability card | `card` in `lib/profile.ts` |
+| Ability card | `card` in `lib/profile.ts`. The frame is made by `scripts/card-art/make.py` |
+| Shirt numbers | `shirt` in `lib/projects.ts` |
+| Places in the line-up | `lineup` in `lib/stage.ts` |
 | Screenshots | `public/images/projects/<project>/`. Each has a full size and a `-900.webp` version |
 
 `docs/CONTENT.md` records where each claim comes from. Update it when the content changes.
 
 ## How the 3D works
 
-- `components/stage/parts.ts` builds the geometry and the studio lighting from code. There are no model files.
-- `lib/stage.ts` lists the poses. An element with `data-cue="lens"` asks for the `lens` pose when it reaches the middle of the screen, and the scene blends between neighbouring cues as you scroll.
-- `components/stage/Instrument.tsx` is the frame loop.
+- `components/stage/ground.ts` builds the pitch, stands, floodlights and ball from code. There are no model files.
+- `lib/stage.ts` lists the camera shots, in metres. An element with `data-cue="above"` asks for that shot when it reaches the middle of the screen, and the camera travels between neighbouring cues as you scroll.
+- `components/stage/Stadium.tsx` is the frame loop.
 
 The page is complete without it. The scene loads after the content, lowers its own resolution if frames are slow, and stops rendering while hidden. With reduced motion it holds still. Without WebGL, or with data saving on, a still picture takes its place.
 
@@ -53,6 +55,6 @@ On Vercel, import the repository and leave every setting as it is. The address i
 
 ## Credits
 
-- Design ideas, not code or assets, came from [bricelab.dev](https://bricelab.dev) by Brice Deguigne (by way of the 3D Atrium template by Pavan Joshi) and [therishithakor.com](https://therishithakor.com), which inspired the cut-out portrait and the ability card. The card's artwork and code are original.
+- Design ideas, not code or assets, came from [bricelab.dev](https://bricelab.dev) by Brice Deguigne (by way of the 3D Atrium template by Pavan Joshi) and [therishithakor.com](https://therishithakor.com), which inspired the cut-out portrait and the layout of the ability card. The card's artwork and code are original.
 - Typeface: Archivo, SIL Open Font License (`docs/ARCHIVO-OFL.txt`).
 - J.A.R.V.I.S. extends the open-source project by Aditya Dewaskar (MIT), and M.E.D.I.Q. builds on the same engine. Both pages say so.

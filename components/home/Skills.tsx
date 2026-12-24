@@ -14,10 +14,10 @@ export function Skills({ groups, projects }: { groups: { group: string; items: S
   const used = projects.filter((p) => picked.used.includes(p.slug))
 
   return (
-    <section id="skills" aria-labelledby="skills-title" className="relative border-t border-line bg-midnight">
+    <section id="skills" aria-labelledby="skills-title" className="ground ground-corner">
       <div className="frame py-24 lg:py-32">
         <div className="grid gap-x-10 gap-y-4 lg:grid-cols-12">
-          <h2 id="skills-title" className="wide text-title lg:col-span-5">Skills, with receipts</h2>
+          <h2 id="skills-title" className="kit text-title lg:col-span-5">Skills, with receipts</h2>
           <p className="max-w-[34rem] text-lead lg:col-span-6 lg:col-start-7">Choose a skill to see where I’ve used it.</p>
         </div>
         <div className="mt-14 grid gap-x-10 gap-y-12 lg:grid-cols-12">

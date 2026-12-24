@@ -18,10 +18,11 @@ export function Contact() {
 
   return (
     <section id="contact" data-cue="contact" aria-labelledby="contact-title" className="relative flex min-h-svh flex-col justify-end lg:justify-center">
+      <div aria-hidden="true" className="profile-shade" />
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-40 bg-linear-to-b from-midnight to-transparent" />
       <div className="frame relative grid pt-[52svh] pb-16 lg:grid-cols-12 lg:py-32">
         <div className="lg:col-span-7">
-          <h2 id="contact-title" className="wide text-display">Bring me something that doesn’t work yet.</h2>
+          <h2 id="contact-title" className="kit text-display">Bring me something that doesn’t work yet.</h2>
           <p className="mt-6 max-w-[34rem] text-lead">
             I’m always up for a good hackathon team or a hard problem to work on. Email is the quickest way to reach me.
           </p>
