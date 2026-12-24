@@ -30,7 +30,7 @@ On the ability card, "1st" and "2nd" are hackathon placings. There are no self-g
 ## Left out on purpose
 
 - C++, C#, Azure and Power Platform are on the resume but have no project or course to point to.
-- GPA, phone number and student number.
+- GPA, phone number and student number. The phone number is also removed from the downloadable resume. GPA is still in it.
 - Voice, gesture or AI triage in Vela. The app has none of these.
 
 The Ontario Public Service co-op runs for four months, January to April 2027. Gurkirat gave these dates; the resume says only "2027 - Present". The site does not say Gurkirat is looking for internships, at their request.
