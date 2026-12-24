@@ -180,7 +180,7 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
     const lens = camera as THREE.PerspectiveCamera
     const dt = Math.min(rawDt, 0.05)
     const s = live.current
-    if (!stage.paused && !calm) s.time += dt
+    if (!calm) s.time += dt
     const follow = (from: number, to: number, speed: number) => (calm ? to : mix(from, to, 1 - Math.exp(-speed * dt)))
 
     // 1. Which shot does the page want at this scroll position?
@@ -304,7 +304,7 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
     const focus = t < 0.5 ? from.focus : to.focus
     let shownBall = 1
     let trail = 0
-    const moving = !calm && !stage.paused
+    const moving = !calm
     if (act === 'match' || act === 'player') {
       // Pointing at a player slows the match down, so nobody has to chase a link.
       s.rate = follow(s.rate, stage.hover ? 0.07 : 1, 6)
@@ -656,7 +656,7 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
       onRest(resting)
     }
     const settling = s.day !== noon || s.asked || !!s.trick || s.surge >= 0 || hit.w > 0.01 || s.walk < 1 || s.on < 1 || Math.abs(s.off - (stage.off ? 1 : 0)) > 0.002 || gap > 0.01
-    if (!resting && ((!calm && !stage.paused) || settling || stage.dragging || Math.abs(s.turnY) + Math.abs(s.turnX) > 0.001)) invalidate()
+    if (!resting && (!calm || settling || stage.dragging || Math.abs(s.turnY) + Math.abs(s.turnX) > 0.001)) invalidate()
     if (resting && c.light > 0.0005 && !calm) invalidate()
   })
 

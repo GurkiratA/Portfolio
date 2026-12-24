@@ -45,7 +45,7 @@ npm run dev
 - `components/stage/Stadium.tsx` is the frame loop. Each shot in `lib/stage.ts` names an act, and the loop moves the players for it: the match, one player and their tricks, a ball or a runner that keeps pace with the scroll, the team photograph, or the penalty.
 - The penalty repeats until a visitor shoots. From then the keeper guesses a side, so some shots are saved.
 - An intro (`components/ui/Intro.tsx`) plays on the home page once a visit while the stadium loads. Any key, click or scroll skips it, and it is left out with reduced motion.
-- The stadium has no buttons of its own. Press the stands for a wave, press the roof to put the lamps out, or drag to look around. The crowd also starts a wave by itself. "Pause motion" is in the footer.
+- The stadium has no buttons of its own. Press the stands for a wave, press the roof to put the lamps out, press a player for a trick, or drag to look around. The crowd also starts a wave by itself. With reduced motion set on the device, it holds still.
 - The site is a night match until a visitor pulls the football on the rope (`components/ui/Cord.tsx`), which starts a day match: the light theme. `lib/match.ts` remembers the choice, the colours are at the top of `app/globals.css`, and `uDay` brings the sun into the 3D.
 - `public/images/stage/` holds frames of the same scene, by night and by day. They are used behind the awards, and wherever there is no 3D.
 - The ability card has a 3D scene of its own, loaded the first time it is opened. The stadium stops drawing while it is up. `public/images/card/` holds the pictures used where there is no WebGL; retake them if the card changes.

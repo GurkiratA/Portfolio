@@ -210,6 +210,8 @@ async function controls(browser) {
   await page.waitForTimeout(100)
   const daylight = await paper()
   await page.reload()
+  // The switch itself says so once the page's scripts have started.
+  await page.waitForSelector('.cord-ball[aria-checked=true]', { timeout: 10000 }).catch(() => {})
   check('The ball on the rope starts a day match, and it is remembered', night !== daylight && (await paper()) === daylight && (await cord.getAttribute('aria-checked')) === 'true', `${night} ${daylight} ${await paper()}`)
   await cord.click()
   await page.waitForTimeout(100)
@@ -280,8 +282,8 @@ async function scene(browser, plain) {
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   await page.waitForTimeout(1500)
   const rope = page.getByRole('switch', { name: /^Day match/ })
-  const drag = async (by) => {
-    // Wait for it to hang still.
+  /** Where it hangs, once it hangs still. */
+  const hanging = async () => {
     let end = await rope.boundingBox()
     for (let i = 0; i < 20; i++) {
       await page.waitForTimeout(300)
@@ -290,6 +292,10 @@ async function scene(browser, plain) {
       end = now
       if (still) break
     }
+    return end
+  }
+  const drag = async (by) => {
+    const end = await hanging()
     await page.mouse.move(end.x + 22, end.y + 30)
     await page.mouse.down()
     await page.mouse.move(end.x + 22, end.y + 30 + by, { steps: 5 })
@@ -303,7 +309,8 @@ async function scene(browser, plain) {
   check('Pulling it again brings the night back', (await drag(55)) === 'false')
   // The ball comes to a mouse that is near it, but not to one on its way to a button.
   const under = (x, y) => page.evaluate(([a, b]) => document.elementFromPoint(a, b).closest('button, a, .pad')?.className || '', [x, y])
-  const knot = await rope.boundingBox()
+  await page.mouse.move(200, 560)
+  const knot = await hanging()
   const [mx, my] = [Math.round(knot.x + 10), Math.round(knot.y + 95)]
   await page.mouse.move(mx, my, { steps: 5 })
   const reached = (x, y, want) => page.waitForFunction(([a, b, c]) => document.elementFromPoint(a, b).closest('button, a, .pad')?.className.includes(c), [x, y, want], { timeout: 15000 }).then(() => true, () => false)
@@ -329,8 +336,6 @@ async function scene(browser, plain) {
   await page.evaluate(() => document.querySelector('.ground-stand').scrollIntoView({ behavior: 'instant', block: 'center' }))
   await page.waitForTimeout(4000)
   check('3D rests while reading', (await page.getAttribute('.stage', 'data-resting')) === 'true')
-  await page.getByRole('button', { name: 'Pause motion' }).click()
-  check('Motion can be paused from the footer', await page.getByRole('button', { name: 'Resume motion' }).isVisible())
   check('No errors with 3D running', !noise.length, noise.join('; '))
 
   // A second look in the same visit goes straight to the page. A new visit can be cut short.
@@ -357,7 +362,7 @@ async function scene(browser, plain) {
   await flat.getByRole('switch', { name: /^Day match/ }).click()
   await flat.waitForTimeout(900)
   check('Without WebGL: a day match has its own picture', (await flat.locator('.stage-still:visible').getAttribute('src')).includes('stadium-day'))
-  check('Without WebGL: no buttons that need the 3D', !(await flat.getByRole('button', { name: /Take a Shot|Show me a trick|Pause motion/ }).count()))
+  check('Without WebGL: no buttons that need the 3D', !(await flat.getByRole('button', { name: /Take a Shot/ }).count()))
 
   const context = await plain.newContext({ javaScriptEnabled: false })
   const bare = await context.newPage()

@@ -134,10 +134,15 @@ export function walkout(keep: Keep, gl: THREE.WebGLRenderer, time: { value: numb
   const canada = painted(1024, 640, (c) => {
     c.shadowColor = 'rgb(90 140 255 / 0.9)'
     c.shadowBlur = 50
-    c.fillStyle = goldInk(c, 80, 560)
-    c.fillRect(82, 105, 860, 430)
+    // The same strong gold on all four sides. The lettering's gold fades to cream at the edges, which is lost against white cloth.
+    const frame = c.createLinearGradient(72, 90, 952, 550)
+    for (const [at, ink] of [[0, '#ffd873'], [0.3, '#d9942b'], [0.5, '#ffe08a'], [0.7, '#d9942b'], [1, '#ffd873']] as const) frame.addColorStop(at, ink)
+    c.fillStyle = frame
+    c.fillRect(72, 90, 880, 460)
     c.shadowBlur = 0
-    paintFlag(c, 92, 115, 840)
+    c.fillStyle = '#8a5410'
+    c.fillRect(88, 106, 848, 428)
+    paintFlag(c, 92, 110, 840)
   })
   const medal = badge.clone()
   medal.position.set(0, 0, 0)

@@ -41,7 +41,6 @@ export function Contact() {
             <Outbound href={site.github}>GitHub</Outbound>
           </p>
           <Shoot />
-          <p className="mt-10 text-white" translate="no">{site.name}</p>
         </div>
       </div>
     </section>

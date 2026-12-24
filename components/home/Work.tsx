@@ -90,7 +90,6 @@ export function Work() {
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
                 <button type="button" aria-expanded={open} aria-controls="player-details" onClick={() => reveal()} className="btn btn-main">Full Details</button>
                 {p.links.map((l) => <Outbound key={l.href} href={l.href}>{l.label}</Outbound>)}
-                <button type="button" onClick={perform} className="needs-stage link min-h-11 items-center">Show me a trick</button>
               </div>
             </div>
           </div>

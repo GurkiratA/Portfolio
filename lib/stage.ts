@@ -129,8 +129,6 @@ export const stage = {
   dragging: false,
   /** Floodlights switched off by hand on the landing screen. */
   off: false,
-  /** Idle movement stopped by the visitor. */
-  paused: false,
   /** Project being pointed at in the line-up. */
   hover: null as string | null,
   /** Screen position of each place on the pitch, in CSS pixels. Written every frame. */
