@@ -1,8 +1,11 @@
-/** The ability card, modelled in code: frame, wings, laurels, gem, plates and the flag behind it. */
+/** The ability card, modelled in code: frame, wings, laurels, plates and the flag behind it. */
 import * as THREE from 'three'
 import { card, overall, score } from '@/lib/profile'
 import { site } from '@/lib/site'
 import { CLOTH, flagTexture, paintFlag } from '../stage/flag'
+import { crest, diamond } from './jewels'
+import { extrude, family, goldInk, shield, type Keep } from './shapes'
+import { walkout } from './walkout'
 
 /** Card units. The front face spans about 2.5 by 4, centred on the origin. */
 export const TALL = 4.15
@@ -35,27 +38,6 @@ export function studio(gl: THREE.WebGLRenderer) {
   return map
 }
 
-/** The shield's outline, shrunk by `inset`. */
-function shield(inset = 0) {
-  const s = new THREE.Shape()
-  const i = inset
-  s.moveTo(0, 1.8 - i * 1.05)
-  s.quadraticCurveTo(0.5, 1.58 - i, 0.86, 1.62 - i)
-  s.lineTo(1.24 - i, 1.76 - i * 1.5)
-  s.lineTo(1.24 - i, -1.18)
-  s.quadraticCurveTo(1.22 - i, -1.52 + i * 0.6, 0.86 - i * 0.6, -1.64 + i)
-  s.quadraticCurveTo(0.3, -1.78 + i, 0, -1.98 + i * 1.1)
-  s.quadraticCurveTo(-0.3, -1.78 + i, -0.86 + i * 0.6, -1.64 + i)
-  s.quadraticCurveTo(-1.22 + i, -1.52 + i * 0.6, -1.24 + i, -1.18)
-  s.lineTo(-1.24 + i, 1.76 - i * 1.5)
-  s.lineTo(-0.86, 1.62 - i)
-  s.quadraticCurveTo(-0.5, 1.58 - i, 0, 1.8 - i * 1.05)
-  return s
-}
-
-const extrude = (shape: THREE.Shape, depth: number, bevel: number, z: number, segments = 3) =>
-  new THREE.ExtrudeGeometry(shape, { depth, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: segments, curveSegments: 28 }).translate(0, 0, z)
-
 function ring(outer: number, inner: number, depth: number, bevel: number, z: number) {
   const s = shield(outer)
   s.holes.push(new THREE.Path(shield(inner).getPoints(28).reverse()))
@@ -87,8 +69,6 @@ function hammered() {
   return t
 }
 
-const family = () => getComputedStyle(document.body).fontFamily
-
 /** A see-through sheet the size of the card's face, drawn in card units. */
 function sheet(draw: (c: CanvasRenderingContext2D, x: (u: number) => number, y: (u: number) => number, k: number) => void) {
   const [w, h, k] = [2.6, 4, 460]
@@ -112,15 +92,6 @@ function write(c: CanvasRenderingContext2D, text: string, x: number, y: number, 
   c.fillText(text, x, y, max)
 }
 
-const goldInk = (c: CanvasRenderingContext2D, top: number, bottom: number) => {
-  const g = c.createLinearGradient(0, top, 0, bottom)
-  g.addColorStop(0, '#fff8dc')
-  g.addColorStop(0.48, '#f3cf78')
-  g.addColorStop(0.52, '#c98f2e')
-  g.addColorStop(1, '#ffe9ae')
-  return g
-}
-
 const PLATE = `
   varying vec2 vP; varying vec3 vView; varying vec3 vN;
   void main() {
@@ -132,7 +103,7 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
   const time = { value: 0 }
   const env = studio(gl)
   const trash: { dispose: () => void }[] = [env, photo]
-  const keep = <T extends { dispose: () => void }>(x: T) => (trash.push(x), x)
+  const keep: Keep = (x) => (trash.push(x), x)
 
   const normalMap = keep(hammered())
   const normalScale = new THREE.Vector2(0.55, 0.55)
@@ -183,7 +154,7 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
     const stem = new THREE.CatmullRomCurve3([[0.12, -2.02], [0.72, -1.93], [1.25, -1.62], [1.56, -1.08], [1.66, -0.42], [1.6, 0.2]].map(([x, y]) => new THREE.Vector3(x! * s, y!, 0.02)))
     add(new THREE.TubeGeometry(stem, 40, 0.02, 8), gold)
     for (let i = 0; i <= COUNT; i++) {
-      const t = 0.05 + (i / COUNT) * 0.95
+      const t = 0.11 + (i / COUNT) * 0.89
       const p = stem.getPoint(t)
       const d = stem.getTangent(t)
       const heading = Math.atan2(d.y, d.x) - Math.PI / 2
@@ -258,7 +229,7 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
         #include <colorspace_fragment>
       }`,
   })))
-  person.position.set(0.17, 0.31, 0.13)
+  person.position.set(0.13, 0.31, 0.13)
   person.renderOrder = 2
 
   // Name banner, bowed the way a ribbon sits.
@@ -343,36 +314,17 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
     sheet((c, x, y, k) => {
       c.textAlign = 'center'
       c.fillStyle = ink === 'side' ? '#7a4d10' : goldInk(c, y(1.36), y(0.96))
-      write(c, String(overall), x(-0.8), y(0.96), 0.56 * k, 800, 0.62 * k)
-      write(c, card.position, x(-0.8), y(0.71), 0.23 * k, 720, 0.6 * k)
+      write(c, String(overall), x(-0.775), y(0.96), 0.54 * k, 800, 0.58 * k)
+      write(c, card.position, x(-0.775), y(0.71), 0.23 * k, 720, 0.6 * k)
     })
   const side = rating('side')
   for (let i = 0; i < 5; i++) layer({ map: side.map, geometry: i ? side.geometry.clone() : side.geometry }, 0.15 + i * 0.011, 3)
   layer(rating('gold'), 0.207, 4)
   layer(sheet((c, x, y, k) => {
     c.fillStyle = goldInk(c, y(0.62), y(0.1))
-    c.fillRect(x(-0.98), y(0.6), 0.36 * k, 0.012 * k)
-    c.fillRect(x(-0.985), y(0.525), 0.37 * k, 0.195 * k)
-    paintFlag(c, x(-0.975), y(0.515), 0.35 * k)
-    // A ball for a crest.
-    const [bx, by, r] = [x(-0.8), y(0.12), 0.12 * k]
-    c.beginPath()
-    c.arc(bx, by, r, 0, 7)
-    c.lineWidth = 0.018 * k
-    c.strokeStyle = '#f3cf78'
-    c.stroke()
-    const five = (radius: number, i: number) => [bx + Math.sin((i * Math.PI * 2) / 5) * radius, by - Math.cos((i * Math.PI * 2) / 5) * radius] as const
-    c.fillStyle = '#f3cf78'
-    c.beginPath()
-    for (let i = 0; i < 5; i++) c.lineTo(...five(r * 0.42, i))
-    c.fill()
-    c.lineWidth = 0.012 * k
-    c.beginPath()
-    for (let i = 0; i < 5; i++) {
-      c.moveTo(...five(r * 0.42, i))
-      c.lineTo(...five(r, i))
-    }
-    c.stroke()
+    c.fillRect(x(-0.955), y(0.62), 0.36 * k, 0.012 * k)
+    c.fillRect(x(-0.96), y(0.56), 0.37 * k, 0.195 * k)
+    paintFlag(c, x(-0.95), y(0.55), 0.35 * k)
   }), 0.17, 3)
 
   // The back: what the numbers mean, and four signature moves.
@@ -405,13 +357,42 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
     write(c, card.foot, x(0), y(-1.47), 0.1 * k, 560, 1.5 * k, false)
   }), -0.03, 3, true)
 
-  // The gem in its seat.
-  const seat = add(new THREE.CylinderGeometry(0.235, 0.26, 0.12, 6).rotateX(Math.PI / 2), gold)
-  seat.position.set(0, -1.93, 0.08)
-  const cut = new THREE.LatheGeometry([[0, -0.1], [0.19, 0], [0.19, 0.025], [0.1, 0.1], [0, 0.1]].map(([a, b]) => new THREE.Vector2(a, b)), 8).toNonIndexed()
-  cut.computeVertexNormals()
-  const gem = add(cut.rotateX(Math.PI / 2), keep(new THREE.MeshPhysicalMaterial({ color: 0x5f97ff, metalness: 0.9, roughness: 0.04, envMap: env, envMapIntensity: 1.7, iridescence: 1, iridescenceIOR: 1.9, flatShading: true, emissive: 0x16307a, emissiveIntensity: 0.5 })))
-  gem.position.set(0, -1.93, 0.16)
+  // The crest, under the flag.
+  const badge = crest(keep, env, gold)
+  badge.scale.setScalar(0.45)
+  badge.position.set(-0.775, 0.06, 0.17)
+  body.add(badge)
+
+  // The diamond in its seat.
+  const stone = diamond(keep, time)
+  stone.position.set(0, -1.9, 0.17)
+  stone.scale.setScalar(0.27)
+  body.add(stone)
+  const dark = keep(new THREE.MeshStandardMaterial({ color: 0x1a1206, metalness: 0.6, roughness: 0.4, envMap: env, envMapIntensity: 0.6 }))
+  const hexagon = (r: number, depth: number, m: THREE.Material, z: number) => (add(new THREE.CylinderGeometry(r * 0.94, r, depth, 6).rotateX(Math.PI / 2), m).position.set(0, -1.9, z))
+  hexagon(0.355, 0.12, gold, 0.07)
+  hexagon(0.3, 0.05, dark, 0.125)
+
+  // Light catching the diamond and the crest.
+  const wink = keep(new THREE.PlaneGeometry(1, 1))
+  for (const [i, [x, y, z, size]] of ([[-0.2, -1.72, 0.34, 0.42], [0.21, -2.02, 0.34, 0.3], [-0.65, 0.21, 0.3, 0.24]] as const).entries()) {
+    const star = add(wink, keep(new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: { uTime: time },
+      vertexShader: 'varying vec2 vQ; void main() { vQ = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec2 vQ; uniform float uTime;
+        void main() {
+          float on = pow(max(sin(uTime * 1.3 + ${(i * 2.1).toFixed(1)}), 0.0), 3.0) * 0.85 + 0.15, r = length(vQ);
+          float s = exp(-abs(vQ.x) * 26.0) * exp(-abs(vQ.y) * 4.5) + exp(-abs(vQ.y) * 26.0) * exp(-abs(vQ.x) * 4.5) + exp(-r * r * 40.0);
+          gl_FragColor = vec4(vec3(1.0, 0.96, 0.86) * s * on * smoothstep(1.0, 0.5, r), 1.0);
+        }`,
+    })))
+    star.position.set(x, y, z)
+    star.scale.setScalar(size)
+    star.renderOrder = 6
+  }
 
   // The flag of Canada, waving behind the card.
   const flagMap = keep(flagTexture(2048))
@@ -445,7 +426,7 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
         }`,
     })),
   )
-  flag.position.set(0.1, 0.85, -2.9)
+  flag.position.set(0, 0.85, -2.9)
 
   const glow = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } as const
   const burst = { value: 0 }
@@ -521,5 +502,5 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
   back.add(rays, flag)
   const air = new THREE.Group()
   air.add(sparks, confetti)
-  return { body, back, air, gem, person, time, burst, sparks, dispose: () => trash.forEach((x) => x.dispose()) }
+  return { body, back, air, flag, person, time, burst, sparks, show: walkout(keep, gl, time, badge), dispose: () => trash.forEach((x) => x.dispose()) }
 }

@@ -25,7 +25,7 @@ Figures that were measured rather than quoted:
 
 All are of the real apps running, with fictional patients. Images of M.E.D.I.Q. are brightened evenly for legibility, because the app is very dark. Vela's phone screens are cropped from its three-screen demo view. The J.A.R.V.I.S. interface, the Vela card the stage photo and the headshot were supplied by Gurkirat. The background was removed from the headshot, and the landing page shows it in black and white.
 
-On the ability card, each rating out of 99 is worked out: 64, plus 5 for every one of the seven projects that uses the skill, so 99 would mean all of them. The projects are listed under `card.stats` in `lib/profile.ts`, the overall is the average, and the rule is printed on the back. "1st" and "2nd" on the back are hackathon placings. There are no self-given scores. Shirt numbers and positions in the line-up are design, not claims. HoloHand's webcam pictures are from its repository.
+On the ability card, one rule sets every rating out of 99: 80, plus 3 for every project that uses the skill. Gurkirat asked for stats between 85 and 95 and an overall of 90, and the 80 and the 3 were picked to land there. The number of projects behind each stat is real. The projects are listed under `card.stats` in `lib/profile.ts`, the overall is the average, and the rule is printed on the back. "1st" and "2nd" on the back are hackathon placings. The crest is original artwork. Shirt numbers and positions in the line-up are design, not claims. HoloHand's webcam pictures are from its repository.
 
 ## Left out on purpose
 

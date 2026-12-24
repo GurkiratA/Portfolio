@@ -27,7 +27,8 @@ npm run dev
 | Experience, skills, awards, certificates | `lib/profile.ts` |
 | Resume | Replace `public/files/Gurkirat-Singh-Ater-Resume.pdf` |
 | Portrait | Replace `public/images/profile/gurkirat-singh-ater-cutout.webp`, a cut-out with a transparent background, 792 by 1400 |
-| Ability card | `card` in `lib/profile.ts`. The model is `components/card/model.ts` |
+| Ability card | `card` in `lib/profile.ts`. The model is `components/card/model.ts`, the crest and diamond are in `jewels.ts` |
+| Walkout before the card | `components/card/walkout.ts`, with its length in `timing.ts` |
 | Shirt numbers | `shirt` in `lib/projects.ts` |
 | Places in the line-up | `lineup` in `lib/stage.ts` |
 | Screenshots | `public/images/projects/<project>/`. Each has a full size and a `-900.webp` version |

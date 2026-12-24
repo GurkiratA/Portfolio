@@ -183,9 +183,9 @@ export const education = {
 }
 
 /**
- * The trading card behind the portrait. Ratings are worked out, not chosen: a stat starts
- * at 64 and gains 5 for every project on this site that uses it, so a skill used in all
- * seven projects scores 99. The overall is the average.
+ * The trading card behind the portrait. One rule sets every rating: a stat starts at 80
+ * and gains 3 for every project on this site that uses it. The overall is the average.
+ * The rule is printed on the back, so change both together.
  */
 export const card = {
   position: 'DEV',
@@ -197,7 +197,7 @@ export const card = {
     { short: 'VOICE', name: 'Voice interfaces', used: ['mediq', 'jarvis', 'vital'] },
     { short: 'CORE', name: 'C and Java', used: ['genomic-parser', 'checkers'] },
   ],
-  rule: ['Each stat starts at 64 and gains 5 for every', 'project that uses it. All seven would make 99.'],
+  rule: ['Each stat starts at 80 and gains 3 for every', 'project that uses it. The overall is the average.'],
   foot: 'U of Guelph, class of 2030',
   /** On the back. A mark is a hackathon placing. */
   moves: [
@@ -207,5 +207,5 @@ export const card = {
     { name: 'Voice Lock', text: 'J.A.R.V.I.S. ignores voices it doesn’t know.', mark: '' },
   ],
 }
-export const score = (projects: number) => Math.min(99, 64 + 5 * projects)
+export const score = (projects: number) => Math.min(99, 80 + 3 * projects)
 export const overall = Math.round(card.stats.reduce((sum, s) => sum + score(s.used.length), 0) / card.stats.length)
