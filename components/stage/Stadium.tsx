@@ -381,9 +381,10 @@ function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
     // 4. Light.
     const u = kit.shared
     u.uTime.value = s.time
-    // Sunrise and sunset take about a second. By day the lamps are off.
+    // The page and the stadium change together, under the light that sweeps over both. By day the lamps are off.
     const noon = isDay() ? 1 : 0
-    s.day = calm ? noon : s.day + Math.sign(noon - s.day) * Math.min(Math.abs(noon - s.day), dt / 1.1)
+    const same = s.day === noon
+    s.day = noon
     const day = (u.uDay.value = smooth(s.day))
     kit.dome.visible = day > 0.001
     u.uOn.value = s.on * (1 - day)
@@ -778,7 +779,7 @@ function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
       s.resting = resting
       onRest(resting)
     }
-    const settling = s.day !== noon || s.asked || !!s.trick || s.surge >= 0 || hit.w > 0.01 || s.walk < 1 || s.on < 1 || Math.abs(s.off - (stage.off ? 1 : 0)) > 0.002 || gap > 0.01
+    const settling = !same || s.asked || !!s.trick || s.surge >= 0 || hit.w > 0.01 || s.walk < 1 || s.on < 1 || Math.abs(s.off - (stage.off ? 1 : 0)) > 0.002 || gap > 0.01
     if (!resting && (!calm || settling || stage.dragging || Math.abs(s.turnY) + Math.abs(s.turnX) > 0.001)) invalidate()
     if (resting && c.light > 0.0005 && !calm) invalidate()
   })

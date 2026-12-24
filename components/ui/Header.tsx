@@ -4,14 +4,14 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { nav, site } from '@/lib/site'
-import { tint, useMatch } from '@/lib/match'
+import { flip, middle, tint, useMatch } from '@/lib/match'
 import { LocalTime } from './LocalTime'
 import { Outbound } from './Outbound'
 
 export function Header() {
   const path = usePathname()
   const menu = useRef<HTMLDialogElement>(null)
-  const [day, flip] = useMatch()
+  const day = useMatch()
   const [solid, setSolid] = useState(false)
   const [here, setHere] = useState('')
   const clock = useRef<HTMLSpanElement>(null)
@@ -87,7 +87,7 @@ export function Header() {
           <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-4 pt-10">
             <Outbound href={site.github}>GitHub</Outbound>
             <Outbound href={site.linkedin}>LinkedIn</Outbound>
-            <button type="button" className="link min-h-11" onClick={flip}>{day ? 'Play at night' : 'Play by day'}</button>
+            <button type="button" className="link min-h-11" onClick={(e) => flip(middle(e.currentTarget))}>{day ? 'Play at night' : 'Play by day'}</button>
           </div>
           <LocalTime className="mt-6" />
         </div>

@@ -258,6 +258,44 @@ async function controls(browser) {
   await cord.click()
   await turned(night)
   check('Pressing it again brings the day back', (await paper()) === daylight && (await cord.getAttribute('aria-checked')) === 'true')
+  // Halfway down the page: what is being read stays where it is, and quick presses are not lost.
+  // For a visitor who has not asked for less motion.
+  const moving = await open(browser, { viewport: { width: 1366, height: 768 } }, '/privacy/', noise)
+  await moving.evaluate(() => sessionStorage.setItem('intro', 'seen'))
+  await moving.goto(base)
+  await moving.waitForTimeout(2500)
+  const rested = () => moving.waitForFunction(() => !('turning' in document.documentElement.dataset), null, { timeout: 5000 }).then(() => true, () => false)
+  await rested()
+  const spot = () => moving.$eval('#message-title', (e) => e.getBoundingClientRect().top)
+  await moving.$eval('#message-title', (e) => window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.4, behavior: 'instant' }))
+  await moving.waitForTimeout(400)
+  const before = await spot()
+  await moving.evaluate(() => document.querySelector('.cord-ball').click())
+  const swept = await moving.waitForSelector('html[data-turning=sweep]', { state: 'attached', timeout: 3000 }).then(() => true, () => false)
+  const over = await rested()
+  check('The new light sweeps over the page, and the page stays in place', swept && over && Math.abs((await spot()) - before) < 2 && !(await moving.evaluate(() => document.documentElement.dataset.match)), `${swept}, ${over}, ${before} to ${await spot()}`)
+  for (let i = 0; i < 3; i++) {
+    await moving.evaluate(() => document.querySelector('.cord-ball').click())
+    await moving.waitForTimeout(600)
+  }
+  await moving.waitForTimeout(300)
+  await rested()
+  check('Three quick pulls end on the other match', (await moving.evaluate(() => document.documentElement.dataset.match)) === 'day' && (await moving.locator('.cord-ball').getAttribute('aria-checked')) === 'true')
+  // From above the screen, past where it will hang, and back up to rest.
+  await moving.addInitScript(() => {
+    window.fall = []
+    const look = () => {
+      const e = document.querySelector('.cord-ball')
+      if (e) window.fall.push(e.getBoundingClientRect().y)
+      requestAnimationFrame(look)
+    }
+    requestAnimationFrame(look)
+  })
+  await moving.goto(`${base}/privacy/`)
+  await moving.waitForTimeout(3500)
+  const fall = await moving.evaluate(() => window.fall)
+  const rest = fall.at(-1)
+  check('The ball drops in when a page opens, and bounces to rest', fall[0] < -40 && rest > 60 && Math.max(...fall) > rest + 8 && Math.max(...fall) < rest + 90, `${fall[0]}, ${Math.max(...fall)}, ${rest}`)
   check('No errors while using controls', !noise.length, noise.join('; '))
 }
 

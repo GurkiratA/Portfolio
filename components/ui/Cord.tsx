@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { flip, useMatch } from '@/lib/match'
+import { flip, middle, useMatch, warm } from '@/lib/match'
 import { Football } from './Football'
 
 const POINTS = 11
@@ -13,10 +13,12 @@ const NEAR = 280
 const GIVE = 110
 /** From the knot, where the rope ends, to the middle of the ball. */
 const MIDDLE = 27
+/** How hard it falls when the page opens, in pixels a second, each second. */
+const FALL = 3200
 
 /** A football in a net, hung on a rope. Pull it down, or press it, to move the match between night and day. */
 export function Cord() {
-  const [day] = useMatch()
+  const day = useMatch()
   const root = useRef<HTMLDivElement>(null)
   const outer = useRef<SVGPathElement>(null)
   const twist = useRef<SVGPathElement>(null)
@@ -37,6 +39,8 @@ export function Cord() {
     let quiet = 0
     let frame = 0
     let then = 0
+    // How far above its place the whole of it still is, as it drops in.
+    let above = 0
     let line: { x: number; y: number; px: number; py: number }[] = []
 
     const hang = () => {
@@ -63,7 +67,18 @@ export function Cord() {
       // The label stays level while the ball leans.
       ball.current.style.setProperty('--level', `${(-lean).toFixed(3)}rad`)
     }
+    const turn = () => flip(middle(ball.current!))
     const step = (dt: number) => {
+      if (above > 0) {
+        speed += FALL * dt
+        above -= speed * dt
+        if (above <= 0) {
+          // The rope runs out, and its give takes the fall. A short one has less of it.
+          above = 0
+          speed *= wide.matches ? 0.7 : 0.3
+        }
+        root.current!.style.translate = above ? `0 ${(-above).toFixed(1)}px` : ''
+      }
       const end = line[POINTS - 1]!
       if (tug >= 0) {
         // Pressed, not pulled: something tugs it down once.
@@ -71,10 +86,10 @@ export function Cord() {
         tug += dt
         length = rest + 40 * Math.sin(Math.min(1, tug / 0.2) * Math.PI * 0.5)
         if (was < 0.2 && tug >= 0.2) {
-          flip()
+          turn()
           tug = -1
         }
-      } else if (!hold) {
+      } else if (!hold && !above) {
         speed += ((rest - length) * 420 - speed * 13) * dt
         length += speed * dt
       }
@@ -126,7 +141,7 @@ export function Cord() {
       draw()
       const end = line[POINTS - 1]!
       const settled = lure ? Math.hypot(end.x - lure.x, end.y - lure.y) < 0.3 : Math.abs(end.x) < 0.25 && Math.abs(length - rest) < 0.2
-      const still = !hold && tug < 0 && settled && Math.hypot(end.x - end.px, end.y - end.py) < 0.03
+      const still = !hold && !above && tug < 0 && settled && Math.hypot(end.x - end.px, end.y - end.py) < 0.03
       quiet = still ? quiet + 1 : 0
       frame = quiet > 12 ? 0 : requestAnimationFrame(run)
     }
@@ -143,7 +158,8 @@ export function Cord() {
     }
 
     yank.current = () => {
-      if (calm.matches) flip()
+      // There is no rope to tug before it has dropped in.
+      if (calm.matches || above || !('in' in root.current!.dataset)) turn()
       else if (tug < 0) {
         tug = 0
         wake()
@@ -158,7 +174,8 @@ export function Cord() {
     let dragged = false
     const down = (e: PointerEvent) => {
       dragged = false
-      if (calm.matches || (e.pointerType === 'mouse' && e.button !== 0)) return
+      warm()
+      if (calm.matches || above || (e.pointerType === 'mouse' && e.button !== 0)) return
       const at = place(e)
       const end = line[POINTS - 1]!
       hold = { x: end.x, y: end.y, dx: at.x - end.x, dy: at.y - end.y, far: false, from: { y: end.y, long: Math.max(rest, Math.hypot(end.x, end.y - from)) } }
@@ -179,7 +196,7 @@ export function Cord() {
       // Measured from the hand and not the drawing, so a quick pull counts between two frames.
       const pulled = hold.far && (Math.hypot(hold.x, hold.y - from) > hold.from.long + PULL || hold.y - hold.from.y > PULL + 8)
       hold = null
-      if (pulled) flip()
+      if (pulled) turn()
       wake()
     }
     // The click that follows a drag is part of the drag.
@@ -189,13 +206,14 @@ export function Cord() {
     }
     // The ball comes to meet the mouse, unless the mouse is on its way to something else that can be pressed.
     const near = (e: PointerEvent) => {
-      if (hold || calm.matches || !wide.matches || e.pointerType !== 'mouse') return
+      if (hold || above || calm.matches || !wide.matches || e.pointerType !== 'mouse') return
       const at = place(e)
       const away = Math.hypot(at.x, at.y - rest - MIDDLE)
       const was = lure
       lure = null
       const busy = () => document.elementsFromPoint(e.clientX, e.clientY).some((el) => !button.contains(el) && el.closest('a, button, input, dialog, header'))
       if (away < NEAR && !busy()) {
+        warm()
         // Fully under the mouse when close, and only leaning when further off.
         const t = Math.min(1, (NEAR - away) / (NEAR * 0.5))
         const pull = t * t * (3 - 2 * t)
@@ -224,11 +242,31 @@ export function Cord() {
 
     hang()
     draw()
-    // It drops in and swings once, so that it is seen.
-    if (!calm.matches) {
-      line.forEach((p, i) => (p.x = p.px = -Math.sin((i / (POINTS - 1)) * 1.2) * 46))
-      wake()
+    // Once the page is on view, after the intro where there is one, the ball drops in from above, bounces on the rope and swings.
+    const html = document.documentElement
+    let wait: ReturnType<typeof setTimeout>
+    const drop = () => {
+      if (html.dataset.intro && html.dataset.intro !== 'in') return
+      opened.disconnect()
+      wait = setTimeout(() => {
+        root.current!.dataset.in = ''
+        line.forEach((p, i) => (p.x = p.px = -Math.sin((i / (POINTS - 1)) * 1.2) * 40))
+        above = from + rest + 80
+        speed = 0
+        root.current!.style.translate = `0 ${-above}px`
+        draw()
+        wake()
+      }, 350)
     }
+    const opened = new MutationObserver(drop)
+    if (calm.matches) root.current!.dataset.in = ''
+    else {
+      opened.observe(html, { attributeFilter: ['data-intro'] })
+      drop()
+    }
+    // The other match's pictures, once the page has everything it needs itself.
+    const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
+    const early = saving ? undefined : setTimeout(warm, 5000)
     button.addEventListener('pointerdown', down)
     button.addEventListener('pointermove', move)
     button.addEventListener('pointerup', up)
@@ -241,6 +279,9 @@ export function Cord() {
     window.addEventListener('resize', size)
     return () => {
       cancelAnimationFrame(frame)
+      opened.disconnect()
+      clearTimeout(wait)
+      clearTimeout(early)
       button.removeEventListener('pointerdown', down)
       button.removeEventListener('pointermove', move)
       button.removeEventListener('pointerup', up)
