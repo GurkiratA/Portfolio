@@ -31,9 +31,11 @@ The photo of the M.E.D.I.Q. team with their prizes at Hacktoberfest Hack Day was
 
 The resume is `docs/resume.html`. It follows the one Gurkirat supplied, with three changes made in December 2026: VITAL OS was added, the city was taken out, and J.A.R.V.I.S. now says what was added to the open-source project, as the site does.
 
-The pictures of 15 certificates in `public/images/certificates` were taken from those pages on 24 December 2026: Claude Academy's show the name on the certificate, OpenAI's are the badges. Harvard's two and Google's have no public page here, so they are written on the board until Gurkirat sends the pictures.
+The pictures in `public/images/certificates` were taken from the issuers' pages on 24 December 2026: Claude Academy's show the name on the certificate, OpenAI's are the badges. Google's is the badge from the PDF that Gurkirat sent. That PDF was issued to a school account code and not to a name, so the certificate and its verification link are not on the site.
 
-The 18 certificates, their dates and their links are from the list Gurkirat sent in December 2026. The 15 links were opened on 24 December 2026, and the course and date matched on each. Harvard's two and Google's came without a link, so they are not checked. OpenAI's three expire in June 2027, so update them then.
+The 18 entries, their dates and their links are from the list Gurkirat sent in December 2026. Sixteen are certificates. The two from Harvard are courses: Gurkirat didn't buy the certificate, so the site and the resume call them online courses. The 15 links were opened on 24 December 2026, and the course and date matched on each. OpenAI's three expire in June 2027, so update them then.
+
+The four award photos are Gurkirat's own. The scholarship slide is cropped above the sentence that names a family member. The Athletic Achievement Award took the place of Varsity Tennis MVP on the awards board at Gurkirat's request. Its year is not known yet, so none is given.
 
 ## Left out on purpose
 

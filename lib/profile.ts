@@ -161,17 +161,20 @@ export const skills: { group: string; items: Skill[] }[] = [
   },
 ]
 
-/** Oldest first, the way they are drawn on the board. `mark` is the chalk drawing beside it. */
+/** In the order of the passes on the board. Pictures are 800 by 600, in public/images/achievements. */
 export const honours = [
-  { title: 'ROPSSAA cricket gold', detail: 'Two regional titles', year: '2022 and 2023', mark: 'bat' },
-  { title: 'DECA regional top ten', detail: 'Business role-plays', year: '2024', mark: 'talk' },
-  { title: 'Varsity Tennis MVP', detail: 'High school varsity', year: '2024', mark: 'racket' },
-  { title: 'Magna Don Walker Scholarship', detail: 'Awarded twice', year: '2025 and 2026', mark: 'cap' },
+  { title: 'ROPSSAA cricket gold', detail: 'Two regional titles', year: '2022 and 2023', picture: 'ropssaa-cricket-medal', alt: 'A gold ROPSSAA medal with a maple leaf, on a red ribbon.' },
+  { title: 'DECA regional top ten', detail: 'Business role-plays', year: '2024', picture: 'deca', alt: 'Tall letters with light bulbs in them that spell DECA CA, with a red maple leaf between the words.' },
+  { title: 'Athletic Achievement Award', detail: 'High school', picture: 'athletic-achievement-award', alt: 'Seven students with medals around their necks, under an arch of blue, white and gold balloons.' },
+  { title: 'Magna Don Walker Scholarship', detail: 'Awarded twice', year: '2025 and 2026', picture: 'don-walker-scholarship', alt: 'A slide that says 2025 Don Walker Scholarship Recipient, with a portrait of Gurkirat in a blue graduation gown.' },
 ]
 
 type Certificate = { name: string; date: string; href?: string; picture?: string; top?: true }
 
-/** `href` is the issuer's own page for the certificate, and `picture` its picture from there, in public/images/certificates. The `top` ones, one from each issuer, are always on show. */
+/**
+ * `href` is the issuer's own page for the certificate, and `picture` its picture from there, in public/images/certificates. The `top` ones, one from each issuer, are always on show.
+ * With a `code` it is a course that was taken without a certificate, and the site says so.
+ */
 export const certifications: { from: string; code?: string; until?: string; items: Certificate[] }[] = [
   {
     from: 'Anthropic',
@@ -207,7 +210,7 @@ export const certifications: { from: string; code?: string; until?: string; item
       { name: 'Introduction to Data Science', date: 'Apr 2026' },
     ],
   },
-  { from: 'Google', items: [{ name: 'Data Analytics', date: 'May 2024', top: true }] },
+  { from: 'Google', items: [{ name: 'Data Analytics', date: 'May 2024', top: true, picture: 'data-analytics' }] },
 ]
 
 export const education = {

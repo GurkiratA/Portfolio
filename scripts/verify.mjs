@@ -122,16 +122,16 @@ async function controls(browser) {
   const certs = page.locator('#recognition .cert')
   const links = page.locator('#recognition a.cert-name')
   const few = await certs.filter({ visible: true }).count()
-  await page.getByText('14 more certificates').click()
+  await page.getByText('Show 14 more').click()
   check('Four certificates show, and the rest open on a press', few === 4 && (await certs.filter({ visible: true }).count()) === 18 && (await links.filter({ visible: true }).count()) === 15, `${few}`)
   await links.last().scrollIntoViewIfNeeded()
   const blank = await page.evaluate(async () => {
     const all = [...document.querySelectorAll('.cert img')]
     all.forEach((x) => (x.loading = 'eager'))
     await Promise.all(all.map((x) => x.decode().catch(() => {})))
-    return all.length === 15 ? all.filter((x) => !x.naturalWidth).length : -1
+    return all.length === 16 ? all.filter((x) => !x.naturalWidth).length : -1
   })
-  check('Every certificate with a page of its own shows its picture', blank === 0, `${blank}`)
+  check('Every certificate shows its picture', blank === 0, `${blank}`)
   // The first board waits under the header while the second slides over it. Reaching its link by keyboard brings it back.
   const [one, two] = [page.locator('.boards-slot').nth(0), page.locator('.boards-slot').nth(1)]
   const top = async (x) => Math.round((await x.boundingBox()).y)

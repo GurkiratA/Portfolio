@@ -26,31 +26,22 @@ const teamPhoto: Shot = {
 const all = certifications.flatMap(({ from, code, until, items }) => items.map((x) => ({ ...x, from, code, until })))
 const [top, rest] = [all.filter((x) => x.top), all.filter((x) => !x.top)]
 
-/** The certificate itself, held up by a magnet. One without a picture is written on the board. */
+/** The certificate itself, held up by a magnet. A course without one gets a plain card with its code. */
 function Certificate({ name, date, href, picture, from, code, until }: (typeof all)[number]) {
-  const paper = picture ? (
-    <img src={asset(`/images/certificates/${picture}.webp`)} width={from === 'OpenAI' ? 560 : 880} height={from === 'OpenAI' ? 560 : 600} alt="" loading="lazy" decoding="async" />
-  ) : (
-    <span aria-hidden="true">{code ?? from}</span>
-  )
+  // Anthropic's are whole certificates. The others are badges, and square.
+  const [width, height] = from === 'Anthropic' ? [880, 600] : [560, 560]
   return (
     <li className="cert">
-      <span className={picture ? 'cert-paper' : 'cert-chalk'}>{paper}</span>
+      <span className={picture ? 'cert-paper' : 'cert-paper cert-course'}>
+        {picture ? <img src={asset(`/images/certificates/${picture}.webp`)} width={width} height={height} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true">{code}</span>}
+      </span>
       <span className="cert-text wiped">
         {href ? <Outbound href={href} className="cert-name">{name}</Outbound> : <span className="cert-name">{name}</span>}
-        <span>{from}</span>
+        <span>{from}{code && ', online course'}</span>
         <span>{date}{until && `, valid to ${until}`}</span>
       </span>
     </li>
   )
-}
-
-/** Chalk drawings for the awards, 48 units square. */
-const drawings: Record<string, string> = {
-  bat: 'M31 5l5 5-7 8 2 2L14 39c-2 2-5 2-7 0s-2-5 0-7L26 15l2 2 7-8M39 33a5 5 0 1 0 .1 0',
-  talk: 'M7 9h27v19H20l-8 7v-7H7zM14 16h13M14 21h8M39 17h3v18h-4v6l-7-6h-8',
-  racket: 'M20 5c8 0 13 6 13 13S28 31 20 31 7 25 7 18 12 5 20 5zM28 28l13 14M14 7v22M20 5v26M26 7v22M8 13h24M7 19h26M9 25h22',
-  cap: 'M24 10L4 19l20 9 20-9zM12 23v10c4 5 20 5 24 0V23M44 19v13',
 }
 
 export function Recognition() {
@@ -109,20 +100,21 @@ export function Recognition() {
           </Tactic>
           <Tactic className="tactic-awards">
             <h3 className="wiped semi w-fit text-head">Awards and scholarships</h3>
-            {/* Oldest first, passed from one to the next. */}
+            {/* One move, passed from each to the next. */}
             <ol className="passes">
               {honours.map((h, i) => (
                 <li key={h.title} style={{ '--i': i } as React.CSSProperties}>
-                  <svg aria-hidden="true" viewBox="0 0 48 48" className="passes-mark"><path d={drawings[h.mark]} /></svg>
+                  <span className="pinned passes-photo">
+                    <img src={asset(`/images/achievements/${h.picture}.webp`)} width="800" height="600" alt={h.alt} loading="lazy" decoding="async" />
+                  </span>
                   {i < honours.length - 1 && (
                     <span aria-hidden="true" className="passes-run">
-                      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="passes-line"><path d={i % 2 ? 'M0 0Q45 6 100 100' : 'M0 100Q45 94 100 0'} /></svg>
+                      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="passes-line"><path d={i % 2 ? 'M0 0Q92 0 100 100' : 'M0 100Q8 0 100 0'} /></svg>
                       <svg viewBox="-12 -10 14 20" className="run-head"><path d="M-10-8L0 0-10 8" /></svg>
-                      <svg viewBox="-10 -10 20 20" className="passes-them"><path d="M-8-8L8 8M8-8L-8 8" /></svg>
                     </span>
                   )}
                   <p className="wiped">
-                    <span className="block">{h.year}</span>
+                    {h.year && <span className="block">{h.year}</span>}
                     <span className="block text-lg font-semibold text-white">{h.title}</span>
                     <span className="block">{h.detail}</span>
                   </p>
@@ -131,12 +123,12 @@ export function Recognition() {
             </ol>
           </Tactic>
           <Tactic className="tactic-certs">
-            <h3 className="wiped semi w-fit text-head">Certifications</h3>
+            <h3 className="wiped semi w-fit text-head">Certificates and courses</h3>
             <ul className="certs certs-top">
               {top.map((x) => <Certificate key={x.name} {...x} />)}
             </ul>
             <details className="more">
-              <summary className="btn">{rest.length} more certificates</summary>
+              <summary className="btn">Show {rest.length} more</summary>
               <ul className="certs mt-8">{rest.map((x) => <Certificate key={x.name} {...x} />)}</ul>
             </details>
           </Tactic>

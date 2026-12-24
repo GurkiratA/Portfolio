@@ -37,7 +37,12 @@ export function Boards({ children }: { children: ReactNode }) {
     const measure = () => {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
       heights = slots.map((s) => s.offsetHeight)
-      stops = heights.map((h, i) => Math.min((5 + i * 0.75) * rem, innerHeight - h - rem))
+      stops = []
+      heights.forEach((h, i) => {
+        const room = innerHeight - h - rem
+        // Each a little lower than the last, so the edges show. One that doesn't fit stops when its end is in view.
+        stops[i] = room < 4.5 * rem ? room : Math.max(4.5 * rem, Math.min(room, (5 + i * 0.75) * rem, (stops[i - 1] ?? Infinity) + 0.75 * rem))
+      })
       slots.forEach((s, i) => s.style.setProperty('--stop', `${stops[i]}px`))
       // Room for boards that are longer than the last one, so the end of the stack doesn't push them up from behind it.
       const ends = heights.map((h, i) => h + stops[i])
