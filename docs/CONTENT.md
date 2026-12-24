@@ -1,0 +1,32 @@
+# Where the content comes from
+
+Every claim on the site is from the resume, a project's repository, or running the code in December 2026. Nothing was taken from LinkedIn, which could not be read.
+
+## Projects
+
+| Project | Source of facts | Source of "What I did" |
+| --- | --- | --- |
+| Vela | Repository, including its tests | Resume. The repository holds one commit by Gurkirat |
+| M.E.D.I.Q. | Repository | Resume. The repository holds no commits by Gurkirat. The voice check is matched to the earlier J.A.R.V.I.S. commit |
+| HoloHand | Repository, including its tests | Resume and repository |
+| J.A.R.V.I.S. | Repository | Commit history on top of the open-source base |
+| VITAL OS | Repository and live demo | Unverified, and the page says so. All commits are by Moosa Alam |
+| Genomic Data Parser | Repository, compiled and run | File header. The course supplied the test program |
+| Java Checkers | Repository, compiled and run | Repository |
+
+Figures that were measured rather than quoted:
+
+- Vela's 0.22 mm average and 0.49 mm worst error, and 14 of 16 clot photos measured: `measure.accuracy.test.ts`, on generated photos.
+- HoloHand's 57 passing tests: its Vitest suite.
+- Genomic Data Parser's 208 allocations and 208 frees: Valgrind on the sample data.
+- J.A.R.V.I.S.'s 3,500 lines across 39 files: `git show --stat 700d5c0`.
+
+## Screenshots
+
+All are of the real apps running, with fictional patients. Images of M.E.D.I.Q. are brightened evenly for legibility, because the app is very dark. Vela's phone screens are cropped from its three-screen demo view. The J.A.R.V.I.S. interface, the Vela card and the stage photo were supplied by Gurkirat. HoloHand's webcam pictures are from its repository.
+
+## Left out on purpose
+
+- C++, C#, Azure and Power Platform are on the resume but have no project or course to point to.
+- GPA, phone number and student number.
+- Voice, gesture or AI triage in Vela. The app has none of these.

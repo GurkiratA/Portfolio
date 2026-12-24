@@ -1,0 +1,58 @@
+'use client'
+
+import Link from 'next/link'
+import { useState } from 'react'
+import type { Skill } from '@/lib/profile'
+
+type Named = { slug: string; name: string }
+
+/** Pick a skill to see where it was used. Pick a project to see what went into it. */
+export function Skills({ groups, projects }: { groups: { group: string; items: Skill[] }[]; projects: Named[] }) {
+  const all = groups.flatMap((g) => g.items)
+  const [name, setName] = useState('TypeScript')
+  const picked = all.find((s) => s.name === name)!
+  const used = projects.filter((p) => picked.used.includes(p.slug))
+
+  return (
+    <section id="skills" aria-labelledby="skills-title" className="relative border-t border-line bg-midnight">
+      <div className="frame py-24 lg:py-32">
+        <div className="grid gap-x-10 gap-y-4 lg:grid-cols-12">
+          <h2 id="skills-title" className="wide text-title lg:col-span-5">Skills, with receipts</h2>
+          <p className="max-w-[34rem] text-lead lg:col-span-6 lg:col-start-7">Choose a skill to see where I’ve used it.</p>
+        </div>
+        <div className="mt-14 grid gap-x-10 gap-y-12 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            {groups.map((g) => (
+              <div key={g.group} role="group" aria-label={g.group} className="grid gap-x-10 gap-y-3 border-t border-line py-6 md:grid-cols-4">
+                <h3 className="semi pt-2 text-lg">{g.group}</h3>
+                <ul className="-ml-3 flex flex-wrap md:col-span-3">
+                  {g.items.map((s) => (
+                    <li key={s.name}>
+                      <button
+                        type="button"
+                        aria-pressed={s.name === name}
+                        onClick={() => setName(s.name)}
+                        className="min-h-11 rounded-[3px] px-3 text-left text-lg text-steel transition-colors hover:text-white aria-pressed:bg-white aria-pressed:text-midnight"
+                      >
+                        {s.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <div aria-live="polite" className="self-start rounded-md bg-navy p-7 max-lg:sticky max-lg:bottom-3 max-lg:border max-lg:border-line max-lg:p-5 lg:sticky lg:top-28 lg:col-span-4 lg:min-h-72">
+            <p className="semi text-xl text-white">{picked.name}</p>
+            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 lg:mt-5 lg:block lg:space-y-2">
+              {used.map((p) => (
+                <li key={p.slug}><Link href={`/work/${p.slug}/`} className="link">{p.name}</Link></li>
+              ))}
+              {picked.note && <li>{picked.note}</li>}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

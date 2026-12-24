@@ -1,0 +1,66 @@
+import Link from 'next/link'
+import { certifications, honours } from '@/lib/profile'
+import type { Shot } from '@/lib/projects'
+import { Picture } from '../ui/Picture'
+
+const stagePhoto: Shot = {
+  src: '/images/achievements/experience-ventures-stage.webp',
+  width: 2000,
+  height: 1125,
+  alt: 'Four people on a stage at the Experience Ventures Hackathon, one of them speaking into a microphone.',
+  caption: 'On stage at the Experience Ventures Hackathon, November 2026.',
+}
+
+export function Recognition() {
+  return (
+    <section id="recognition" aria-labelledby="recognition-title" className="relative border-t border-line bg-midnight">
+      <div className="frame py-24 lg:py-32">
+        <h2 id="recognition-title" className="wide text-title">Recognition</h2>
+        <div className="mt-14 grid gap-x-10 gap-y-10 lg:grid-cols-12">
+          <figure className="lg:col-span-8">
+            <Picture shot={stagePhoto} sizes="(min-width: 1024px) 62vw, 92vw" className="h-auto w-full rounded-md" />
+            <figcaption className="mt-3 text-[0.9375rem]">{stagePhoto.caption}</figcaption>
+          </figure>
+          <div className="flex flex-col gap-10 lg:col-span-4">
+            <div>
+              <h3 className="semi text-head">First place</h3>
+              <p className="mt-2 text-white">Experience Ventures Hackathon, 2026</p>
+              <p className="mt-2">Conestoga College. The win qualified the Vela team for the national event in Calgary.</p>
+              <p className="mt-3"><Link href="/work/vela/" className="link">Read about Vela</Link></p>
+            </div>
+            <div className="border-t border-line pt-8">
+              <h3 className="semi text-head">Second place</h3>
+              <p className="mt-2 text-white">Hacktoberfest Hack Day, 2026</p>
+              <p className="mt-2">Hosted by Hacktoberfest Guelph and GDG on Campus Guelph, with the M.E.D.I.Q. team.</p>
+              <p className="mt-3"><Link href="/work/mediq/" className="link">Read about M.E.D.I.Q.</Link></p>
+            </div>
+          </div>
+        </div>
+        <div className="mt-20 grid gap-x-10 gap-y-16 lg:grid-cols-2">
+          <div>
+            <h3 className="semi text-head">Awards and scholarships</h3>
+            <ul className="mt-6">
+              {honours.map((h) => (
+                <li key={h.title} className="flex flex-wrap justify-between gap-x-6 border-t border-line py-4">
+                  <span><span className="block font-semibold text-white">{h.title}</span>{h.detail}</span>
+                  <span>{h.year}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 className="semi text-head">Certifications</h3>
+            <ul className="mt-6">
+              {certifications.map((c) => (
+                <li key={c.from} className="flex flex-wrap justify-between gap-x-6 border-t border-line py-4">
+                  <span className="max-w-[80%]"><span className="block font-semibold text-white">{c.from}</span>{c.items.join(', ')}</span>
+                  <span>{c.year}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

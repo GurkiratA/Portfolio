@@ -1,0 +1,186 @@
+// Browser checks against the built site. Run `npm run build` first.
+// Needs Playwright with Chromium available on the machine; it is not a dependency of the site.
+import { spawn } from 'node:child_process'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+
+const { chromium } = createRequire(import.meta.url)('playwright')
+const port = 4179
+const base = `http://localhost:${port}`
+const server = spawn(process.execPath, [fileURLToPath(new URL('./serve.mjs', import.meta.url)), String(port)], { stdio: 'ignore' })
+await new Promise((r) => setTimeout(r, 500))
+
+const gl = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+const paths = ['/', ...['vela', 'mediq', 'holohand', 'jarvis', 'vital', 'genomic-parser', 'checkers'].map((s) => `/work/${s}/`)]
+const results = []
+const check = (name, ok, detail = '') => results.push({ name, ok: Boolean(ok), detail })
+
+async function open(browser, options, path, noise) {
+  const context = await browser.newContext(options)
+  const page = await context.newPage()
+  page.setDefaultTimeout(20000)
+  page.on('console', (m) => m.type() === 'error' && noise.push(`${path}: ${m.text()}`))
+  page.on('pageerror', (e) => noise.push(`${path}: ${e.message}`))
+  page.on('response', (r) => r.status() >= 400 && noise.push(`${path}: HTTP ${r.status()} ${r.url()}`))
+  await page.goto(base + path)
+  return page
+}
+
+/** Every page at every size: nothing wider than the screen, no broken pictures, no errors. */
+async function layouts(browser) {
+  const sizes = [[320, 640], [390, 844], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]]
+  await Promise.all(sizes.map(async ([width, height]) => {
+    const noise = []
+    const bad = []
+    for (const path of paths) {
+      const page = await open(browser, { viewport: { width, height }, isMobile: width < 800, hasTouch: width < 800, reducedMotion: 'reduce' }, path, noise)
+      const found = await page.evaluate(async (w) => {
+        document.querySelectorAll('img').forEach((i) => (i.loading = 'eager'))
+        await Promise.all([...document.images].map((i) => i.decode().catch(() => {})))
+        return {
+          wide: document.documentElement.scrollWidth > w,
+          broken: [...document.images].filter((i) => !i.naturalWidth).map((i) => i.src),
+          stretched: [...document.images].filter((i) => {
+            const r = i.getBoundingClientRect()
+            return r.width && getComputedStyle(i).objectFit === 'fill' && Math.abs(r.width / r.height - i.naturalWidth / i.naturalHeight) > 0.02
+          }).map((i) => i.src),
+          alt: [...document.images].filter((i) => !i.hasAttribute('alt')).length,
+          h1: document.querySelectorAll('h1').length,
+        }
+      }, width)
+      if (found.wide || found.broken.length || found.stretched.length || found.alt || found.h1 !== 1) bad.push(`${path} ${JSON.stringify(found)}`)
+      await page.context().close()
+    }
+    check(`All pages at ${width}x${height}`, !bad.length, bad.join('; '))
+    check(`No errors at ${width}x${height}`, !noise.length, noise.join('; '))
+  }))
+}
+
+/** Every link and anchor inside the site goes somewhere. */
+async function links(browser) {
+  const noise = []
+  const page = await open(browser, { reducedMotion: 'reduce' }, '/', noise)
+  const outside = new Set()
+  const dead = []
+  for (const path of paths) {
+    await page.goto(base + path)
+    for (const href of await page.$$eval('a[href]', (a) => a.map((x) => x.href))) {
+      if (!href.startsWith(base)) { outside.add(href); continue }
+      const url = new URL(href)
+      const res = await page.request.get(url.origin + url.pathname)
+      if (!res.ok()) dead.push(href)
+      else if (url.hash && !(await res.text()).includes(`id="${url.hash.slice(1)}"`)) dead.push(href)
+    }
+  }
+  check('Internal links and anchors', !dead.length, [...new Set(dead)].join(', '))
+  check('Email link', [...outside].includes('mailto:gater@uoguelph.ca'))
+  const untitled = []
+  for (const path of paths) {
+    await page.goto(base + path)
+    if (!(await page.title()).includes('Gurkirat Singh Ater') || !(await page.getAttribute('meta[name=description]', 'content'))) untitled.push(path)
+  }
+  check('Name in every title, description on every page', !untitled.length, untitled.join(', '))
+  const missing = await page.goto(`${base}/nothing-here/`)
+  check('404 page', missing.status() === 404 && (await page.textContent('h1')).includes('isn’t here'))
+  console.log('Outside links:\n  ' + [...outside].join('\n  '))
+}
+
+/** The things people press. */
+async function controls(browser) {
+  const noise = []
+  const page = await open(browser, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }, '/', noise)
+  await page.keyboard.press('Tab')
+  check('Skip link comes first', (await page.evaluate(() => document.activeElement.textContent)) === 'Skip to content')
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download Resume' }).first().click()])
+  const stream = await file.createReadStream()
+  let bytes = 0
+  let head = ''
+  for await (const c of stream) { head ||= c.subarray(0, 5).toString(); bytes += c.length }
+  check('Resume downloads as a PDF', head === '%PDF-' && bytes > 20000 && file.suggestedFilename().endsWith('.pdf'), `${file.suggestedFilename()} ${bytes} bytes`)
+
+  await page.getByRole('button', { name: 'Hackathons' }).click()
+  await page.waitForTimeout(500)
+  check('Timeline filter', (await page.locator('#experience ol > li').count()) === 2)
+  await page.getByRole('button', { name: 'GLSL' }).click()
+  const used = await page.locator('#skills [aria-live] a').allTextContents()
+  check('Skill shows its projects', used.join() === 'M.E.D.I.Q.,HoloHand,J.A.R.V.I.S.', used.join())
+  await page.getByRole('button', { name: /^Copy/ }).click()
+  check('Copy email', (await page.evaluate(() => navigator.clipboard.readText())) === 'gater@uoguelph.ca')
+  for (const [name, id] of [['Work', 'work'], ['About', 'about'], ['Experience', 'experience'], ['Skills', 'skills'], ['Recognition', 'recognition'], ['Contact', 'contact']]) {
+    await page.getByRole('navigation', { name: 'Main' }).first().getByRole('link', { name, exact: true }).click()
+    await page.waitForTimeout(250)
+    const top = await page.evaluate((x) => document.getElementById(x).getBoundingClientRect().top, id)
+    check(`Navigation: ${name}`, top > -5 && top < 120, `top ${Math.round(top)}`)
+  }
+  await page.goto(`${base}/#vela`)
+  await page.locator('#vela').getByRole('link', { name: /^View Project.*Vela/ }).click()
+  await page.waitForURL('**/work/vela/')
+  await page.waitForTimeout(400)
+  check('Opens a case study at the top', (await page.textContent('h1')) === 'Vela' && (await page.evaluate(() => scrollY)) === 0)
+
+  await page.getByRole('button', { name: /^Enlarge/ }).nth(1).click()
+  const count = page.locator('dialog[open] p[aria-live]')
+  const first = await count.textContent()
+  await page.keyboard.press('ArrowRight')
+  const second = await count.textContent()
+  await page.keyboard.press('Escape')
+  const back = await page.evaluate(() => document.activeElement.getAttribute('aria-label') || '')
+  check('Gallery opens, arrows move, Escape closes and returns focus', first !== second && !(await page.locator('dialog[open]').count()) && back.startsWith('Enlarge'), `${first} to ${second}, focus on "${back}"`)
+  check('No errors while using controls', !noise.length, noise.join('; '))
+}
+
+async function phone(browser) {
+  const noise = []
+  const page = await open(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }, '/', noise)
+  await page.getByRole('button', { name: 'Menu' }).tap()
+  check('Phone menu opens', await page.locator('dialog[open]').isVisible())
+  await page.locator('dialog[open]').getByRole('link', { name: 'Skills' }).tap()
+  await page.waitForTimeout(500)
+  const top = await page.evaluate(() => document.getElementById('skills').getBoundingClientRect().top)
+  check('Phone menu goes to a section and closes', !(await page.locator('dialog[open]').count()) && top > -5 && top < 120, `top ${Math.round(top)}`)
+  const small = await page.$$eval('button, a.btn', (els) => els.filter((e) => e.offsetParent && e.getBoundingClientRect().height < 40).map((e) => e.textContent))
+  check('Buttons are big enough to tap', small.length <= 1, small.join(', '))
+}
+
+/** The 3D scene: loads, reacts, and never stands between a visitor and the page. */
+async function scene(browser, plain) {
+  const noise = []
+  const page = await open(browser, { viewport: { width: 900, height: 600 } }, '/', noise)
+  await page.waitForSelector('.stage[data-ready=true]', { state: 'attached', timeout: 30000 })
+  check('3D loads', true)
+  await page.waitForTimeout(3000)
+  const before = await page.screenshot({ clip: { x: 500, y: 80, width: 400, height: 420 } })
+  await page.getByRole('button', { name: 'Take it apart' }).click()
+  await page.waitForTimeout(3500)
+  const after = await page.screenshot({ clip: { x: 500, y: 80, width: 400, height: 420 } })
+  check('Take it apart', !before.equals(after) && (await page.getByRole('button', { name: 'Put it back together' }).count()) === 1)
+  await page.evaluate(() => document.getElementById('experience').scrollIntoView({ behavior: 'instant' }))
+  await page.waitForTimeout(4000)
+  check('3D rests while reading', (await page.getAttribute('.stage', 'data-resting')) === 'true')
+  check('No errors with 3D running', !noise.length, noise.join('; '))
+
+  const none = []
+  const flat = await open(plain, { viewport: { width: 1440, height: 900 } }, '/', none)
+  await flat.waitForSelector('.stage[data-mode=still] img', { state: 'attached', timeout: 8000 }).catch(() => {})
+  check('Without WebGL: still picture and full page', (await flat.locator('.stage-still').count()) === 1 && (await flat.getByRole('link', { name: 'View My Work' }).isVisible()) && !none.length, none.join('; '))
+
+  const context = await plain.newContext({ javaScriptEnabled: false })
+  const bare = await context.newPage()
+  await bare.goto(base)
+  check('Without JavaScript: content is readable', (await bare.locator('#recognition').isVisible()) && (await bare.locator('h1').isVisible()))
+}
+
+const [browser, soft, plain] = await Promise.all([chromium.launch(), chromium.launch({ args: gl }), chromium.launch({ args: ['--disable-gpu', '--disable-3d-apis'] })])
+const jobs = { layouts: () => layouts(browser), links: () => links(browser), controls: () => controls(browser), phone: () => phone(browser), scene: () => scene(soft, plain) }
+const only = process.argv.slice(2)
+const run = ([n, job]) => job().catch((e) => check(`${n} finished`, false, e.message.split('\n')[0]))
+const chosen = Object.entries(jobs).filter(([n]) => !only.length || only.includes(n))
+// The 3D job draws in software and would starve the others, so it goes last.
+await Promise.all(chosen.filter(([n]) => n !== 'scene').map(run))
+await Promise.all(chosen.filter(([n]) => n === 'scene').map(run))
+await Promise.all([browser.close(), soft.close(), plain.close()])
+server.kill()
+for (const r of results) console.log(`${r.ok ? 'pass' : 'FAIL'}  ${r.name}${r.ok ? '' : `  ${r.detail}`}`)
+const failed = results.filter((r) => !r.ok).length
+console.log(`${results.length - failed} of ${results.length} passed`)
+process.exit(failed ? 1 : 0)
