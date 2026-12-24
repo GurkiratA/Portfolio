@@ -23,7 +23,7 @@ export function Contact() {
         <div className="lg:col-span-7">
           <h2 id="contact-title" className="wide text-display">Bring me something that doesn’t work yet.</h2>
           <p className="mt-6 max-w-[34rem] text-lead">
-            I’m looking for software and AI internships, and I’m always up for a good hackathon team. Email is the quickest way to reach me.
+            I’m always up for a good hackathon team or a hard problem to work on. Email is the quickest way to reach me.
           </p>
           <p className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
             <a href={`mailto:${site.email}`} className="link semi text-[clamp(1.25rem,5.4vw,2rem)]" translate="no">{site.email}</a>
