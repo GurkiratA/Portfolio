@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { nav, site } from '@/lib/site'
+import { asset, nav, site } from '@/lib/site'
 import { flip, middle, tint, useMatch } from '@/lib/match'
 import { LocalTime } from './LocalTime'
 import { Outbound } from './Outbound'
@@ -85,6 +85,7 @@ export function Header() {
             ))}
           </nav>
           <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-4 pt-10">
+            <a href={asset(site.resume)} download className="btn btn-main">Download Resume</a>
             <Outbound href={site.github}>GitHub</Outbound>
             <Outbound href={site.linkedin}>LinkedIn</Outbound>
             <button type="button" className="link min-h-11" onClick={(e) => flip(middle(e.currentTarget))}>{day ? 'Play at night' : 'Play by day'}</button>

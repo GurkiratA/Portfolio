@@ -168,15 +168,15 @@ export const honours = [
   { title: 'ROPSSAA cricket gold', detail: 'Two regional titles', year: '2022 and 2023' },
 ]
 
-type Certificate = { name: string; date: string; href?: string }
+type Certificate = { name: string; date: string; href?: string; top?: true }
 
-/** `href` is the issuer's own page for the certificate. */
+/** `href` is the issuer's own page for the certificate. The `top` ones, one from each issuer, are always on show. */
 export const certifications: { from: string; note?: string; items: Certificate[] }[] = [
   {
     from: 'Anthropic',
     note: 'Claude Academy',
     items: [
-      { name: 'Build an MCP server', date: 'Dec 2026', href: 'https://academy.claude.com/verify/5b595324b7f657d0e6b5a196bf2d6a62' },
+      { name: 'Build an MCP server', date: 'Dec 2026', top: true, href: 'https://academy.claude.com/verify/5b595324b7f657d0e6b5a196bf2d6a62' },
       { name: 'Model Context Protocol: Advanced topics', date: 'Dec 2026', href: 'https://academy.claude.com/verify/62ca23bb6ef8d897e31f58fcc9510bea' },
       { name: 'Introduction to Model Context Protocol', date: 'Dec 2026', href: 'https://academy.claude.com/verify/da56f5466c68eafbf11d01d2943db96f' },
       { name: 'Tool use with the Messages API', date: 'Dec 2026', href: 'https://academy.claude.com/verify/8476f00ffd53e2bf69bba02ef2820a39' },
@@ -194,7 +194,7 @@ export const certifications: { from: string; note?: string; items: Certificate[]
     from: 'OpenAI',
     note: 'Valid until June 2027',
     items: [
-      { name: 'Agents and Workflows', date: 'Dec 2026', href: 'https://oaiacademy.credential.net/dcc8c816-9a15-4ed8-8291-ca18d88fe867' },
+      { name: 'Agents and Workflows', date: 'Dec 2026', top: true, href: 'https://oaiacademy.credential.net/dcc8c816-9a15-4ed8-8291-ca18d88fe867' },
       { name: 'Applied AI Foundations', date: 'Dec 2026', href: 'https://oaiacademy.credential.net/2b1030ec-a218-420c-b6d3-1e2af28a10bb' },
       { name: 'AI Foundations', date: 'Dec 2026', href: 'https://oaiacademy.credential.net/137f15e6-f3e2-4742-9282-bd9a811051bf' },
     ],
@@ -203,11 +203,11 @@ export const certifications: { from: string; note?: string; items: Certificate[]
     from: 'Harvard University',
     note: 'CS50',
     items: [
-      { name: 'Introduction to Artificial Intelligence with Python', date: 'Apr 2026' },
+      { name: 'Introduction to Artificial Intelligence with Python', date: 'Apr 2026', top: true },
       { name: 'Introduction to Data Science', date: 'Apr 2026' },
     ],
   },
-  { from: 'Google', items: [{ name: 'Data Analytics', date: 'May 2024' }] },
+  { from: 'Google', items: [{ name: 'Data Analytics', date: 'May 2024', top: true }] },
 ]
 
 export const education = {

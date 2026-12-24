@@ -15,8 +15,9 @@ npm run dev
 | --- | --- |
 | `npm run build` | Builds the static site into `out/` |
 | `npm run preview` | Serves `out/` at http://localhost:4173 |
-| `npm run verify` | Browser checks: every page at eight sizes, links, keyboard, clock, gallery, menu, 3D and fallbacks. Needs Playwright with Chromium on the machine |
+| `npm run verify` | Browser checks: every page at eight sizes, links, keyboard, clock, resume, gallery, menu, 3D and fallbacks. Needs Playwright with Chromium on the machine |
 | `npm run check` | Typecheck, build and verify |
+| `npm run resume` | Prints `docs/resume.html` to the PDF visitors download |
 
 ## Change the content
 
@@ -25,6 +26,7 @@ npm run dev
 | Name, headline, email, links | `lib/site.ts` |
 | Projects and case studies | `lib/projects.ts` |
 | Experience, skills, awards, certificates | `lib/profile.ts` |
+| Resume | `docs/resume.html`, then `npm run resume`. Keep the phone number and address out of it |
 | Privacy and credits | `app/privacy/page.tsx`. Update it whenever the site starts to keep, send or count something new, and `public/licenses.txt` when a library is added |
 | Portrait | Replace `public/images/profile/gurkirat-singh-ater-cutout.webp`, a cut-out with a transparent background, 792 by 1400 |
 | Ability card | `card` in `lib/profile.ts`. The model is `components/card/model.ts`, the crest and diamond are in `jewels.ts`, the hall around it is `arena.ts`, and its flames and sparks are `fire.ts` |

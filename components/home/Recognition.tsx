@@ -21,6 +21,11 @@ const teamPhoto: Shot = {
   caption: 'With the M.E.D.I.Q. team after coming second at Hacktoberfest Hack Day, October 2026.',
 }
 
+const rest = certifications.map((c) => ({ ...c, items: c.items.filter((x) => !x.top) })).filter((c) => c.items.length)
+
+const Certificate = ({ name, href }: { name: string; href?: string }) =>
+  href ? <Outbound href={href} className="cert">{name}</Outbound> : <span className="text-white">{name}</span>
+
 export function Recognition() {
   return (
     <section id="recognition" aria-labelledby="recognition-title" className="relative">
@@ -74,22 +79,33 @@ export function Recognition() {
           ))}
         </ul>
         <h3 className="semi mt-16 text-head">Certifications</h3>
-        {certifications.map((c) => (
-          <div key={c.from} className="mt-6 grid gap-x-10 gap-y-3 border-t border-line pt-5 lg:grid-cols-12">
-            <div className="lg:col-span-3">
-              <h4 className="text-lg font-semibold text-white">{c.from}</h4>
-              {c.note && <p className="text-[0.9375rem]">{c.note}</p>}
+        <ul className="mt-6 grid gap-x-10 md:grid-cols-2">
+          {certifications.flatMap((c) => c.items.filter((x) => x.top).map((x) => (
+            <li key={x.name} className="flex flex-wrap justify-between gap-x-6 border-t border-line py-4">
+              <span><span className="block font-semibold"><Certificate {...x} /></span>{c.from}{c.note === 'CS50' && ', CS50'}</span>
+              <span>{x.date}</span>
+            </li>
+          )))}
+        </ul>
+        <details className="more mt-6">
+          <summary className="btn">{rest.reduce((sum, c) => sum + c.items.length, 0)} more certificates</summary>
+          {rest.map((c) => (
+            <div key={c.from} className="mt-6 grid gap-x-10 gap-y-3 border-t border-line pt-5 lg:grid-cols-12">
+              <div className="lg:col-span-3">
+                <h4 className="text-lg font-semibold text-white">{c.from}</h4>
+                {c.note && <p className="text-[0.9375rem]">{c.note}</p>}
+              </div>
+              <ul className="grid content-start gap-x-10 md:grid-cols-2 lg:col-span-9 lg:-mt-1.5">
+                {c.items.map((x) => (
+                  <li key={x.name} className="flex items-baseline justify-between gap-x-5 py-2">
+                    <Certificate {...x} />
+                    <span className="flex-none text-[0.9375rem]">{x.date}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ul className="grid content-start gap-x-10 md:grid-cols-2 lg:col-span-9 lg:-mt-1.5">
-              {c.items.map((x) => (
-                <li key={x.name} className="flex items-baseline justify-between gap-x-5 py-2">
-                  {x.href ? <Outbound href={x.href} className="cert">{x.name}</Outbound> : <span className="text-white">{x.name}</span>}
-                  <span className="flex-none text-[0.9375rem]">{x.date}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+          ))}
+        </details>
       </div></div>
     </section>
   )

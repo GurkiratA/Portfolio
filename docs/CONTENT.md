@@ -10,7 +10,7 @@ Every claim on the site is from the resume, a project's repository, or running t
 | M.E.D.I.Q. | Repository | Resume. The repository holds no commits by Gurkirat. The voice check is matched to the earlier J.A.R.V.I.S. commit |
 | HoloHand | Repository, including its tests | Resume and repository |
 | J.A.R.V.I.S. | Repository | Commit history on top of the open-source base |
-| VITAL OS | Repository and live demo | Unverified, and the page says so. All commits are by Moosa Alam |
+| VITAL OS | Repository and live demo | Gurkirat, December 2026: the front end, the presentation and the pitch. All commits are by Moosa Alam, and the page says so |
 | Genomic Data Parser | Repository, compiled and run | File header. The course supplied the test program |
 | Java Checkers | Repository, compiled and run | Repository |
 
@@ -29,12 +29,15 @@ On the ability card, one rule sets every rating out of 99: 80, plus 3 for every 
 
 The photo of the M.E.D.I.Q. team with their prizes at Hacktoberfest Hack Day was supplied by Gurkirat. It is cropped and otherwise unchanged. Soccer, basketball and cricket as pastimes are in their own words.
 
+The resume is `docs/resume.html`. It follows the one Gurkirat supplied, with three changes made in December 2026: VITAL OS was added, the city was taken out, and J.A.R.V.I.S. now says what was added to the open-source project, as the site does.
+
 The 18 certificates, their dates and their links are from the list Gurkirat sent in December 2026. The 15 links were opened on 24 December 2026, and the course and date matched on each. Harvard's two and Google's came without a link, so they are not checked. OpenAI's three expire in June 2027, so update them then.
 
 ## Left out on purpose
 
 - C++, C#, Azure and Power Platform are on the resume but have no project or course to point to.
-- GPA, phone number and student number. The resume itself is no longer on the site, at Gurkirat's request.
+- Phone number, address and student number. The resume that visitors can download has none of them. GPA is in the resume and nowhere else.
+- Club, sponsor and sportswear logos. The shirts carry each team's own name and badge, drawn for this site.
 - Voice, gesture or AI triage in Vela. The app has none of these.
 
 The Ontario Public Service co-op runs for four months, January to April 2027. Gurkirat gave these dates. The site does not say Gurkirat is looking for internships, at their request.

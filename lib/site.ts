@@ -7,6 +7,7 @@ export const site = {
   email: 'Gurkiratater19@gmail.com',
   github: 'https://github.com/GurkiratA',
   linkedin: 'https://www.linkedin.com/in/gurkirat-singh-ater/',
+  resume: '/files/Gurkirat-Singh-Ater-Resume.pdf',
   portrait: '/images/profile/gurkirat-singh-ater-cutout.webp',
   /** Used for link previews and the sitemap. Vercel fills this in; elsewhere set NEXT_PUBLIC_SITE_URL. */
   url:

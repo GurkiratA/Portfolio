@@ -14,6 +14,8 @@ export type Project = {
   award?: string
   /** Who built it. Always shown next to the contributions. */
   credit: string
+  /** The same in one line, for the home page. */
+  role: string
   contributions: string[]
   features: { title: string; body: string }[]
   stack: string[]
@@ -90,6 +92,7 @@ export const projects: Project[] = [
     award: 'Winner, Experience Ventures Hackathon. Qualified for nationals in Calgary.',
     summary: 'A check-in app and a printed card that help new mothers measure warning signs instead of guessing at them.',
     credit: 'Built by a team of four: Krish Shah, Gurkirat Singh Ater, Nonit Gupta and Kaden Najarali.',
+    role: 'Co-built the web app, with its linked views for mother, nurse and support circle.',
     contributions: [
       'Co-built the web app with its linked mother, nurse and support-circle views.',
       'Worked with the team to route each concern using Ontario’s published postpartum warning signs.',
@@ -140,6 +143,7 @@ export const projects: Project[] = [
     award: 'Second place, Hacktoberfest Hack Day, Hacktoberfest Guelph and GDG on Campus Guelph.',
     summary: 'A voice-first hospital assistant that can draft a clinical note but can’t save one without a clinician.',
     credit: 'Built by a team of four: Krish Shah, Soumya Patel, Gurkirat Singh Ater and Agamjyot Singh. The voice and interface engine started from the open-source J.A.R.V.I.S. by Aditya Dewaskar.',
+    role: 'Designed the safeguards that keep a clinician in charge, and wrote the voice authentication.',
     contributions: [
       'Designed the human-in-the-loop safeguards: the permission gate, role-based access, clinician review before saving, and the audit trail.',
       'Wrote the on-device voice authentication for my J.A.R.V.I.S. build a month earlier. M.E.D.I.Q. carries it over.',
@@ -189,6 +193,7 @@ export const projects: Project[] = [
     year: '2026',
     summary: 'Hold an object up to a webcam, and open your hand to pull its hologram apart.',
     credit: 'A solo project.',
+    role: 'All of it. This is a solo project.',
     contributions: [
       'Built the webcam app that recognizes a held object on the device and overlays a 3D model of it.',
       'Designed the gesture engine, with debouncing and per-user calibration.',
@@ -238,6 +243,7 @@ export const projects: Project[] = [
     year: '2026',
     summary: 'A voice assistant in the browser that can use real tools, and only answers voices it knows.',
     credit: 'My extension of the open-source J.A.R.V.I.S. by Aditya Dewaskar (MIT), which provides the original interface, voice loop and agent bridge.',
+    role: 'Added voice authentication, screen capture and new tools to an open-source assistant.',
     contributions: [
       'Added voice authentication that runs entirely on the device, with a speaker-embedding model.',
       'Added screen capture and recording on request, outside the browser’s share dialog.',
@@ -287,7 +293,8 @@ export const projects: Project[] = [
     year: '2026',
     summary: 'A speech-first assistant for the emergency room. Ask for a patient’s chart and it opens.',
     credit: 'A hackathon team project. The public commit history is under teammate Moosa Alam’s account.',
-    contributions: ['Worked on VITAL as part of the hackathon team. The repository doesn’t record who built which part.'],
+    role: 'The front end, the presentation and the pitch.',
+    contributions: ['Did the front end: the screens that staff see and talk to.', 'Put the team’s presentation together.', 'Gave the pitch.'],
     features: [
       { title: 'Ask in plain language', body: 'Speech or typed commands open a patient’s record.' },
       { title: 'Only what you asked for', body: 'A question about medications opens medications, not the whole chart.' },
@@ -327,6 +334,7 @@ export const projects: Project[] = [
     year: '2025',
     summary: 'A C program that loads DNA records from a CSV file, analyzes them, and gives back every byte it borrows.',
     credit: 'An individual assignment for a first-year C programming course at the University of Guelph. The course supplied the test program and header.',
+    role: 'Wrote all of the database functions, for a first-year C course.',
     contributions: ['Wrote all of the database functions: loading, analysis, adding and deleting records, and freeing memory.'],
     features: [
       { title: 'Sized to the data', body: 'It counts the records first, then allocates exactly what they need.' },
@@ -387,6 +395,7 @@ Cleanup complete.`,
     year: '2026',
     summary: 'Two-player checkers in the terminal, with the rules people usually forget.',
     credit: 'A solo project.',
+    role: 'All of it. This is a solo project.',
     contributions: ['Wrote the board, move rules, capture chains and input handling.'],
     features: [
       { title: 'Captures are mandatory', body: 'If you can jump, you have to, and you finish the chain.' },

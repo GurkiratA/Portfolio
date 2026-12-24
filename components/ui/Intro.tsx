@@ -6,11 +6,11 @@ import { Board } from '../home/Board'
 import { Football } from './Football'
 
 /** Shown before the stadium, once a visit. `app/layout.tsx` decides, before anything is drawn, whether it is due. */
-const LEAST = 2.6
+const LEAST = 0.9
 /** Seconds after which the page opens, loaded or not. */
-const MOST = 7
+const MOST = 1.4
 
-const lines = ['Marking the pitch', 'Naming the teams', 'Opening the gates', 'Kick-off']
+const lines = ['Marking the pitch', 'Kick-off']
 /** One team in its own half, in metres from its corner flag. The other half is the same, mirrored. */
 const eleven = [[4, 34], [16, 22], [13, 30], [13, 38], [16, 46], [28, 24.5], [25, 34], [28, 43.5], [40, 22], [38, 34], [40, 46]] as const
 
@@ -71,9 +71,9 @@ export function Intro() {
           if (walk) stage.out = show
           stage.waiting = false
           stage.wake()
-        }, by ? 0 : 380),
-        setTimeout(() => setPhase('done'), by ? 560 : 1350),
-        setTimeout(show, by ? 560 : walk ? 5200 : 1350),
+        }, by ? 0 : 200),
+        setTimeout(() => setPhase('done'), by ? 560 : 800),
+        setTimeout(show, by ? 560 : walk ? 2400 : 620),
       )
     }
     const tick = (now: number) => {
@@ -87,10 +87,10 @@ export function Intro() {
       const built = ground?.ready === 'true' || ground?.mode === 'still' ? 1 : stage.built * 0.97
       const ready = late ? 1 : 0.15 + (document.fonts.status === 'loaded' ? 0.1 : 0) + (!photo || photo.complete ? 0.1 : 0) + built * 0.65
       // It climbs to what is ready, and creeps on while it waits, so that it never looks stuck.
-      through = through < ready ? Math.min(ready, through + dt / (late ? 0.4 : LEAST)) : Math.max(through, Math.min(0.97, through + dt * 0.03))
+      through = through < ready ? Math.min(ready, through + dt / (late ? 0.25 : LEAST)) : Math.max(through, Math.min(0.97, through + dt * 0.03))
       root.current?.style.setProperty('--p', through.toFixed(4))
       setPercent(Math.round(through * 100))
-      if (through > 0.999) timers.push(setTimeout(open, 420))
+      if (through > 0.999) timers.push(setTimeout(open, 80))
       else frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
@@ -116,7 +116,7 @@ export function Intro() {
       <div className="intro-ball" aria-hidden="true"><Football /></div>
       <div className="intro-foot" aria-hidden="true">
         <Board value={percent} digits={3} />
-        <p className="semi">{lines[Math.min(3, Math.floor(percent / 34) + (percent === 100 ? 1 : 0))]}</p>
+        <p className="semi">{lines[percent < 75 ? 0 : 1]}</p>
       </div>
       <button type="button" className="intro-skip">Skip intro</button>
     </div>

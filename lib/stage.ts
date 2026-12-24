@@ -104,7 +104,7 @@ const above: Cue = {
 }
 
 /** The players' tunnel, under the near stand. Metres, and seconds to walk it out to the landing shot. */
-export const gate = { x: -20, z: 40.95, wide: 5, high: 3.2, long: 32, walk: 26, time: 3.6 } as const
+export const gate = { x: -20, z: 40.95, wide: 5, high: 3.2, long: 32, walk: 26, time: 2.6 } as const
 
 export const cues: Record<string, Cue> = {
   hero: {

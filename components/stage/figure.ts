@@ -290,8 +290,8 @@ export function* team(shared: Uniforms, blues: { no: number; name: string }[], r
       /* One of the marks from the printed sheet, laid over the cloth. The slope is passed in, so no seam shows at its edge. */
       vec3 mark(vec3 c, vec2 uv, vec2 at, float size, vec2 dx, vec2 dy) {
         if (min(uv.x, uv.y) < 0.0 || max(uv.x, uv.y) > 1.0) return c;
-        vec2 k = size / vec2(4.0, 3.0);
-        vec4 ink = textureGrad(uKit, (at + uv * size) / vec2(4.0, 3.0), dx * k, dy * k);
+        vec2 k = size / vec2(4.0, 2.0);
+        vec4 ink = textureGrad(uKit, (at + uv * size) / vec2(4.0, 2.0), dx * k, dy * k);
         return c * (1.0 - ink.a) + ink.rgb * 0.8;
       }
       void main() {
@@ -299,7 +299,7 @@ export function* team(shared: Uniforms, blues: { no: number; name: string }[], r
         bool red = vLook.y > 0.5, arm = vArm > 0.5;
         float collar = length((p.xz - vec2(0.0, -0.016)) * vec2(1.0, 0.92));
         float along = dot(vec3(abs(p.x), p.yz) - ${v3(JOINT.shoulder)}, normalize(${v3(JOINT.elbow)} - ${v3(JOINT.shoulder)}));
-        /* Ater play in Barcelona's blue and claret, the Bugs in Real Madrid's white. The keepers have a colour of their own. */
+        /* Ater play in blue and claret, the Bugs in white. The keepers have a colour of their own. */
         const vec3 BLUE = vec3(0.010, 0.026, 0.215), CLARET = vec3(0.400, 0.006, 0.040), WHITE = vec3(0.62, 0.63, 0.66), INK = vec3(0.014, 0.016, 0.075), GOLD = vec3(0.95, 0.58, 0.02);
         vec3 shirt = red ? WHITE : BLUE, trim = red ? INK : CLARET, shorts = shirt, back = red ? INK : GOLD;
         vec3 wide = fwidth(p), rx = dFdx(p), ry = dFdy(p);
@@ -309,13 +309,6 @@ export function* team(shared: Uniforms, blues: { no: number; name: string }[], r
           if (along < 0.217) {
             c = mix(shirt, trim, step(0.203, along)); cloth = 1.0;
             if (!red && vKit < 0.5) c = mix(c, CLARET, smoothstep(0.052, 0.050, along));
-            /* A patch on the outside of each sleeve. */
-            vec3 out3 = vec3(abs(p.x), p.yz) - ${v3(JOINT.shoulder)}, way = normalize(${v3(JOINT.elbow)} - ${v3(JOINT.shoulder)});
-            float side = p.x < 0.0 ? 1.0 : -1.0;
-            if (dot(out3, vec3(-way.y, way.x, 0.0)) > 0.0) {
-              vec2 uv = vec2(0.5 + side * out3.z / 0.105, 0.5 - (along - 0.128) / 0.105);
-              c = mark(c, uv, vec2((red ? 2.0 : 0.0) + (side > 0.0 ? 0.0 : 1.0), 0.0), 1.0, vec2(side * rx.z, -dot(rx * vec3(sign(p.x), 1.0, 1.0), way)) / 0.105, vec2(side * ry.z, -dot(ry * vec3(sign(p.x), 1.0, 1.0), way)) / 0.105);
-            }
           }
           if (vKit > 0.5 && along > 0.50) c = vec3(0.7);
         } else if (p.y > 1.53 || (p.y > 1.42 && collar < 0.078)) {
@@ -341,14 +334,14 @@ export function* team(shared: Uniforms, blues: { no: number; name: string }[], r
               float claret = smoothstep(soft, -soft, off - 0.034) + smoothstep(soft, -soft, abs(off - 0.133) - 0.031);
               c = mix(BLUE, CLARET, clamp(claret, 0.0, 1.0));
             } else if (off > 0.09) {
-              /* Three stripes down each side. */
+              /* A dark panel down each side. */
               float girth = atan(p.z * 1.5, off) * 0.19, w = max(fwidth(girth), 0.0008);
-              c = mix(c, INK, smoothstep(w, -w, abs(mod(girth - 0.021, 0.021) - 0.0105) - 0.0052) * step(abs(girth - 0.0525), 0.0315) * step(p.y, 1.36));
+              c = mix(c, INK, smoothstep(w, -w, abs(girth - 0.030) - 0.030));
             }
           }
           c = mix(c, red ? INK : BLUE, step(1.42, p.y) * step(collar, 0.094));
           bool behind = p.z < 0.0;
-          if (!behind) c = mark(c, vec2(0.5 + p.x / 0.40, (p.y - 1.08) / 0.40), vec2(red ? 2.0 : 0.0, 1.0), 2.0, rx.xy / 0.40, ry.xy / 0.40);
+          if (!behind) c = mark(c, vec2(0.5 + p.x / 0.40, (p.y - 1.08) / 0.40), vec2(red ? 2.0 : 0.0, 0.0), 2.0, rx.xy / 0.40, ry.xy / 0.40);
           vec2 uv = vec2(0.5 - p.x / 0.36, (p.y - 1.0) / 0.40);
           if (behind && uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) {
             vec2 cell = vec2(mod(floor(vLook.x + 0.5), 4.0), 3.0 - floor((vLook.x + 0.5) / 4.0));

@@ -11,6 +11,7 @@
     "preview": "node scripts/serve.mjs",
     "typecheck": "tsc --noEmit",
     "verify": "node scripts/verify.mjs",
+    "resume": "node scripts/resume.mjs",
     "check": "npm run typecheck && npm run build && npm run verify"
   },
   "dependencies": {

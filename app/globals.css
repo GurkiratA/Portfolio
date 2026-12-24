@@ -494,11 +494,11 @@ html[data-intro='in'] :is(header, main, .visits) { animation: enter 0.7s ease-ou
 .intro-foot p { padding: 0.2rem 0.8rem; border-radius: 3px; background: #01030a; }
 .intro-skip { position: absolute; right: clamp(1.25rem, 4vw, 4rem); bottom: 9%; min-height: 2.75rem; font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 0.3em; }
 .intro:not([data-phase='load']) { pointer-events: none; }
-.intro[data-phase='go'] .intro-half { animation: gate 0.85s 0.34s cubic-bezier(0.7, 0, 0.2, 1) forwards; --to: -101%; }
+.intro[data-phase='go'] .intro-half { animation: gate 0.55s 0.2s cubic-bezier(0.7, 0, 0.2, 1) forwards; --to: -101%; }
 .intro[data-phase='skip'] .intro-half { animation: gate 0.5s cubic-bezier(0.5, 0, 0.2, 1) forwards; --to: -101%; }
 .intro:not([data-phase='load']) .intro-half + .intro-half { --to: 101%; }
 .intro[data-phase='skip'] .intro-ball { opacity: 0; transition: opacity 0.15s; }
-.intro[data-phase='go'] .intro-ball { animation: strike 0.62s cubic-bezier(0.6, 0, 0.9, 0.5) forwards; }
+.intro[data-phase='go'] .intro-ball { animation: strike 0.4s cubic-bezier(0.6, 0, 0.9, 0.5) forwards; }
 .intro[data-phase='go'] .intro-ball svg { animation-duration: 0.45s; }
 .intro:not([data-phase='load']) :is(.intro-foot, .intro-skip) { opacity: 0; transition: opacity 0.2s; }
 @keyframes spin { to { transform: rotate(1turn); } }
@@ -614,3 +614,7 @@ html:has(.card-stage[open]) { overflow: hidden; }
 /* A certificate that opens on its issuer's site. */
 .cert { color: var(--color-white); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--color-electric) 55%, transparent); text-decoration-thickness: 1px; text-underline-offset: 0.3em; transition: text-decoration-color 0.2s; }
 .cert:hover { text-decoration-color: var(--color-electric); text-decoration-thickness: 2px; }
+
+/* The rest of the certificates, folded away. */
+.more > summary { width: fit-content; list-style: none; cursor: pointer; }
+.more > summary::-webkit-details-marker { display: none; }

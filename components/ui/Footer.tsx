@@ -1,4 +1,4 @@
-import { nav, site } from '@/lib/site'
+import { asset, nav, site } from '@/lib/site'
 import Link from 'next/link'
 import { LocalTime } from './LocalTime'
 import { Outbound } from './Outbound'
@@ -18,6 +18,7 @@ export function Footer() {
           {nav.map((n) => (
             <Link key={n.href} href={n.href} className="hover:text-white">{n.label}</Link>
           ))}
+          <a href={asset(site.resume)} download className="hover:text-white">Resume</a>
           <Outbound href={site.github} className="hover:text-white">GitHub</Outbound>
           <Outbound href={site.linkedin} className="hover:text-white">LinkedIn</Outbound>
         </nav>

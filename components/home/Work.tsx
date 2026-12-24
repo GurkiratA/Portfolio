@@ -87,6 +87,7 @@ export function Work() {
               </div>
               <p className="mt-5 max-w-[32rem] text-lead text-white lg:max-w-[26rem] xl:max-w-[32rem]">{p.summary}</p>
               {p.award && <p className="mt-5 max-w-[32rem] border-l-2 border-electric pl-4">{p.award}</p>}
+              <p className="mt-5 max-w-[32rem]"><span className="font-semibold text-white">My part:</span> {p.role}</p>
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
                 <button type="button" aria-expanded={open} aria-controls="player-details" onClick={() => reveal()} className="btn btn-main">Full Details</button>
                 {p.links.map((l) => <Outbound key={l.href} href={l.href}>{l.label}</Outbound>)}

@@ -24,7 +24,7 @@ async function open(browser, { stage, ...options }, path, noise) {
   page.on('console', (m) => m.type() === 'error' && noise.push(`${path}: ${m.text()}`))
   page.on('pageerror', (e) => noise.push(`${path}: ${e.message}`))
   page.on('response', (r) => r.status() >= 400 && noise.push(`${path}: HTTP ${r.status()} ${r.url()}`))
-  await page.goto(base + path)
+  await page.goto(path === 'about:blank' ? path : base + path)
   return page
 }
 
@@ -67,7 +67,7 @@ async function links(browser) {
   const outside = new Set()
   const dead = []
   for (const path of paths) {
-    await page.goto(base + path)
+    await page.goto(path === 'about:blank' ? path : base + path)
     for (const href of await page.$$eval('a[href]', (a) => a.map((x) => x.href))) {
       if (!href.startsWith(base)) { outside.add(href); continue }
       const url = new URL(href)
@@ -80,7 +80,7 @@ async function links(browser) {
   check('Email link', [...outside].includes('mailto:Gurkiratater19@gmail.com'))
   const untitled = []
   for (const path of paths) {
-    await page.goto(base + path)
+    await page.goto(path === 'about:blank' ? path : base + path)
     if (!(await page.title()).includes('Gurkirat Singh Ater') || !(await page.getAttribute('meta[name=description]', 'content'))) untitled.push(path)
   }
   check('Name in every title, description on every page', !untitled.length, untitled.join(', '))
@@ -112,10 +112,18 @@ async function controls(browser) {
   check('Tab reaches everything, on screen and with a ring', stops.size > 60 && !lost.length, `${stops.size} stops; ${lost.join(', ')}`)
   await tabs.context().close()
 
-  const page = await open(browser, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] }, '/', noise)
+  const page = await open(browser, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }, '/', noise)
   await page.keyboard.press('Tab')
   check('Skip link comes first', (await page.evaluate(() => document.activeElement.textContent)) === 'Skip to content')
-  check('No resume to download', (await page.locator('a[download], a[href$=".pdf"]').count()) === 0)
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download Resume' }).first().click()])
+  let [bytes, head] = [0, '']
+  for await (const c of await file.createReadStream()) { head ||= c.subarray(0, 5).toString(); bytes += c.length }
+  check('The resume downloads as a PDF', head === '%PDF-' && bytes > 20000 && file.suggestedFilename() === 'Gurkirat-Singh-Ater-Resume.pdf', `${file.suggestedFilename()} ${bytes} bytes`)
+  const certs = page.locator('#recognition .cert')
+  const few = await certs.filter({ visible: true }).count()
+  await page.getByText('14 more certificates').click()
+  check('Four certificates show, and the rest open on a press', few === 2 && (await certs.filter({ visible: true }).count()) === 15 && (await page.getByText('Data Analytics', { exact: true }).isVisible()), `${few}`)
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   const now = () => page.evaluate(() => { const d = new Date(); return `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}${d.getHours() < 12 ? 'am' : 'pm'} ${d.getDate()} ${d.toLocaleDateString('en-CA', { month: 'long' })}, ${d.getFullYear()}` })
   // Read before and after, in case the minute turns in between.
   await page.waitForFunction(() => document.querySelector('header > div .local-time').innerText.trim())
@@ -388,7 +396,8 @@ async function scene(browser, plain) {
   const page = await open(browser, { stage: true, viewport: { width: 900, height: 600 } }, '/', noise)
   await page.waitForSelector('.stage[data-ready=true]', { state: 'attached', timeout: 30000 })
   check('3D loads', true)
-  check('The intro opens onto the page by itself', await page.waitForFunction(() => document.documentElement.dataset.intro === 'walk', null, { timeout: 15000, polling: 30 })
+  // Through the tunnel if the stadium is built in time. Drawn in software it is not, and then the page doesn't wait for it.
+  check('The intro opens onto the page by itself', await page.waitForFunction(() => document.documentElement.dataset.intro !== 'on', null, { timeout: 15000, polling: 30 })
     .then(() => page.waitForFunction(() => !document.documentElement.dataset.intro && !document.querySelector('.intro') && getComputedStyle(document.querySelector('main')).opacity === '1', null, { timeout: 12000 })).then(() => true, () => false))
   // The lamps are only lit at night.
   const time = page.getByRole('switch', { name: /^Day match/ })
@@ -515,8 +524,9 @@ async function scene(browser, plain) {
   check('The intro plays once a visit', (await page.locator('.intro').count()) === 0 || !(await page.locator('.intro').isVisible()))
   // Stop the 3D here first: drawn in software, it would slow the next page down.
   await page.goto('about:blank')
-  const again = await open(plain, { viewport: { width: 1440, height: 900 } }, '/', noise)
-  const shown = await again.locator('.intro').isVisible()
+  const again = await open(plain, { viewport: { width: 1440, height: 900 } }, 'about:blank', noise)
+  await again.goto(base, { waitUntil: 'commit' })
+  const shown = await again.waitForSelector('.intro', { timeout: 5000 }).then(() => true, () => false)
   await again.keyboard.press('Space')
   check('Any key skips the intro', shown && (await again.waitForSelector('.intro', { state: 'detached', timeout: 1800 }).then(() => again.evaluate(() => scrollY === 0), () => false)))
   const deep = await open(plain, {}, '/work/vela/', noise)

@@ -325,7 +325,8 @@ function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
       s.walk = Math.min(1, s.walk + dt / gate.time)
       s.on = Math.min(1, s.on + dt / 2.8)
     }
-    if (s.walk > 0.58 && stage.out) {
+    // The page comes in halfway down the tunnel, so nobody waits for the end of the walk.
+    if (s.walk > 0.32 && stage.out) {
       stage.out()
       stage.out = null
     }
