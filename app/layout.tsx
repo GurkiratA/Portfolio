@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
 }
 
-export const viewport: Viewport = { themeColor: '#050b1d', colorScheme: 'dark' }
+export const viewport: Viewport = { themeColor: '#0b3fd9', colorScheme: 'light dark' }
 
 const person = {
   '@context': 'https://schema.org',
@@ -54,10 +54,10 @@ const person = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-CA" className={archivo.variable} suppressHydrationWarning>
+    <html lang="en-CA" data-match="day" className={archivo.variable} suppressHydrationWarning>
       <head>
-        {/* Before anything is drawn, so a day match never opens in the dark. */}
-        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('match')==='day')document.documentElement.dataset.match='day'}catch{}" }} />
+        {/* Every visit starts by day. Before anything is drawn, so a visitor who chose the night never sees a flash of white. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('kick-off')==='night')delete document.documentElement.dataset.match}catch{}" }} />
         {/* The intro plays on the home page once a visit. If its own script is late, a press is remembered; if it never arrives, the page still opens. */}
         <script dangerouslySetInnerHTML={{ __html: `try{if(location.pathname===${JSON.stringify(asset('/'))}&&!location.hash&&!sessionStorage.getItem('intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){let d=document.documentElement.dataset;d.intro='on';for(let a of['pointerdown','keydown','wheel','touchmove'])addEventListener(a,e=>{if(d.intro==='on'){d.introSkip='1';if(e.key===' ')e.preventDefault()}},{once:true,passive:a!=='keydown'});setTimeout(()=>{delete d.intro},14000)}}catch{}` }} />
       </head>

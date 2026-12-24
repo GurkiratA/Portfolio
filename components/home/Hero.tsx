@@ -90,7 +90,7 @@ export function Hero({ projects }: { projects: number }) {
           </div>
         </div>
       </div>
-      <div className="frame relative mt-10 pb-5 lg:mt-12 lg:pb-7 lg:[@media(max-height:50rem)]:mt-5 lg:[@media(max-height:50rem)]:pb-4">
+      <div className="ticker frame relative mt-10 pb-5 lg:mt-12 lg:pb-7 lg:[@media(max-height:50rem)]:mt-5 lg:[@media(max-height:50rem)]:pb-4">
         <div className="scoreboard">
           <a href="#recognition"><b>1st</b><span>Experience Ventures Hackathon, 2026</span></a>
           <a href="#recognition"><b>2nd</b><span>Hacktoberfest Hack Day, 2026</span></a>

@@ -20,7 +20,7 @@ export function Shoot() {
   }, [])
   const goals = taken.filter(Boolean).length
   return (
-    <div className="needs-stage max-lg:order-first max-lg:mb-8 lg:mt-8 flex-wrap items-center gap-x-5 gap-y-2">
+    <div className="needs-stage max-lg:order-first max-lg:mb-8 lg:mt-12 flex-wrap items-center gap-x-5 gap-y-2">
       <button
         type="button"
         className="btn"
@@ -31,10 +31,10 @@ export function Shoot() {
       >
         Take a Shot
       </button>
-      <p aria-live="polite" className="text-white">
+      <p aria-live="polite" className="caption text-white empty:hidden">
         {taken.length > 0 && `${taken.at(-1) ? 'Goal!' : 'Saved.'} ${goals} from ${taken.length}.`}
       </p>
-      {taken.length === 0 && <p>Or pick your spot in the goal.</p>}
+      {taken.length === 0 && <p className="caption">Or pick your spot in the goal.</p>}
     </div>
   )
 }

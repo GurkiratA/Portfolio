@@ -239,24 +239,25 @@ async function controls(browser) {
   await page.keyboard.press('Escape')
   const back = await page.evaluate(() => document.activeElement.getAttribute('aria-label') || '')
   check('Gallery opens, arrows move, Escape closes and returns focus', first !== second && !(await page.locator('dialog[open]').count()) && back.startsWith('Enlarge'), `${first} to ${second}, focus on "${back}"`)
-  // The ball on the rope: press it, and the light theme is on, remembered, and readable.
+  // The page opens in the light. The ball on the rope: press it, and the dark theme is on, and remembered.
   await page.goto(base)
   const cord = page.getByRole('switch', { name: /^Day match/ })
   const paper = () => page.evaluate(() => getComputedStyle(document.querySelector('footer')).backgroundColor)
-  const night = await paper()
+  const daylight = await paper()
+  check('Every visitor starts with a day match', (await page.evaluate(() => document.documentElement.dataset.match)) === 'day' && (await cord.getAttribute('aria-checked')) === 'true')
   await cord.focus()
   await page.keyboard.press('Enter')
   // The new colours take a frame or two to paint.
   const turned = (from) => page.waitForFunction((c) => getComputedStyle(document.querySelector('footer')).backgroundColor !== c, from, { timeout: 3000 }).catch(() => {})
-  await turned(night)
-  const daylight = await paper()
+  await turned(daylight)
+  const night = await paper()
   await page.reload()
   // The switch itself says so once the page's scripts have started.
-  await page.waitForSelector('.cord-ball[aria-checked=true]', { timeout: 10000 }).catch(() => {})
-  check('The ball on the rope starts a day match, and it is remembered', night !== daylight && (await paper()) === daylight && (await cord.getAttribute('aria-checked')) === 'true', `${night} ${daylight} ${await paper()}`)
+  await page.waitForSelector('.cord-ball[aria-checked=false]', { timeout: 10000 }).catch(() => {})
+  check('The ball on the rope starts a night match, and it is remembered', night !== daylight && (await paper()) === night && (await cord.getAttribute('aria-checked')) === 'false', `${night} ${daylight} ${await paper()}`)
   await cord.click()
-  await turned(daylight)
-  check('Pressing it again brings the night back', (await paper()) === night && (await cord.getAttribute('aria-checked')) === 'false')
+  await turned(night)
+  check('Pressing it again brings the day back', (await paper()) === daylight && (await cord.getAttribute('aria-checked')) === 'true')
   check('No errors while using controls', !noise.length, noise.join('; '))
 }
 
@@ -321,7 +322,7 @@ async function cursor(browser) {
   await locked.goto(base + '/')
   await locked.waitForFunction(() => !('intro' in document.documentElement.dataset) && document.querySelector('.stage:not([data-mode=waiting])'))
   await locked.getByRole('switch', { name: /^Day match/ }).press('Enter')
-  check('Works with site data blocked', !upset.length && (await locked.locator('#contact').count()) === 1 && (await locked.waitForFunction(() => document.documentElement.dataset.match === 'day', null, { timeout: 4000 }).then(() => true, () => false)), upset.join('; '))
+  check('Works with site data blocked', !upset.length && (await locked.locator('#contact').count()) === 1 && (await locked.waitForFunction(() => !document.documentElement.dataset.match, null, { timeout: 4000 }).then(() => true, () => false)), upset.join('; '))
   await shut.close()
 
   const calm = await open(browser, { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, '/work/mediq/', noise)
@@ -351,6 +352,9 @@ async function scene(browser, plain) {
   check('3D loads', true)
   check('The intro opens onto the page by itself', await page.waitForFunction(() => document.documentElement.dataset.intro === 'walk', null, { timeout: 15000, polling: 30 })
     .then(() => page.waitForFunction(() => !document.documentElement.dataset.intro && !document.querySelector('.intro') && getComputedStyle(document.querySelector('main')).opacity === '1', null, { timeout: 12000 })).then(() => true, () => false))
+  // The lamps are only lit at night.
+  const time = page.getByRole('switch', { name: /^Day match/ })
+  await time.press('Enter')
   await page.waitForTimeout(6000)
   const before = await page.screenshot({ clip: { x: 500, y: 80, width: 400, height: 420 } })
   await page.mouse.click(860, 110)
@@ -370,6 +374,7 @@ async function scene(browser, plain) {
   }, png.toString('base64'))
   const [lit, unlit] = [await lamps(before), await lamps(after)]
   check('Pressing the roof puts the floodlights out', unlit < lit * 0.7, `${lit} to ${unlit}`)
+  await time.press('Enter')
   await page.setViewportSize({ width: 1100, height: 640 })
   await page.evaluate(() => scrollTo({ top: document.getElementById('work').offsetTop + innerHeight * 0.75, behavior: 'instant' }))
   await page.waitForTimeout(5000)
@@ -416,9 +421,9 @@ async function scene(browser, plain) {
     await page.waitForTimeout(700)
     return rope.getAttribute('aria-checked')
   }
-  check('A small tug on the rope does nothing', (await drag(12)) === 'false')
-  check('Pulling the rope down starts a day match', (await drag(55)) === 'true')
-  check('Pulling it again brings the night back', (await drag(55)) === 'false')
+  check('A small tug on the rope does nothing', (await drag(12)) === 'true')
+  check('Pulling the rope down starts a night match', (await drag(55)) === 'false')
+  check('Pulling it again brings the day back', (await drag(55)) === 'true')
   // The ball comes to a mouse that is near it, but not to one on its way to a button.
   const under = (x, y) => page.evaluate(([a, b]) => document.elementFromPoint(a, b).closest('button, a, .pad')?.className || '', [x, y])
   await page.mouse.move(200, 560)
@@ -473,7 +478,7 @@ async function scene(browser, plain) {
   await flat.keyboard.press('Escape')
   await flat.getByRole('switch', { name: /^Day match/ }).click()
   await flat.waitForTimeout(900)
-  check('Without WebGL: a day match has its own picture', (await flat.locator('.stage-still:visible').getAttribute('src')).includes('stadium-day'))
+  check('Without WebGL: a night match has its own picture', !(await flat.locator('.stage-still:visible').getAttribute('src')).includes('stadium-day'))
   check('Without WebGL: no buttons that need the 3D', !(await flat.getByRole('button', { name: /Take a Shot/ }).count()))
 
   const context = await plain.newContext({ javaScriptEnabled: false })

@@ -1,14 +1,14 @@
 import { useSyncExternalStore } from 'react'
 import { stage } from './stage'
 
-/** Kick-off time: a night match (dark) or a day match (light). Kept on the html element and remembered. */
+/** Kick-off time: a day match (light), which every visitor starts with, or a night match (dark). Kept on the html element and remembered. */
 const watching = new Set<() => void>()
 export const isDay = () => typeof document !== 'undefined' && document.documentElement.dataset.match === 'day'
 
 let turning: ReturnType<typeof setTimeout>
 
 /** The colour of the browser's own bar on a phone. */
-export const tint = () => document.querySelector('meta[name=theme-color]')?.setAttribute('content', isDay() ? '#f1f6fc' : '#050b1d')
+export const tint = () => document.querySelector('meta[name=theme-color]')?.setAttribute('content', isDay() ? '#0b3fd9' : '#050b1d')
 
 export function flip() {
   const day = !isDay()
@@ -19,13 +19,13 @@ export function flip() {
   else delete document.documentElement.dataset.match
   tint()
   try {
-    localStorage.setItem('match', day ? 'day' : 'night')
+    localStorage.setItem('kick-off', day ? 'day' : 'night')
   } catch {}
   stage.wake()
   watching.forEach((tell) => tell())
 }
 
 export function useMatch() {
-  const day = useSyncExternalStore((tell) => (watching.add(tell), () => void watching.delete(tell)), isDay, () => false)
+  const day = useSyncExternalStore((tell) => (watching.add(tell), () => void watching.delete(tell)), isDay, () => true)
   return [day, flip] as const
 }

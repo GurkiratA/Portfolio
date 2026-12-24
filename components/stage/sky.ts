@@ -15,7 +15,7 @@ export function sky(shared: Uniforms) {
         void main() {
           vec3 d = normalize(vDir);
           float up = max(d.y, 0.0);
-          vec3 c = mix(vec3(0.42, 0.66, 0.95), vec3(0.07, 0.24, 0.66), pow(up, 0.55));
+          vec3 c = mix(vec3(0.30, 0.62, 1.0), vec3(0.02, 0.20, 0.80), pow(up, 0.55));
           vec2 q = d.xz / (up + 0.25) * 1.9 + uTime * 0.004;
           float puff = noise(q) * 0.5 + noise(q * 2.1 + 3.7) * 0.28 + noise(q * 4.7 + 1.3) * 0.15 + noise(q * 10.3) * 0.07;
           c = mix(c, vec3(0.93, 0.96, 1.0), smoothstep(0.48, 0.72, puff) * 0.92 * smoothstep(0.02, 0.2, up));

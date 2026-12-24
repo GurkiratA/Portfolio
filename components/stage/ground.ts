@@ -18,7 +18,9 @@ export const NIGHT = `
   /* Night air: distance fades to a haze that the floodlights brighten. */
   vec3 haze(vec3 c, float d) {
     vec3 air = SKY * 0.8 + vec3(0.0035, 0.009, 0.028) * uLight;
-    return mix(mix(air, vec3(0.42, 0.62, 0.90) * uLight, uDay), c, exp(-d * mix(0.0062, 0.0017, uDay)));
+    c = mix(mix(air, vec3(0.30, 0.58, 1.0) * uLight, uDay), c, exp(-d * mix(0.0062, 0.0007, uDay)));
+    /* Colours are deeper in the sun. */
+    return max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.0 + 0.28 * uDay), 0.0);
   }
   /* The surfaces are coloured for floodlights. The sun is stronger, and a little warm. */
   vec3 sun(vec3 c, float gain) { return c * mix(vec3(1.0), vec3(1.06, 1.0, 0.90) * gain, uDay); }`
@@ -82,13 +84,14 @@ export function pitch(shared: Uniforms) {
         vec3 c = grass * turf * (0.12 + 1.55 * uLight * fall * pool);
         c += vec3(0.016, 0.042, 0.05) * sheen * uLight * turf * pool;
         /* By day the roof throws its own shadow over part of the grass. */
-        c = sun(c * mix(vec3(1.0), vec3(1.25, 0.92, 0.8) * mix(0.55, 1.0, smoothstep(1.03, 0.97, length((p - vec2(9.0, 5.0)) / vec2(47.0, 31.0)))), uDay), 3.1);
+        c = sun(c * mix(vec3(1.0), vec3(1.7, 1.0, 0.62) * mix(0.72, 1.0, smoothstep(1.03, 0.97, length((p - vec2(9.0, 5.0)) / vec2(47.0, 31.0)))), uDay), 3.1);
         c = mix(c, vec3(0.62, 0.72, 0.86) * (0.10 + 0.75 * uLight * mix(0.45, 1.0, min(pool, 1.0))) * fall * (0.8 + 0.3 * blades), line * 0.85);
 
         for (int i = 0; i < ${SLUGS.length}; i++) {
           float r = distance(p, uSpots[i].xy), k = uSpots[i].z;
           float ring = clamp((0.016 + uRing * 0.022 - abs(r - uRing)) / aa + 0.5, 0.0, 1.0);
-          c += k * (vec3(0.06, 0.24, 0.95) * ring * 1.2 + vec3(0.02, 0.09, 0.34) * smoothstep(uRing, 0.0, r) * 0.55);
+          c += k * (1.0 - uDay) * (vec3(0.06, 0.24, 0.95) * ring * 1.2 + vec3(0.02, 0.09, 0.34) * smoothstep(uRing, 0.0, r) * 0.55);
+          c = mix(c, vec3(1.0, 0.64, 0.01), clamp(k * uDay * (ring + 0.22 * smoothstep(uRing, uRing * 0.4, r)), 0.0, 1.0));
         }
         if (uTrail > 0.0) {
           vec2 way = uPass.zw - uPass.xy; float k = clamp(dot(p - uPass.xy, way) / max(dot(way, way), 0.01), 0.0, 1.0);
@@ -179,7 +182,7 @@ export function stands(shared: Uniforms, arc: number) {
         float block = abs(fract(vUv.x / 13.0) - 0.5) * 13.0;
         float aisle = 1.0 - smoothstep(0.5, 0.62 + fwidth(vUv.x), block);
         float tone = 0.75 + 0.5 * hash(cell) * fine + 0.18 * noise(vUv * 0.12);
-        vec3 chair = vec3(0.016, 0.038, 0.105) * tone * mix(0.7, 0.35 + 0.75 * seat, fine);
+        vec3 chair = mix(vec3(0.016, 0.038, 0.105), vec3(0.006, 0.055, 0.36), uDay) * tone * mix(0.7, 0.35 + 0.75 * seat, fine);
         vec3 c = mix(chair, vec3(0.05, 0.07, 0.11), aisle * 0.75) * (0.45 + 0.75 * riser);
         float bounce = exp(-max(vPos.y - 1.0, 0.0) * 0.055);
         c = sun(c * (0.10 + uLight * (0.26 + 1.05 * bounce) * mix(1.0, 0.5, uPool.z)), 2.6);
@@ -596,7 +599,7 @@ export function tunnel(shared: Uniforms, name: string) {
             c = vec3(0.018, 0.026, 0.05);
             own = smoothstep(0.075, 0.06, abs(bay)) * smoothstep(1.5, 1.46, abs(x)) * 1.5;
           } else {
-            c = mix(vec3(0.010, 0.028, 0.105), vec3(0.030, 0.042, 0.075), smoothstep(2.42, 2.46, y));
+            c = mix(mix(vec3(0.010, 0.028, 0.105), vec3(0.008, 0.055, 0.40), uDay), mix(vec3(0.030, 0.042, 0.075), vec3(0.16, 0.19, 0.24), uDay), smoothstep(2.42, 2.46, y));
             c = mix(c, vec3(0.009, 0.013, 0.028), smoothstep(0.92, 0.90, y));
             float ink = texture2D(uMap, vec2(vPos.z * sign(x) / 8.8, (y - 1.14) / 1.1)).r * step(1.14, y) * step(y, 2.24) * step(abs(n.z), 0.5);
             c = mix(c, vec3(0.62, 0.72, 0.92), ink);

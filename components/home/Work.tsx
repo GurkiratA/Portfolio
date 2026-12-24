@@ -77,7 +77,7 @@ export function Work() {
               </Tilt>
               <figcaption className="caption relative mt-3 text-[0.9375rem]">{p.cover?.caption ?? `${p.study.terminal?.title}.`}</figcaption>
             </figure>
-            <div className="lg:order-1 lg:col-span-5">
+            <div className="panel lg:order-1 lg:col-span-5">
               <div className="flex items-end gap-5 lg:gap-7">
                 <span aria-hidden="true" className="number">{p.shirt.no}</span>
                 <div className="min-w-0 pb-1">

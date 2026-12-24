@@ -44,7 +44,7 @@ export default function Privacy() {
     <main id="main" tabIndex={-1} className="relative z-10 bg-midnight outline-none">
       <span data-cue="quiet" className="absolute top-0 h-px w-px" />
       <div className="frame pt-32 pb-16 text-lg leading-relaxed [&_section_p]:mt-4">
-        <h1 className="kit max-w-[16ch] text-display">Privacy &amp; credits</h1>
+        <h1 className="kit max-w-[16ch] text-display"><span className="hoard">Privacy &amp; credits</span></h1>
         <p className="mt-6 mb-14 max-w-[40rem] text-lead text-white">
           This is a personal portfolio. It has no ads, no cookies and no tracking from other companies. It counts how many people visit, and passes on a message if you send one.
         </p>

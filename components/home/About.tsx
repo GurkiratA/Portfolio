@@ -6,8 +6,8 @@ export function About() {
       <span data-cue="ball-in" data-cue-at="0" className="absolute top-[42svh] h-px w-px" />
       <span data-cue="ball-out" data-cue-at="0" className="absolute bottom-[42svh] h-px w-px" />
       <div className="frame grid gap-x-10 gap-y-10 py-24 lg:min-h-[115svh] lg:grid-cols-12 lg:py-36">
-        <h2 id="about-title" className="kit text-title max-lg:mb-[34svh] lg:sticky lg:top-28 lg:col-span-5 lg:self-start">I like software you can talk to, point at and argue with.</h2>
-        <div className="space-y-6 text-lead lg:col-span-6 lg:col-start-7">
+        <h2 id="about-title" className="kit text-title max-lg:mb-[34svh] lg:sticky lg:top-28 lg:col-span-5 lg:self-start"><span className="hoard">I like software you can talk to, point at and argue with.</span></h2>
+        <div className="panel space-y-6 text-lead lg:col-span-6 lg:col-start-7">
           <p className="text-white">
             I’m Gurkirat Singh Ater. Most of what I build starts with a question about people. How would a tired new mother measure something? What would a nurse do with gloves on? How do you show someone the inside of an engine?
           </p>

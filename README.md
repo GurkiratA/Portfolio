@@ -1,6 +1,6 @@
 # Gurkirat Singh Ater, portfolio
 
-A static Next.js site set in a football stadium at night. You walk out as the floodlights come on, see the seven projects play a match from above, and pick one to meet it as a player and read everything about it. How a project works is drawn as a passing move.
+A static Next.js site set in a football stadium. It opens as a day match in full colour, and pulling the ball on the rope turns it into a night match. You walk out of the tunnel, see the seven projects play a match from above, and pick one to meet it as a player and read everything about it. How a project works is drawn as a passing move.
 
 ## Run it
 

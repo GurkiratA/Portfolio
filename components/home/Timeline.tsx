@@ -40,7 +40,7 @@ export function Timeline() {
       <div className="frame grid gap-x-10 py-24 lg:grid-cols-12 lg:py-32">
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-28">
-            <h2 id="experience-title" className="kit text-title">Experience</h2>
+            <h2 id="experience-title" className="kit text-title"><span className="hoard" data-kit="red">Experience</span></h2>
             <div className="mt-6 hidden w-64 lg:block"><Board value={year} /></div>
             <div role="group" aria-label="Show" className="mt-8 flex flex-wrap gap-2 max-lg:mb-[34svh] lg:mt-6">
               {kinds.map((k) => (
@@ -49,7 +49,7 @@ export function Timeline() {
                   type="button"
                   aria-pressed={kind === k}
                   onClick={() => setKind(k)}
-                  className="min-h-11 rounded-[3px] border border-line bg-navy/80 px-4 text-[0.9375rem] lg:max-xl:px-3 xl:max-2xl:px-3.5 text-white transition-colors hover:border-steel hover:text-white aria-pressed:border-white aria-pressed:bg-white aria-pressed:text-midnight"
+                  className="pick min-h-11 rounded-[3px] border border-line bg-navy/80 px-4 text-[0.9375rem] lg:max-xl:px-3 xl:max-2xl:px-3.5 text-white transition-colors hover:border-steel hover:text-white aria-pressed:border-white aria-pressed:bg-white aria-pressed:text-midnight"
                 >
                   {k}
                 </button>
@@ -57,7 +57,7 @@ export function Timeline() {
             </div>
           </div>
         </div>
-        <ol ref={list} className="mt-12 lg:col-span-7 lg:mt-0">
+        <ol ref={list} className="panel mt-12 lg:col-span-7 lg:mt-0">
           <LazyMotion features={glide} strict><AnimatePresence initial={false} mode="popLayout">
             {shown.map((e) => (
               <m.li

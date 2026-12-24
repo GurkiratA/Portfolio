@@ -58,8 +58,8 @@ export function Lineup({ players, onPick }: { players: Player[]; onPick: (slug: 
       <span data-cue="above" data-cue-at="0" className="absolute top-[150svh] h-px w-px max-lg:top-[105svh]" />
       <div ref={box} className="lineup sticky top-0 flex h-svh flex-col overflow-clip">
         <div className="frame pt-20 lg:pt-24">
-          <h2 id="work-title" className="kit text-title">The line-up</h2>
-          <p className="mt-2 text-lead text-white">Seven projects. Pick a player to see everything about it.</p>
+          <h2 id="work-title" className="kit text-title"><span className="hoard">The line-up</span></h2>
+          <p className="note mt-2 text-lead text-white">Seven projects. Pick a player to see everything about it.</p>
         </div>
         <Pitch />
         <nav aria-label="Projects" className="max-lg:relative max-lg:mt-auto">

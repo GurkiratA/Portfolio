@@ -42,7 +42,7 @@ export default async function Work({ params }: Props) {
     <main id="main" tabIndex={-1} className="relative z-10 outline-none">
       <header data-cue={`${p.slug}-page`} className="relative flex min-h-[88svh] flex-col justify-end pt-[46svh] pb-16 lg:justify-center lg:pt-32">
         <div aria-hidden="true" className="profile-shade" />
-        <div className="frame relative"><div className="max-w-[40rem]">
+        <div className="frame relative"><div className="panel max-w-[40rem]">
           <div className="flex items-end gap-5 lg:gap-7">
             <span aria-hidden="true" className="number">{p.shirt.no}</span>
             <h1 className="kit min-w-0 pb-1 text-display" translate="no">{p.name}</h1>
