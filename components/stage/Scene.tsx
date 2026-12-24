@@ -2,9 +2,10 @@
 
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Component, useRef, type ReactNode } from 'react'
+import { stage } from '@/lib/stage'
 import Stadium from './Stadium'
 
-/** Lower the resolution when frames take too long, and never raise it again. */
+/** When frames take too long, lower the resolution, then send some of the crowd home. Neither comes back. */
 function Pace({ from }: { from: number }) {
   const setDpr = useThree((s) => s.setDpr)
   const seen = useRef({ frames: 0, time: 0, dpr: from })
@@ -18,7 +19,7 @@ function Pace({ from }: { from: number }) {
     if (fps < 42 && s.dpr > 0.8) {
       s.dpr = Math.max(0.8, s.dpr * 0.78)
       setDpr(s.dpr)
-    }
+    } else if (fps < 42) stage.crowd = Math.max(0.4, stage.crowd * 0.75)
     s.frames = s.time = 0
   })
   return null

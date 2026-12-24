@@ -31,11 +31,15 @@ export function pitch(shared: Uniforms) {
     uniforms: {
       ...shared,
       uSpots: { value: SLUGS.map((s) => new THREE.Vector3(lineup[s]!.x, lineup[s]!.z, 0)) },
+      /** Where the current pass began and where the ball is now, and how brightly to show it. */
+      uPass: { value: new THREE.Vector4() },
+      uTrail: { value: 0 },
+      uRing: { value: 3 },
     },
     vertexShader: WORLD,
     fragmentShader: `
       varying vec3 vPos; varying vec2 vUv;
-      uniform vec3 uSpots[${SLUGS.length}];
+      uniform vec3 uSpots[${SLUGS.length}]; uniform vec4 uPass; uniform float uTrail, uRing;
       ${NIGHT}
       float aa;
       float stroke(float d) { float w = 0.06; return clamp((w - abs(d)) / aa + 0.5, 0.0, 1.0) * min(1.0, 2.0 * w / aa + 0.12); }
@@ -62,8 +66,8 @@ export function pitch(shared: Uniforms) {
         float near = exp(-d * 0.5);
         float blades = noise(p * vec2(90.0, 34.0)) * 0.6 + noise(p * vec2(260.0, 120.0)) * 0.4;
         float turf = 0.86 + 0.18 * noise(p * 0.55) + (blades - 0.5) * (0.25 + 1.4 * near) * exp(-d * 0.05);
-        vec3 grass = mix(vec3(0.006, 0.034, 0.042), vec3(0.010, 0.054, 0.062), stripe);
-        if (inside < 0.5) grass = vec3(0.006, 0.026, 0.034);
+        vec3 grass = mix(vec3(0.007, 0.050, 0.026), vec3(0.012, 0.082, 0.038), stripe);
+        if (inside < 0.5) grass = vec3(0.006, 0.036, 0.024);
 
         /* Lights sit all around the roof, so the grass is even with a sheen toward the far side. */
         vec3 v = normalize(cameraPosition - vPos);
@@ -71,13 +75,18 @@ export function pitch(shared: Uniforms) {
         float fall = 1.0 - 0.45 * smoothstep(20.0, 75.0, length(p * vec2(0.8, 1.0)));
         float pool = mix(1.0, 0.22 + 1.5 * exp(-dot(p - uPool.xy, p - uPool.xy) / 150.0), uPool.z);
         vec3 c = grass * turf * (0.12 + 1.55 * uLight * fall * pool);
-        c += vec3(0.014, 0.036, 0.07) * sheen * uLight * turf * pool;
+        c += vec3(0.016, 0.042, 0.05) * sheen * uLight * turf * pool;
         c = mix(c, vec3(0.62, 0.72, 0.86) * (0.10 + 0.75 * uLight * mix(0.45, 1.0, min(pool, 1.0))) * fall * (0.8 + 0.3 * blades), line * 0.85);
 
         for (int i = 0; i < ${SLUGS.length}; i++) {
           float r = distance(p, uSpots[i].xy), k = uSpots[i].z;
-          float ring = clamp((0.09 - abs(r - 3.0)) / aa + 0.5, 0.0, 1.0);
-          c += k * (vec3(0.06, 0.24, 0.95) * ring * 1.2 + vec3(0.02, 0.09, 0.34) * smoothstep(3.0, 0.0, r) * 0.55);
+          float ring = clamp((0.016 + uRing * 0.022 - abs(r - uRing)) / aa + 0.5, 0.0, 1.0);
+          c += k * (vec3(0.06, 0.24, 0.95) * ring * 1.2 + vec3(0.02, 0.09, 0.34) * smoothstep(uRing, 0.0, r) * 0.55);
+        }
+        if (uTrail > 0.0) {
+          vec2 way = uPass.zw - uPass.xy; float k = clamp(dot(p - uPass.xy, way) / max(dot(way, way), 0.01), 0.0, 1.0);
+          float off = length(p - uPass.xy - way * k);
+          c += uTrail * k * (vec3(0.25, 0.55, 1.0) * clamp((0.16 - off) / aa + 0.5, 0.0, 1.0) + vec3(0.03, 0.14, 0.5) * smoothstep(1.3, 0.0, off));
         }
         gl_FragColor = vec4(haze(c, d), 1.0);
         #include <colorspace_fragment>
@@ -90,7 +99,7 @@ const A = 60
 const B = 41
 const R = 15
 /** Points around the ground at the front row, each with the direction away from the pitch. */
-function perimeter(arc: number) {
+export function perimeter(arc: number) {
   const out: { x: number; z: number; nx: number; nz: number; s: number }[] = []
   const corners = [[A - R, B - R, 0], [-(A - R), B - R, 1], [-(A - R), -(B - R), 2], [A - R, -(B - R), 3]] as const
   let s = 0
@@ -138,15 +147,17 @@ function sweep(profile: [number, number][], arc: number) {
   return { geometry: g, length: ring[ring.length - 1]!.s }
 }
 
-/** Two tiers of empty seats, with the first few people in. */
+/** The two tiers, each from its front row to its back: distance out, then height. */
+export const TIERS: [[number, number], [number, number]][] = [[[0, 1.3], [23, 12.5]], [[21, 16.5], [47, 37]]]
+
+/** The seats and steps. The people in them are in crowd.ts. */
 export function stands(shared: Uniforms, arc: number) {
   const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    uniforms: { ...shared, uCheer: { value: 0 } },
+    uniforms: shared,
     vertexShader: WORLD,
     fragmentShader: `
       varying vec3 vPos; varying vec2 vUv;
-      uniform float uTime, uCheer;
       ${NIGHT}
       void main() {
         float d = distance(cameraPosition, vPos);
@@ -164,30 +175,18 @@ export function stands(shared: Uniforms, arc: number) {
         vec3 c = mix(chair, vec3(0.05, 0.07, 0.11), aisle * 0.75) * (0.45 + 0.75 * riser);
         float bounce = exp(-max(vPos.y - 1.0, 0.0) * 0.055);
         c *= 0.10 + uLight * (0.26 + 1.05 * bounce) * mix(1.0, 0.5, uPool.z);
-        /* Early arrivals: a scattering of phone lights. */
-        float h = hash(cell + 7.7);
-        float on = step(0.9972, h) * (0.55 + 0.45 * sin(uTime * (0.4 + h * 40.0 * 0.02) + h * 900.0));
-        vec2 e = (f - 0.5) * vec2(1.0, 1.4);
-        c += on * vec3(0.55, 0.7, 1.0) * smoothstep(0.42, 0.0, length(e)) * mix(0.35, 1.0, fine) * (1.15 - 0.45 * uLight);
-        /* A wave of lights that runs around the ground, and flashes from the crowd. */
-        float turn = fract(atan(vPos.z, vPos.x) / 6.2832 - uTime * 0.035);
-        float wave = smoothstep(0.10, 0.0, abs(turn - 0.5)) * step(0.93, h);
-        c += wave * vec3(0.30, 0.48, 1.0) * smoothstep(0.42, 0.0, length(e)) * mix(0.25, 0.9, fine);
-        float tick = floor(uTime * 5.0 + h * 31.0);
-        float flash = step(mix(0.99992, 0.994, uCheer), hash(cell * 0.37 + tick * 0.173)) * (1.0 - fract(uTime * 5.0 + h * 31.0));
-        c += flash * vec3(0.9, 0.95, 1.0) * smoothstep(0.7, 0.0, length(e)) * 1.6;
         gl_FragColor = vec4(haze(c, d), 1.0);
         #include <colorspace_fragment>
       }`,
   })
   return {
     material,
-    lower: sweep([[0, 1.3], [23, 12.5]], arc).geometry,
-    upper: sweep([[21, 16.5], [47, 37]], arc).geometry,
+    lower: sweep(TIERS[0]!, arc).geometry,
+    upper: sweep(TIERS[1]!, arc).geometry,
   }
 }
 
-/** Concrete, fascias and the roof. */
+/** Concrete, fascias and the outer wall, with a strip of windows under the roof. */
 export function structure(shared: Uniforms, arc: number) {
   const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
@@ -200,6 +199,8 @@ export function structure(shared: Uniforms, arc: number) {
         float d = distance(cameraPosition, vPos);
         float rib = smoothstep(0.42, 0.5, abs(fract(vUv.x / 6.5) - 0.5));
         vec3 c = mix(vec3(0.007, 0.012, 0.028), vec3(0.022, 0.034, 0.068), rib);
+        float pane = smoothstep(39.4, 39.6, vPos.y) * smoothstep(44.6, 44.4, vPos.y);
+        c = mix(c, vec3(0.05, 0.13, 0.36) * (0.8 + 0.4 * hash(vec2(floor(vUv.x / 6.5), 3.0))), pane * (1.0 - rib));
         c *= 0.25 + 0.75 * uLight;
         gl_FragColor = vec4(haze(c, d * 0.8), 1.0);
         #include <colorspace_fragment>
@@ -211,7 +212,7 @@ export function structure(shared: Uniforms, arc: number) {
       sweep([[0, 0], [0, 1.3]], arc).geometry,
       sweep([[23, 12.5], [23, 13.2], [21, 13.2], [21, 13.4]], arc).geometry,
       sweep([[21, 16.2], [21, 16.5]], arc).geometry,
-      sweep([[47, 37], [49, 43], [15, 41.6], [15, 39.6], [49, 40.5]], arc).geometry,
+      sweep([[47, 37], [49, 38.5], [49, 47.2]], arc).geometry,
     ],
   }
 }
@@ -289,9 +290,10 @@ export function floodlights(shared: Uniforms & { uOn: { value: number } }) {
     const t = (want - a.s) / (b.s - a.s || 1)
     const nx = a.nx + (b.nx - a.nx) * t
     const nz = a.nz + (b.nz - a.nz) * t
-    const x = a.x + (b.x - a.x) * t + nx * 14.7
-    const z = a.z + (b.z - a.z) * t + nz * 14.7
-    banks.push({ at: new THREE.Vector3(x, 39.4, z), face: new THREE.Vector3(-nx, -0.75, -nz).normalize(), order: ((i * 7) % COUNT) / COUNT })
+    // On the ring beam, two thirds of the way out along the roof.
+    const x = (a.x + (b.x - a.x) * t + nx * 49) * 0.7
+    const z = (a.z + (b.z - a.z) * t + nz * 49) * 0.7
+    banks.push({ at: new THREE.Vector3(x, 51.2, z), face: new THREE.Vector3(-nx, -0.75, -nz).normalize(), order: ((i * 7) % COUNT) / COUNT })
   }
 
   const quads = (each: (b: (typeof banks)[number]) => { pos: THREE.Vector3; corner: [number, number]; order: number }[][]) => {
@@ -328,7 +330,7 @@ export function floodlights(shared: Uniforms & { uOn: { value: number } }) {
   // The flare always faces the camera, so it only needs the centre.
   const flares = quads((b) => [corners.map((c) => ({ pos: b.at, corner: c, order: b.order }))])
   // A beam is a long flat triangle turned toward the camera along its own axis.
-  const beams = quads((b) => [corners.map((c) => ({ pos: c[1] > 0 ? b.at : b.at.clone().addScaledVector(b.face, 62), corner: c, order: b.order }))])
+  const beams = quads((b) => [corners.map((c) => ({ pos: c[1] > 0 ? b.at : b.at.clone().addScaledVector(b.face, 74), corner: c, order: b.order }))])
   const axis = new Float32Array(banks.flatMap((b) => corners.flatMap(() => b.face.toArray())))
   beams.setAttribute('axis', new THREE.BufferAttribute(axis, 3))
   flares.setAttribute('axis', new THREE.BufferAttribute(axis, 3))
@@ -344,7 +346,9 @@ export function floodlights(shared: Uniforms & { uOn: { value: number } }) {
     lampMat: new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
       uniforms: shared,
-      vertexShader: `${LIT} void main() { vUv = uv; vLit = lit(); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      vertexShader: `${LIT} void main() { vUv = uv; vLit = lit(); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        /* From above the roof they would hang in front of the pitch. */
+        if (cameraPosition.y > 48.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
       fragmentShader: `varying float vLit; varying vec2 vUv;
         void main() {
           vec2 g = (vUv * 0.5 + 0.5) * vec2(8.0, 2.0);

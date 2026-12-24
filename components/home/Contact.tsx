@@ -24,7 +24,7 @@ export function Contact() {
       <div className="frame relative grid pt-[46svh] pb-16 lg:grid-cols-12 lg:py-32">
         <div className="flex flex-col items-start lg:col-span-7">
           <h2 id="contact-title" className="kit text-display">Bring me something that doesn’t work yet.</h2>
-          <p className="mt-6 max-w-[34rem] text-lead">
+          <p className="mt-6 max-w-[34rem] lg:max-xl:max-w-[26rem] text-lead">
             I’m always up for a good hackathon team or a hard problem to work on. Email is the quickest way to reach me.
           </p>
           <p className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">

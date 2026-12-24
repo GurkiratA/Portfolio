@@ -6,8 +6,13 @@ import * as THREE from 'three'
 import { projects } from '@/lib/projects'
 import { cues, lineup, podium, spot as penalty, stage, type Shot3D } from '@/lib/stage'
 import { site } from '@/lib/site'
+import { crowd } from './crowd'
+import { still, team } from './figure'
 import { SLUGS, ball, boards, floodlights, goals, pitch, stands, structure, tunnel } from './ground'
-import { confetti, cups, dust, flags, shirts } from './props'
+import { GOAL, LOOP, NET, RIVALS, TEAM, ballAt, holder, pace, rival, spotKick, swing, where, wrap } from './match'
+import { confetti, corners, dust, flags } from './props'
+import { BOARD, roof, scoreboard } from './roof'
+import { trophies } from './trophies'
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const smooth = (t: number) => t * t * (3 - 2 * t)
@@ -47,9 +52,21 @@ function build(lite: boolean) {
   shade.position.set(penalty.x, 0.004, penalty.z)
   const sphere = add(football.geometry, football.material)
   sphere.position.set(penalty.x, 0.11, penalty.z)
-  const kits = shirts(shared, projects.map((p) => ({ slug: p.slug, name: p.name, no: p.shirt.no })))
-  scene.add(...kits)
-  const prizes = cups(shared)
+  const players = team(shared, TEAM.map((slug) => projects.find((p) => p.slug === slug)!).map((p) => ({ no: p.shirt.no, name: p.name })), RIVALS, lite)
+  add(players.pads, players.shade, 1)
+  const squad = add(players.geometry, players.material)
+  const poses = Array.from({ length: TEAM.length + RIVALS }, still)
+  const fans = crowd(shared, lite)
+  scene.add(fans.group)
+  const cover = roof(shared)
+  add(cover.geometry, cover.material)
+  scene.add(cover.wires)
+  const board = scoreboard(shared)
+  const screens = add(board.geometry, board.material)
+  screens.position.set(0, BOARD.y, BOARD.z)
+  const posts = corners(shared)
+  add(posts.geometry, posts.material)
+  const prizes = trophies(shared)
   prizes.group.position.set(podium.x, 0, podium.z)
   scene.add(prizes.group)
   const banners = flags(shared)
@@ -63,7 +80,7 @@ function build(lite: boolean) {
   const paper = confetti(shared, lite ? 110 : 240)
   add(paper.geometry, paper.material, 6)
   const walls = add(walkway.geometry, walkway.material, 5)
-  return { shared, field, scene, sphere, shade, walls, kits, prizes, seats, net, motes, paper }
+  return { shared, field, scene, sphere, shade, walls, players, squad, poses, fans, cover, board, screens, prizes, net, motes, paper }
 }
 
 type Anchor = { at: number; shot: { wide: Shot3D; tall: Shot3D } }
@@ -86,9 +103,9 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
   const kit = useMemo(() => build(lite), [lite])
   const anchors = useRef<Anchor[]>([])
   const cam = useRef<{ from: THREE.Vector3; to: THREE.Vector3; fov: number; light: number; marks: number } | null>(null)
-  const live = useRef({ walk: calm ? 1 : 0, on: calm ? 1 : 0, off: 0, turnX: 0, turnY: 0, lookX: 0, lookY: 0, time: 0, spots: SLUGS.map(() => 0), resting: false, shot: 0, roll: 0, cheer: 0, cups: 0 })
+  const live = useRef({ walk: calm ? 1 : 0, on: calm ? 1 : 0, off: 0, turnX: 0, turnY: 0, lookX: 0, lookY: 0, time: 0, spots: SLUGS.map(() => 0), resting: false, roll: 0, cheer: 0, cups: 0, solo: 0, play: calm ? 7.6 : 0, rate: 1, home: 0, spot: 0, asked: false, act: '' as Shot3D['act'] | '' })
   const pointer = useRef({ x: 0, y: 0 })
-  const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), eye: new THREE.Vector3(), aim: new THREE.Vector3() }), [])
+  const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), eye: new THREE.Vector3(), aim: new THREE.Vector3(), ball: new THREE.Vector3() }), [])
 
   useEffect(() => {
     const measure = () => {
@@ -225,7 +242,9 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
       kit.walls.position.set(c.from.x - Math.sin(h) * 15, 1.7, c.from.z - Math.cos(h) * 15)
     }
     lens.position.copy(eye)
-    lens.fov = c.fov
+    // From above, a squarer window needs a wider lens to keep both goals in.
+    const squeeze = tall ? 1 : mix(1, Math.max(1, 1.66 / (size.width / size.height)), c.marks)
+    lens.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(c.fov / 2)) * squeeze))
     lens.near = c.from.y < 0.5 ? 0.05 : 0.3
     lens.lookAt(tmp.b.copy(eye).add(aim))
     lens.updateProjectionMatrix()
@@ -238,44 +257,189 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
     const rising = clamp((s.on - 0.05) / 0.8)
     u.uLight.value = c.light * mix(0.06, 1, rising) * (1 - s.off * 0.93)
 
-    // 4b. A shot at goal: struck from the spot, into the net, and back again.
-    if (stage.kick && !s.shot) s.shot = 0.0001
-    stage.kick = 0
-    const hit = kit.net.netMat.uniforms.uHit!.value as THREE.Vector4
-    const FLIGHT = 0.62
-    if (s.shot) {
-      const was = s.shot
-      s.shot += dt
-      const p = kit.sphere.position
-      const k = Math.min(1, s.shot / FLIGHT)
-      const goal = tmp.a.set(54.45, 1.75, 2.1)
-      if (s.shot < FLIGHT) {
-        // It bends on the way.
-        p.set(mix(penalty.x, goal.x, k), mix(0.11, goal.y, k) + Math.sin(k * Math.PI) * 0.35, mix(penalty.z, goal.z, k * k * 0.7 + k * 0.3))
-      } else {
-        if (was < FLIGHT) {
-          hit.set(goal.x + 0.15, goal.y, goal.z, 1)
-          s.cheer = 1
-          stage.scored()
-        }
-        const f = s.shot - FLIGHT
-        const drop = Math.max(0.11, goal.y - 4.9 * f * f)
-        const landed = Math.sqrt((goal.y - 0.11) / 4.9)
-        const bounce = f > landed ? Math.abs(Math.sin((f - landed) * 6)) * 0.34 * Math.exp(-(f - landed) * 2.6) : 0
-        p.set(goal.x + Math.sin(Math.min(1, f * 5) * Math.PI) * 0.5 - Math.min(f, 1.2) * 0.6, drop + bounce, goal.z - Math.min(f, 1.2) * 0.25)
-      }
-      s.roll += dt * (s.shot < FLIGHT ? 26 : 5 * Math.exp(-(s.shot - FLIGHT) * 2))
-      if (s.shot > 3.6) {
-        s.shot = 0
-        p.set(penalty.x, 0.11, penalty.z)
-      }
+    // 4b. What is being played: the match, one player on their own, or the shot in the footer.
+    const act = (t < 0.5 ? from : to).act === 'none' || (t < 0.5 ? from : to).light === 0 ? (from.light > to.light ? from : to).act : (t < 0.5 ? from : to).act
+    if (act !== s.act) {
+      s.act = act
+      s.spot = 0
+      s.asked = false
+      if (act === 'match' && !calm) s.play = Math.max(s.play, 0.6)
     }
+    const hit = kit.net.netMat.uniforms.uHit!.value as THREE.Vector4
+    const ball = kit.sphere.position
+    const celebrate = () => {
+      hit.set(NET.x + 0.5, NET.y, NET.z, 1)
+      s.cheer = 1
+    }
+    // The players are drawn larger from above, or they would be specks.
+    const grown = mix(1, 3.8, c.marks)
+    const focus = t < 0.5 ? from.focus : to.focus
+    s.solo = follow(s.solo, act === 'player' ? 1 : 0, 7)
+    let shownBall = 1
+    let trail = 0
+    const moving = !calm && !stage.paused
+    if (act === 'match' || act === 'player') {
+      // Pointing at a player slows the match down, so nobody has to chase a link.
+      s.rate = follow(s.rate, stage.hover ? 0.07 : 1, 6)
+      const was = wrap(s.play)
+      if (moving && c.light > 0.02 && act === 'match') s.play += dt * s.rate
+      const now = wrap(s.play)
+      if (was < GOAL && now >= GOAL) {
+        celebrate()
+        s.home = (s.home % 9) + 1
+      }
+      const b3 = ballAt(s.play, grown)
+      const wide = mix(1, 5, c.marks)
+      ball.set(b3.x, b3.y + 0.11 * wide, b3.z)
+      shownBall = act === 'match' && b3.live ? wide : 0
+      const passing = kit.field.material.uniforms.uPass!.value as THREE.Vector4
+      if (b3.trail) passing.set(b3.trail.x, b3.trail.z, b3.x, b3.z)
+      trail = b3.trail ? c.marks : 0
+      if (moving) s.roll += dt * 9
+      const party = clamp((now - GOAL) / 0.4) * clamp((23 - now) / 0.8)
+      const owner = holder(s.play)
+      TEAM.forEach((slug, i) => {
+        const pose = kit.poses[i]!
+        const p = where(slug, s.play)
+        const v = pace(slug, s.play)
+        const speed = act === 'player' ? 0 : Math.hypot(v.x, v.z)
+        const alone = act === 'player' ? (slug === focus ? 1 : 0) : 0
+        const home = lineup[slug]!
+        pose.x = alone ? home.x : p.x
+        pose.z = alone ? home.z : p.z
+        // Facing the run, or the ball when standing.
+        let want = speed > 0.7 ? Math.atan2(v.x, v.z) : Math.atan2(b3.x - p.x, b3.z - p.z)
+        if (alone) want = Math.atan2(home.x - lens.position.x, home.z - lens.position.z) - 0.22 + (calm ? 0 : Math.sin(s.time * 0.5) * 0.1 + s.lookX * 0.35)
+        else if (party > 0.3) want = Math.atan2(lens.position.x - p.x, lens.position.z - p.z)
+        const off = Math.atan2(Math.sin(want - pose.face), Math.cos(want - pose.face))
+        pose.face += off * (calm || pose.size < 0.05 ? 1 : 1 - Math.exp(-7 * dt))
+        const point = stage.hover === slug ? 1.22 : 1
+        pose.size = follow(pose.size, act === 'player' ? alone : grown * point, act === 'player' && !alone ? 14 : 9)
+        pose.run = follow(pose.run, Math.min(1, speed / 5.5) * (1 - party * 0.8), 8)
+        pose.stride += dt * (moving ? s.rate : 0) * (speed * 2.5) / Math.sqrt(grown)
+        pose.kick = act === 'player' ? 0 : swing(slug, s.play)
+        pose.cheer = act === 'player' ? 0 : party
+        pose.y = pose.cheer * Math.abs(Math.sin(s.time * 6 + i)) * 0.3 * grown
+        pose.foot = follow(pose.foot, alone, 7)
+        if (alone) {
+          // On their own, they wait with a boot on the ball.
+          const [sx, cx] = [Math.sin(pose.face), Math.cos(pose.face)]
+          ball.set(pose.x + sx * 0.3 - cx * 0.11, 0.11, pose.z + cx * 0.3 + sx * 0.11)
+          shownBall = pose.size
+        }
+        if (slug === owner && act === 'match' && speed > 0.5) pose.run = Math.max(pose.run, 0.35)
+      })
+      for (let i = 0; i < RIVALS; i++) {
+        const pose = kit.poses[TEAM.length + i]!
+        const p = rival(i, s.play, grown)
+        const [vx, vz] = moving && dt ? [(p.x - pose.x) / dt, (p.z - pose.z) / dt] : [0, 0]
+        const speed = Math.min(8, Math.hypot(vx, vz))
+        const shooting = i === 0 ? clamp((now - 17.45) / 0.45) * clamp((20 - now) / 0.8) : 0
+        pose.x = p.x
+        pose.z = p.z - shooting * 1.7 * Math.sqrt(grown)
+        const want = Math.atan2(b3.x - p.x, b3.z - p.z)
+        const off = Math.atan2(Math.sin(want - pose.face), Math.cos(want - pose.face))
+        pose.face += off * (calm ? 1 : 1 - Math.exp(-5 * dt))
+        pose.size = follow(pose.size, act === 'player' ? 0 : grown, 12)
+        pose.run = follow(pose.run, Math.min(1, speed / 6), 4)
+        pose.stride += (dt * speed * 2.5) / Math.sqrt(grown)
+        pose.kick = pose.cheer = pose.foot = pose.y = 0
+        pose.dive = shooting
+      }
+    } else for (const pose of kit.poses) pose.size = 0
+
+    // The footer: a run-up, a shot, a goal, and again. The button starts it straight away.
+    if (stage.kick && act === 'spot-kick') {
+      s.asked = true
+      s.spot = 0.35
+    }
+    stage.kick = 0
+    if (act === 'spot-kick') {
+      const { strike, goal, again } = spotKick
+      const was = s.spot
+      if (c.light > 0.5 && (moving || s.asked)) s.spot += Math.min(rawDt, 0.1)
+      if (s.spot > again) {
+        s.spot = 0
+        s.asked = false
+      }
+      const k = s.spot
+      if (was < goal && k >= goal) {
+        celebrate()
+        if (s.asked) stage.scored()
+        s.home = (s.home % 9) + 1
+      }
+      // The striker, wearing Vela's number.
+      const hero = kit.poses[TEAM.indexOf('vela')]!
+      const start = { x: penalty.x - 3.3, z: penalty.z + 1.5 }
+      const plant = { x: penalty.x - 0.42, z: penalty.z + 0.2 }
+      const go = clamp((k - 0.3) / (strike - 0.3))
+      const run = go * go * (3 - 2 * go) * 0.4 + go * 0.6
+      const after = clamp((k - goal) / 1.6)
+      const home = smooth(clamp((k - 6.2) / (again - 6.2)))
+      hero.x = mix(mix(start.x, plant.x, run) + after * 0.9, start.x, home)
+      hero.z = mix(mix(start.z, plant.z, run) - after * 0.25, start.z, home)
+      const joy = clamp((k - goal) / 0.25) * clamp((5.6 - k) / 0.5)
+      const ahead = Math.atan2(plant.x - start.x, plant.z - start.z)
+      hero.face = home > 0 && home < 1 ? ahead : ahead - after * 0.2
+      hero.size = 1
+      const jog = go > 0 && go < 1 ? 1 : home > 0 && home < 1 ? 0.35 : after > 0 && after < 1 ? 0.4 : 0
+      hero.run = follow(hero.run, jog, 9)
+      hero.stride += dt * (go < 1 ? 15 : home > 0 ? -6 : 7) * (jog ? 1 : 0)
+      const kicked = (k - strike + 0.3) / 0.75
+      hero.kick = kicked > 0 && kicked < 1 ? kicked : 0
+      hero.cheer = joy
+      hero.y = joy * Math.abs(Math.sin((k - goal) * 5.5)) * 0.32
+      hero.foot = hero.dive = 0
+      // The keeper goes the wrong way.
+      const wall = kit.poses[TEAM.length]!
+      const fall = smooth(clamp((k - strike - 0.12) / 0.5)) * (1 - smooth(clamp((k - 4.2) / 1)))
+      wall.x = 52
+      wall.z = Math.sin(k * 3) * 0.25 * (1 - fall) - fall * 1.9
+      wall.y = fall * 0.12 + Math.sin(clamp((k - strike - 0.12) / 0.6) * Math.PI) * 0.45
+      wall.face = Math.atan2(ball.x - wall.x, ball.z - wall.z)
+      if (fall > 0) wall.face = -Math.PI / 2
+      wall.size = 1
+      wall.run = 0.22 * (1 - fall)
+      wall.stride = k * 6
+      wall.dive = fall
+      wall.kick = wall.cheer = wall.foot = 0
+      if (k < strike || k >= 7.4) ball.set(penalty.x, 0.11, penalty.z)
+      else if (k < goal) {
+        const f = (k - strike) / (goal - strike)
+        ball.set(mix(penalty.x, NET.x, f), mix(0.11, NET.y, f) + Math.sin(f * Math.PI) * 0.35, mix(penalty.z, NET.z, f * f * 0.7 + f * 0.3))
+        s.roll += dt * 26
+      } else {
+        const f = k - goal
+        const landed = Math.sqrt((NET.y - 0.11) / 4.9)
+        const bounce = f > landed ? Math.abs(Math.sin((f - landed) * 6)) * 0.34 * Math.exp(-(f - landed) * 2.6) : 0
+        ball.set(NET.x + Math.sin(Math.min(1, f * 5) * Math.PI) * 0.5 - Math.min(f, 1.2) * 0.5, Math.max(0.11, NET.y - 4.9 * f * f) + bounce, NET.z - Math.min(f, 1.2) * 0.25)
+        s.roll += dt * 5 * Math.exp(-f * 2)
+      }
+      // It is put back on the spot out of sight.
+      shownBall = (1 - clamp((k - 7) / 0.3) + clamp((k - 7.5) / 0.3)) * 1.45
+      ball.y += 0.05
+      const flight = kit.field.material.uniforms.uPass!.value as THREE.Vector4
+      flight.set(penalty.x, penalty.z, ball.x, ball.z)
+      trail = clamp((k - strike) / 0.1) * clamp((goal + 0.9 - k) / 0.9) * 0.8
+    }
+    if (act === 'none') shownBall = 0
+    kit.poses.forEach((p, i) => kit.players.set(i, p))
+    kit.players.commit()
+    kit.sphere.visible = kit.shade.visible = shownBall > 0.01
+    kit.sphere.scale.setScalar(Math.max(shownBall, 0.01))
+    const { uTrail, uRing } = kit.field.material.uniforms
+    uTrail!.value = trail
+    uRing!.value = mix(0.62, 3.5, c.marks)
     hit.w = Math.max(0, hit.w * (1 - dt * 2.6)) * (0.9 + 0.1 * Math.cos(s.time * 22))
     s.cheer = Math.max(0, s.cheer - dt * 0.24)
-    kit.seats.material.uniforms.uCheer!.value = Math.min(1, s.cheer * 1.6)
-    kit.sphere.rotation.set(0, s.shot ? 0 : s.time * 0.12, -s.roll)
-    kit.shade.position.set(kit.sphere.position.x, 0.004, kit.sphere.position.z)
-    kit.shade.scale.setScalar(1 + kit.sphere.position.y * 0.5)
+    kit.fans.material.uniforms.uFull!.value = stage.crowd
+    kit.fans.material.uniforms.uCheer!.value = kit.cover.material.uniforms.uCheer!.value = calm ? 0 : Math.min(1, s.cheer * 1.6)
+    // Seen from the end of the pitch, on a phone, the board would hang in front of the players.
+    kit.screens.visible = !(tall && c.marks > 0.05)
+    kit.board.draw(s.home, 1 + Math.floor(((s.play / LOOP) * 14) % 90), s.cheer > 0.35 && Math.sin(s.time * 9) > -0.4)
+    kit.sphere.rotation.set(0, act === 'player' ? 0.6 : 0, -s.roll)
+    kit.shade.position.set(ball.x, 0.014, ball.z)
+    kit.shade.scale.setScalar(shownBall * (1 + ball.y * 0.12))
 
     // A project's own shot narrows the light to where it stands.
     const solo = follow(u.uPool.value.z, mix(from.focus ? 1 : 0, to.focus ? 1 : 0, t), 6)
@@ -285,31 +449,17 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
     else u.uPool.value.z = solo
 
     // 5. Mark the places on the pitch, and tell the page where they are on screen.
-    const focus = t < 0.5 ? from.focus : to.focus
     const spots = kit.field.material.uniforms.uSpots!.value as THREE.Vector3[]
     SLUGS.forEach((slug, i) => {
       const spot = spots[i]!
       const pointed = stage.hover ? (stage.hover === slug ? 2.4 : 0.35) : 1
       s.spots[i] = follow(s.spots[i]!, Math.max(c.marks * pointed, focus === slug ? c.light * 1.1 : 0), 7)
       spot.z = s.spots[i]!
-      // The shirt stands on its place and turns to the camera, swaying.
-      const kitOf = kit.kits[i]!
-      const shown = Math.min(1.25, s.spots[i]!)
-      kitOf.visible = shown > 0.02 && c.light > 0.01
-      if (kitOf.visible) {
-        const from3 = kitOf.position.set(spot.x, 0, spot.y)
-        const [ex, ez] = [lens.position.x - from3.x, lens.position.z - from3.z]
-        const lift = Math.atan2(lens.position.y, Math.hypot(ex, ez))
-        const size3 = mix(2.75, 4.6, c.marks) * (0.25 + 0.75 * Math.min(1, shown * 1.1)) * (stage.hover === slug ? 1.25 : 1)
-        const pop = calm ? 1 : 1 + Math.sin(Math.min(1, shown) * Math.PI) * 0.12
-        kitOf.scale.setScalar(size3 * pop)
-        kitOf.position.y = size3 * 0.86 + (calm ? 0 : Math.sin(s.time * 1.3 + i) * 0.09)
-        const spinIn = calm ? 0 : (1 - Math.min(1, shown)) * 3
-        kitOf.rotation.set(-lift * 0.72 * c.marks, Math.atan2(ex, ez) + (calm ? 0 : Math.sin(s.time * 0.8 + i * 1.7) * 0.24) + spinIn - (calm ? 0 : s.lookX * 0.18), 0, 'YXZ')
-        ;(kitOf.material as THREE.ShaderMaterial).uniforms.uGlow!.value = stage.hover === slug ? 1 : 0.35
-      }
+      const pose = kit.poses[i]!
+      spot.x = pose.x
+      spot.y = pose.z
       if (c.marks < 0.01) return
-      tmp.a.set(spot.x, 0, spot.y).project(lens)
+      tmp.a.set(pose.x, 0, pose.z).project(lens)
       stage.at[slug] = { x: ((tmp.a.x + 1) / 2) * size.width, y: ((1 - tmp.a.y) / 2) * size.height }
     })
 
@@ -322,6 +472,8 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
     }
     const paper = kit.paper.material.uniforms
     const party = s.cheer > 0
+    paper.uBit!.value = party ? mix(1, 5, c.marks) : 1
+    ;(paper.uSize!.value as THREE.Vector3).set(9, 6, 7).multiplyScalar(party ? mix(1, 3, c.marks) : 1)
     if (party) (paper.uAt!.value as THREE.Vector3).set(50, 0, 0)
     else (paper.uAt!.value as THREE.Vector3).set(podium.x, 0, podium.z)
     paper.uAmount!.value = calm ? 0 : party ? Math.min(1, s.cheer * 2) : s.cups * 0.45
@@ -333,7 +485,7 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
       s.resting = resting
       onRest(resting)
     }
-    const settling = s.shot > 0 || hit.w > 0.01 || s.walk < 1 || s.on < 1 || Math.abs(s.off - (stage.off ? 1 : 0)) > 0.002 || gap > 0.01
+    const settling = s.asked || hit.w > 0.01 || s.walk < 1 || s.on < 1 || Math.abs(s.off - (stage.off ? 1 : 0)) > 0.002 || gap > 0.01
     if (!resting && ((!calm && !stage.paused) || settling || stage.dragging || Math.abs(s.turnY) + Math.abs(s.turnX) > 0.001)) invalidate()
     if (resting && c.light > 0.0005 && !calm) invalidate()
   })

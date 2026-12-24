@@ -15,8 +15,10 @@ const paths = ['/', ...['vela', 'mediq', 'holohand', 'jarvis', 'vital', 'genomic
 const results = []
 const check = (name, ok, detail = '') => results.push({ name, ok: Boolean(ok), detail })
 
-async function open(browser, options, path, noise) {
+async function open(browser, { stage, ...options }, path, noise) {
   const context = await browser.newContext(options)
+  // The 3D checks draw in software, which visitors get a still picture for.
+  if (stage) await context.addInitScript(() => sessionStorage.setItem('stage', 'on'))
   const page = await context.newPage()
   page.setDefaultTimeout(20000)
   page.on('console', (m) => m.type() === 'error' && noise.push(`${path}: ${m.text()}`))
@@ -34,6 +36,8 @@ async function layouts(browser) {
     const bad = []
     for (const path of paths) {
       const page = await open(browser, { viewport: { width, height }, isMobile: width < 800, hasTouch: width < 800, reducedMotion: 'reduce' }, path, noise)
+      // The picture behind the page is added once the browser is idle. Wait for it, so it is checked too.
+      await page.waitForSelector('.stage:not([data-mode=waiting])', { state: 'attached' })
       const found = await page.evaluate(async (w) => {
         document.querySelectorAll('img').forEach((i) => (i.loading = 'eager'))
         await Promise.all([...document.images].map((i) => i.decode().catch(() => {})))
@@ -173,7 +177,7 @@ async function phone(browser) {
 /** The 3D scene: loads, reacts, and never stands between a visitor and the page. */
 async function scene(browser, plain) {
   const noise = []
-  const page = await open(browser, { viewport: { width: 900, height: 600 } }, '/', noise)
+  const page = await open(browser, { stage: true, viewport: { width: 900, height: 600 } }, '/', noise)
   await page.waitForSelector('.stage[data-ready=true]', { state: 'attached', timeout: 30000 })
   check('3D loads', true)
   await page.waitForTimeout(3000)
@@ -187,9 +191,13 @@ async function scene(browser, plain) {
   await page.waitForTimeout(5000)
   const spots = await page.$$eval('.player .shirt', (els) => els.map((e) => e.getBoundingClientRect()).map((r) => [Math.round(r.x), Math.round(r.y)]))
   const inside = spots.every(([x, y]) => x > 20 && x < 1060 && y > 64 && y < 600)
-  check('Line-up: seven shirts standing on the pitch', spots.length === 7 && inside && new Set(spots.map(String)).size === 7, JSON.stringify(spots))
+  check('Line-up: seven players named on the pitch', spots.length === 7 && inside && new Set(spots.map(String)).size === 7, JSON.stringify(spots))
+  await page.waitForTimeout(3000)
+  const later = await page.$$eval('.player .shirt', (els) => els.map((e) => e.getBoundingClientRect()).map((r) => [Math.round(r.x), Math.round(r.y)]))
+  check('Line-up: the match is being played', spots.filter((p, i) => String(p) !== String(later[i])).length >= 4)
   await page.evaluate(() => document.getElementById('contact').scrollIntoView({ behavior: 'instant' }))
   await page.waitForTimeout(3000)
+  check('The repeating shot is not read out', (await page.getByText('Goal!').count()) === 0)
   await page.getByRole('button', { name: 'Take a Shot' }).click()
   check('A shot ends in a goal', await page.getByText('Goal!').waitFor({ timeout: 15000 }).then(() => true, () => false))
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))

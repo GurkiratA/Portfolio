@@ -1,6 +1,6 @@
 # Gurkirat Singh Ater, portfolio
 
-A static Next.js site set in a football stadium at night. You walk out as the floodlights come on, see the seven projects lined up on the pitch from above, and meet each one as a player with a shirt number. How a project works is drawn as a passing move.
+A static Next.js site set in a football stadium at night. You walk out as the floodlights come on, see the seven projects play a match from above, and meet each one as a player with a shirt number. How a project works is drawn as a passing move.
 
 ## Run it
 
@@ -37,13 +37,14 @@ npm run dev
 
 ## How the 3D works
 
-- `components/stage/ground.ts` builds the pitch, stands, floodlights and ball from code. There are no model files.
+- Everything is built from code. There are no model files. `components/stage/ground.ts` is the pitch, stands, floodlights and ball, `roof.ts` the roof and scoreboard, and `crowd.ts` the fans, one in nearly every seat.
+- `components/stage/match.ts` is the match: every pass, run and shot, worked out from the time alone, so it repeats exactly. The other team are the Bugs. `figure.ts` models the players and moves their limbs.
 - `lib/stage.ts` lists the camera shots, in metres. An element with `data-cue="above"` asks for that shot when it reaches the middle of the screen, and the camera travels between neighbouring cues as you scroll.
-- `components/stage/props.ts` holds the shirts, trophies, flags, dust and confetti.
-- `components/stage/Stadium.tsx` is the frame loop. It also plays the shot at goal in the contact section.
+- `components/stage/props.ts` holds the flags, dust and confetti. `trophies.ts` holds the two trophies.
+- `components/stage/Stadium.tsx` is the frame loop. It also plays the penalty in the contact section, which repeats, and starts again when Take a Shot is pressed.
 - The ability card has a 3D scene of its own, loaded the first time it is opened. The stadium stops drawing while it is up. `public/images/card/` holds the pictures used where there is no WebGL; retake them if the card changes.
 
-The page is complete without it. The scene loads after the content, lowers its own resolution if frames are slow, and stops rendering while hidden. With reduced motion it holds still. Without WebGL, or with data saving on, a still picture takes its place.
+The page is complete without it. The scene loads after the content, lowers its own resolution if frames are slow, and stops rendering while hidden. With reduced motion it holds still. If that is not enough, it draws fewer fans. Without WebGL or a working graphics card, or with data saving on, a still picture takes its place. To see the 3D on such a machine, run `sessionStorage.stage = 'on'` in the browser console and reload.
 
 ## Deploy
 

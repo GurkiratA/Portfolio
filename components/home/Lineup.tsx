@@ -16,7 +16,7 @@ export function Lineup({ players }: { players: Player[] }) {
   const box = useRef<HTMLDivElement>(null)
   const pins = useRef<Record<string, HTMLElement | null>>({})
 
-  // Keep each shirt on its place in the 3D pitch while the section is on screen.
+  // Keep each name beside its player in the 3D match while the section is on screen.
   useEffect(() => {
     let frame = 0
     const tick = () => {
@@ -32,7 +32,13 @@ export function Lineup({ players }: { players: Player[] }) {
         const p = stage.at[slug]
         if (!p) continue
         const pin = pins.current[slug]
-        if (pin) pin.style.translate = `${p.x.toFixed(1)}px ${(p.y - r.top).toFixed(1)}px`
+        if (!pin) continue
+        // Near the right-hand goal there is no room after the player, so the name goes in front.
+        const width = pin.offsetWidth
+        const flip = p.x + width - 40 > r.width - (pin.dataset.flip ? 60 : 8)
+        if (flip) pin.dataset.flip = 'true'
+        else delete pin.dataset.flip
+        pin.style.translate = `${(flip ? p.x - width + 80 : p.x).toFixed(1)}px ${(p.y - r.top).toFixed(1)}px`
       }
     }
     tick()

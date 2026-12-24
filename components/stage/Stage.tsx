@@ -13,7 +13,7 @@ type Mode = 'waiting' | 'scene' | 'still'
 /**
  * The fixed layer behind every page. The page is complete without it: the 3D
  * loads after the content, fades up when it is ready, and is replaced by a
- * still picture where WebGL is missing or data saving is on.
+ * still picture where WebGL is missing or not hardware-accelerated, or data saving is on.
  */
 export function Stage() {
   const path = usePathname()
@@ -25,8 +25,14 @@ export function Stage() {
   useEffect(() => {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
     const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
-    const probe = document.createElement('canvas').getContext('webgl2')
-    if (!probe || saving) {
+    // A browser without a working graphics card would draw this many people too slowly to scroll past.
+    // The browser checks have none either, so they ask for the scene by name.
+    const forced = sessionStorage.getItem('stage') === 'on'
+    const probe = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !forced })
+    // Chrome does not always admit to it, but the name of its software renderer gives it away.
+    const named = probe?.getExtension('WEBGL_debug_renderer_info')
+    const software = !forced && /swiftshader|llvmpipe|basic render/i.test(String(named && probe?.getParameter(named.UNMASKED_RENDERER_WEBGL)))
+    if (!probe || software || saving) {
       setMode('still')
       return
     }

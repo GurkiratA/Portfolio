@@ -16,11 +16,13 @@ export type Shot3D = {
   light: number
   /** Project whose place on the pitch is lit. */
   focus: string | null
-  /** How strongly the seven places are marked on the grass. */
+  /** How strongly the seven players are marked on the grass. They are drawn larger the more they are. */
   marks: number
+  /** What is happening on the pitch. */
+  act: 'match' | 'player' | 'spot-kick' | 'none'
 }
 
-const shot = (from: Vec, to: Vec, extra: Partial<Shot3D> = {}): Shot3D => ({ from, to, fov: 42, light: 1, focus: null, marks: 0, ...extra })
+const shot = (from: Vec, to: Vec, extra: Partial<Shot3D> = {}): Shot3D => ({ from, to, fov: 42, light: 1, focus: null, marks: 0, act: 'none', ...extra })
 
 type Cue = { wide: Shot3D; tall: Shot3D }
 
@@ -35,16 +37,18 @@ export const lineup: Record<string, { x: number; z: number }> = {
   vela: { x: 30, z: 0 },
 }
 
-/** A low shot of one player. The shirt stands near the centre, between the words and the screenshot. */
-const player = (slug: string, side: Vec, shift = -0.65): Cue => {
+/** One player from behind, close up, a little left of centre: between the words and the screenshot. */
+const CLOSE = 0.205
+const player = (slug: string, dir: Vec, shift = -0.12): Cue => {
   const { x, z } = lineup[slug]!
+  const side: Vec = [dir[0] * CLOSE, 1.12, dir[2] * CLOSE]
   const from: Vec = [x + side[0], side[1], z + side[2]]
   const far = Math.hypot(side[0], side[2])
   // The camera's left, one metre long.
   const left: Vec = [-side[2] / far, 0, side[0] / far]
   return {
-    wide: shot(from, [x + left[0] * shift, 3, z + left[2] * shift], { focus: slug }),
-    tall: shot(from, [x, -2.6, z], { focus: slug, fov: 56 }),
+    wide: shot(from, [x + left[0] * shift, 1.0, z + left[2] * shift], { focus: slug, act: 'player' }),
+    tall: shot(from, [x, 0.28, z], { focus: slug, act: 'player', fov: 56 }),
   }
 }
 const dark = (cue: Cue): Cue => ({ wide: { ...cue.wide, light: 0 }, tall: { ...cue.tall, light: 0 } })
@@ -63,28 +67,28 @@ const cups: Cue = {
 }
 
 const above: Cue = {
-  wide: shot([0, 82, 52], [0, 0, 3], { marks: 1, light: 0.92, fov: 44 }),
-  tall: shot([-104, 92, 0], [-14, 0, 0], { marks: 1, light: 0.92, fov: 52 }),
+  wide: shot([0, 60, 72], [0, 0, -4], { marks: 1, light: 0.95, fov: 43, act: 'match' }),
+  tall: shot([-104, 92, 0], [-14, 0, 0], { marks: 1, light: 0.95, fov: 52, act: 'match' }),
 }
 
 export const cues: Record<string, Cue> = {
   hero: {
-    wide: shot([-20, 1.9, 31], [16, 8.6, -24], { fov: 50 }),
-    tall: shot([-14, 1.9, 31], [6, 1, -24], { fov: 66 }),
+    wide: shot([-20, 1.9, 37], [4, 15, -24], { fov: 60, act: 'match' }),
+    tall: shot([-20, 1.9, 37], [22, 9, -24], { fov: 72, act: 'match' }),
   },
   above,
   vela, mediq, holohand, jarvis,
-  // On a project's own page there is no screenshot beside the words, so the shirt moves over.
-  'vela-page': player('vela', [-15, 2.6, 12], 4.6),
-  'mediq-page': player('mediq', [17, 2.8, 11], 4.6),
-  'holohand-page': player('holohand', [-16, 3.2, 13], 4.6),
-  'jarvis-page': player('jarvis', [13, 2.6, 15], 4.6),
+  // On a project's own page there is no screenshot beside the words, so the player moves over.
+  'vela-page': player('vela', [-15, 2.6, 12], 0.87),
+  'mediq-page': player('mediq', [17, 2.8, 11], 0.87),
+  'holohand-page': player('holohand', [-16, 3.2, 13], 0.87),
+  'jarvis-page': player('jarvis', [13, 2.6, 15], 0.87),
   'vela-out': dark(vela), 'mediq-out': dark(mediq), 'holohand-out': dark(holohand), 'jarvis-out': dark(jarvis),
   quiet: dark({ wide: shot([-6, 14, 30], [0, 6, 0]), tall: shot([-6, 14, 30], [0, 6, 0]) }),
   cups, 'cups-out': dark(cups),
   contact: {
-    wide: shot([spot.x - 1.12, 0.24, -0.3], [spot.x + 11, 1.55, -1.1], { fov: 40, light: 0.95 }),
-    tall: shot([spot.x - 2.4, 0.3, 0], [spot.x + 11, -2.75, 0], { fov: 66 }),
+    wide: shot([spot.x - 6.2, 0.95, 1.2], [spot.x + 11, 2.1, -3.4], { fov: 40, act: 'spot-kick' }),
+    tall: shot([spot.x - 7.6, 1.25, 0.3], [spot.x + 11, -4.4, 0.2], { fov: 64, act: 'spot-kick' }),
   },
 }
 
@@ -102,6 +106,8 @@ export const stage = {
   hover: null as string | null,
   /** Screen position of each place on the pitch, in CSS pixels. Written every frame. */
   at: {} as Partial<Record<string, { x: number; y: number }>>,
+  /** Share of the crowd being drawn. Lowered when frames are slow. */
+  crowd: 1,
   /** Something opaque is over the whole page, so there is no point drawing. */
   covered: false,
   /** Set to 1 to strike the ball. The scene counts it down to 0 and calls `scored`. */
