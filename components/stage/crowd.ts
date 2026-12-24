@@ -85,8 +85,8 @@ export function* crowd(shared: Uniforms, lite: boolean) {
         /* Mostly blue and white, with red for Canada and the odd coat. */
         float pick = vSeed.x;
         vec3 shirt = pick < 0.40 ? vec3(0.018, 0.075, 0.36) : pick < 0.58 ? vec3(0.50, 0.55, 0.64) : pick < 0.76 ? vec3(0.44, 0.018, 0.03) : pick < 0.84 ? vec3(0.03, 0.17, 0.55) : pick < 0.90 ? vec3(0.45, 0.27, 0.04) : vec3(0.05, 0.055, 0.075);
-        /* The sun brings out the replica shirts: Ater's blue and claret, the Bugs' white, and violet, cyan and gold. */
-        shirt = mix(shirt, pick < 0.24 ? vec3(0.012, 0.035, 0.42) : pick < 0.44 ? vec3(0.52, 0.006, 0.06) : pick < 0.66 ? vec3(0.62) : pick < 0.82 ? vec3(0.20, 0.012, 0.55) : pick < 0.91 ? vec3(0.02, 0.44, 0.62) : vec3(0.85, 0.50, 0.004), uDay);
+        /* The sun brings out the replica shirts: Ater's blue and claret, the Bugs' white, and periwinkle, aqua and gold. */
+        shirt = mix(shirt, pick < 0.24 ? vec3(0.012, 0.035, 0.42) : pick < 0.44 ? vec3(0.52, 0.006, 0.06) : pick < 0.66 ? vec3(0.62) : pick < 0.82 ? vec3(0.16, 0.24, 0.78) : pick < 0.91 ? vec3(0.02, 0.44, 0.62) : vec3(0.85, 0.50, 0.004), uDay);
         shirt *= 0.65 + 0.6 * vSeed.y;
         vec3 skin = mix(vec3(0.085, 0.040, 0.024), vec3(0.42, 0.26, 0.19), vSeed.z);
         vec3 hair = vSeed.w > 0.86 ? shirt * 1.2 : mix(vec3(0.008), vec3(0.09, 0.045, 0.02), vSeed.y * vSeed.w);

@@ -1,7 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { card, overall, score } from '@/lib/profile'
 import { asset, site } from '@/lib/site'
 import { stage } from '@/lib/stage'
@@ -21,7 +21,7 @@ export function AbilityCard({ open, onClose }: { open: boolean; onClose: () => v
   const box = useRef<HTMLDialogElement>(null)
   const el = useRef<HTMLButtonElement>(null)
   const say = useRef<HTMLParagraphElement>(null)
-  const pose = useRef<Pose>({ turn: 0, tiltX: 0, tiltY: 0, burst: -1, intro: -1 })
+  const pose = useRef<Pose>({ turn: 0, tiltX: 0, tiltY: 0, burst: -1, intro: -1, waiting: false })
   const [mode, setMode] = useState<'full' | 'calm' | 'flat'>('flat')
   /** `wait`: loading. `walkout`: the cutscene. `card`: in the visitor's hands. */
   const [phase, setPhase] = useState<'wait' | 'walkout' | 'card'>('wait')
@@ -35,6 +35,7 @@ export function AbilityCard({ open, onClose }: { open: boolean; onClose: () => v
     setPhase('card')
   }, [])
   const onReady = useCallback(() => {
+    pose.current.waiting = false
     setReady(true)
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setPhase('card')
     else if (hurry.current) reveal()
@@ -54,12 +55,14 @@ export function AbilityCard({ open, onClose }: { open: boolean; onClose: () => v
     if (phase === 'walkout') pose.current.intro = Math.max(pose.current.intro, REVEAL - 0.2)
     else {
       hurry.current = true
+      pose.current.waiting = false
       setPhase('card')
     }
     el.current?.focus({ preventScroll: true })
   }
 
-  useEffect(() => {
+  // Before the first paint, or the finished card would show for a moment ahead of its own walkout.
+  useLayoutEffect(() => {
     if (!open) return
     const dialog = box.current!
     if (!dialog.open) dialog.showModal()
@@ -71,7 +74,7 @@ export function AbilityCard({ open, onClose }: { open: boolean; onClose: () => v
     setPhase(probe && !calm ? 'wait' : 'card')
     setReady(false)
     hurry.current = false
-    Object.assign(pose.current, { burst: -1, intro: -1 })
+    Object.assign(pose.current, { burst: -1, intro: -1, waiting: !!probe && !calm })
     // The stadium behind the card can't be seen, so it stops drawing.
     stage.covered = true
     const v = s.current

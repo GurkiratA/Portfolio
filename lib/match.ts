@@ -8,7 +8,7 @@ export const isDay = () => typeof document !== 'undefined' && document.documentE
 let turning: ReturnType<typeof setTimeout>
 
 /** The colour of the browser's own bar on a phone. */
-export const tint = () => document.querySelector('meta[name=theme-color]')?.setAttribute('content', isDay() ? '#4a0cae' : '#050b1d')
+export const tint = () => document.querySelector('meta[name=theme-color]')?.setAttribute('content', isDay() ? '#1a2cb8' : '#050b1d')
 
 export function flip() {
   const day = !isDay()

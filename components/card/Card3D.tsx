@@ -9,8 +9,8 @@ import { TALL, build } from './model'
 import { END, REVEAL, near } from './timing'
 import { LENS } from './walkout'
 
-/** `intro` is seconds into the walkout, or -1 when it isn't running. */
-export type Pose = { turn: number; tiltX: number; tiltY: number; burst: number; intro: number }
+/** `intro` is seconds into the walkout, or -1 when it isn't running. `waiting`: there is one to come, so nothing may show yet. */
+export type Pose = { turn: number; tiltX: number; tiltY: number; burst: number; intro: number; waiting: boolean }
 type Props = { pose: RefObject<Pose>; frame: RefObject<HTMLElement | null>; calm: boolean; onReady: () => void; onReveal: () => void; onFail: () => void }
 
 const FOV = 26
@@ -61,6 +61,8 @@ function Model({ pose, frame, calm, onReady, onReveal, onFail }: Props) {
   }, [kit, gl, scene, camera, onReady])
 
   useFrame((state, dt) => {
+    // It is drawn out of sight while it waits, which gets the card's pictures loaded before the walkout needs them.
+    state.gl.domElement.style.visibility = pose.current.waiting ? 'hidden' : ''
     if (!kit) return
     // A device that can't keep up gets a softer picture instead of a jerky one.
     const slow = pace.current
@@ -154,7 +156,11 @@ export default function Card3D(props: Props) {
         dpr={Math.min(window.devicePixelRatio || 1, narrow ? 1.75 : 2)}
         camera={{ fov: FOV, near: 0.5, far: 80 }}
         gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05, powerPreference: 'high-performance' }}
-        onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', () => props.onFail(), { once: true })}
+        // Closing the card lets go of the context too, and that is no failure.
+        onCreated={({ gl }) => {
+          if (props.pose.current.waiting) gl.domElement.style.visibility = 'hidden'
+          gl.domElement.addEventListener('webglcontextlost', () => gl.domElement.isConnected && props.onFail(), { once: true })
+        }}
         style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
       >
         <directionalLight position={[-3, 4, 6]} intensity={1.6} color="#fff2d8" />

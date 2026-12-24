@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
 }
 
-export const viewport: Viewport = { themeColor: '#4a0cae', colorScheme: 'light dark' }
+export const viewport: Viewport = { themeColor: '#1a2cb8', colorScheme: 'light dark' }
 
 const person = {
   '@context': 'https://schema.org',

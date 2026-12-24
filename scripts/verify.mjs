@@ -436,7 +436,22 @@ async function scene(browser, plain) {
   await page.mouse.move(link.x + 20, link.y + 14, { steps: 5 })
   await page.waitForTimeout(3000)
   check('The ball comes to the mouse, and keeps clear of buttons', came && (await under(link.x + 20, link.y + 14)).includes('aria-[current]'), `${came}; ${await under(link.x + 20, link.y + 14)}`)
-  await page.getByRole('button', { name: 'My ability card' }).click()
+  // On every frame from the click to the walkout: is the finished card, as a picture or in 3D, already on show?
+  const early = () => page.evaluate(() => new Promise((done) => {
+    const [seen, from] = [[], performance.now()]
+    let drawn = 0
+    const look = () => {
+      const [box, picture, canvas] = ['.card-stage', '.tcg-in', '.card-stage canvas[data-engine]'].map((s) => document.querySelector(s))
+      if (box.dataset.phase === 'walkout' || performance.now() - from > 20000) return done(seen)
+      if (box.open && picture && getComputedStyle(picture).opacity !== '0') seen.push('picture')
+      drawn = canvas && getComputedStyle(canvas).visibility !== 'hidden' ? drawn + 1 : 0
+      if (drawn > 3) seen.push('3D')
+      requestAnimationFrame(look)
+    }
+    requestAnimationFrame(look)
+    ;[...document.querySelectorAll('button')].find((b) => b.innerText.includes('My ability card')).click()
+  }))
+  const first = await early()
   check('A walkout leads to the card', await page.waitForSelector('.card-stage[data-phase=walkout]', { timeout: 20000 }).then(() => true, () => false))
   check('The card is drawn in 3D', await page.waitForSelector('.tcg[data-live=true]', { timeout: 30000 }).then(() => true, () => false))
   check('Name, hint and Close show over the 3D', await page.evaluate(() => [...document.querySelectorAll('.card-caps, .card-pill')].filter((e) => {
@@ -445,7 +460,9 @@ async function scene(browser, plain) {
     return r.width && getComputedStyle(bar).zIndex > 0 && /singh ater|to flip|close/i.test(e.innerText)
   }).length === 3))
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'My ability card' }).click()
+  await page.waitForTimeout(700)
+  const second = await early()
+  check('The finished card stays hidden until its walkout, both times', !first.length && !second.length, `${[...new Set(first)]}; ${[...new Set(second)]}`)
   await page.waitForSelector('.card-stage[data-phase=walkout]', { timeout: 20000 })
   await page.keyboard.press('Enter')
   check('Enter skips the walkout, and does not flip the card', await page.waitForSelector('.tcg[data-live=true]', { timeout: 6000 }).then(() => page.waitForTimeout(2500)).then(() => page.$eval('.tcg', (e) => Math.abs(parseFloat(e.style.getPropertyValue('--turn'))) < 20), () => false), await page.$eval('.tcg', (e) => e.style.getPropertyValue('--turn')))
