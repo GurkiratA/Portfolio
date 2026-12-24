@@ -353,19 +353,19 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
   person.position.set(0.13, 0.31, 0.13)
   person.renderOrder = 2
 
-  // Name banner, bowed the way a ribbon sits.
+  // Name banner, bowed the way a ribbon sits. It crosses the photo at mid chest, which leaves the stats room below.
   const banner = new THREE.Shape()
-  banner.moveTo(-1.17, -0.42)
-  banner.quadraticCurveTo(0, -0.2, 1.17, -0.42)
-  banner.lineTo(1.17, -0.86)
-  banner.quadraticCurveTo(0, -0.66, -1.17, -0.86)
+  banner.moveTo(-1.17, -0.02)
+  banner.quadraticCurveTo(0, 0.2, 1.17, -0.02)
+  banner.lineTo(1.17, -0.52)
+  banner.quadraticCurveTo(0, -0.32, -1.17, -0.52)
   banner.closePath()
   add(extrude(banner, 0.05, 0.02, 0.15), ribbon)
   const line = new THREE.Shape()
-  line.moveTo(-1.19, -0.86)
-  line.quadraticCurveTo(0, -0.66, 1.19, -0.86)
-  line.lineTo(1.19, -0.9)
-  line.quadraticCurveTo(0, -0.7, -1.19, -0.9)
+  line.moveTo(-1.19, -0.52)
+  line.quadraticCurveTo(0, -0.32, 1.19, -0.52)
+  line.lineTo(1.19, -0.56)
+  line.quadraticCurveTo(0, -0.36, -1.19, -0.56)
   line.closePath()
   add(extrude(line, 0.07, 0.008, 0.15), onyx)
 
@@ -379,8 +379,8 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
     return m
   }
   const lower = new THREE.Shape()
-  lower.moveTo(-1.11, -0.5)
-  lower.lineTo(1.11, -0.5)
+  lower.moveTo(-1.11, -0.2)
+  lower.lineTo(1.11, -0.2)
   lower.lineTo(1.11, -1.18)
   lower.quadraticCurveTo(1.1, -1.42, 0.78, -1.51)
   lower.quadraticCurveTo(0.28, -1.64, 0, -1.83)
@@ -395,7 +395,7 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
     c.fillStyle = '#4b360c'
     // Follow the ribbon: each letter sits on the curve.
     const name = site.name
-    c.font = `780 ${0.225 * k}px ${family()}`
+    c.font = `780 ${0.245 * k}px ${family()}`
     if ('fontStretch' in c) c.fontStretch = 'condensed'
     const squeeze = Math.min(1, (2.1 * k) / c.measureText(name).width)
     const total = c.measureText(name).width * squeeze
@@ -404,7 +404,7 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
       const w = (c.measureText(name.slice(0, i + 1)).width - c.measureText(name.slice(0, i)).width) * squeeze
       const u = (run + w / 2) / k
       c.save()
-      c.translate(x(u), y(-0.715 + 0.105 * (1 - (u / 1.17) ** 2)))
+      c.translate(x(u), y(-0.355 + 0.105 * (1 - (u / 1.17) ** 2)))
       c.rotate((0.21 * u) / 1.17 ** 2)
       c.scale(squeeze, 1)
       c.fillText(ch, 0, 0)
@@ -417,15 +417,15 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
     // Two columns of three, with a line between them.
     c.textAlign = 'left'
     card.stats.forEach((s, i) => {
-      const left = i < 3 ? -0.89 : 0.15
-      const base = y(-1.03 - (i % 3) * 0.2)
+      const left = i < 3 ? -0.92 : 0.15
+      const base = y(-0.83 - (i % 3) * 0.275)
       c.fillStyle = '#3d2a08'
-      write(c, String(score(s.used.length)), x(left), base, 0.19 * k, 780, 0.3 * k)
+      write(c, String(score(s.used.length)), x(left), base, 0.212 * k, 780, 0.33 * k)
       c.fillStyle = '#4b360c'
-      write(c, s.short, x(left + 0.265), base, 0.19 * k, 520, 0.49 * k)
+      write(c, s.short, x(left + 0.29), base, 0.212 * k, 520, 0.53 * k)
     })
     c.fillStyle = 'rgb(74 52 12 / 0.55)'
-    c.fillRect(x(0) - 2, y(-0.89), 4, 0.54 * k)
+    c.fillRect(x(0.025) - 2, y(-0.66), 4, 0.74 * k)
   }), 0.16, 4)
 
   // A pale strip behind the rating, so it reads over the flag. It fades at the top and ends in a gold line.
@@ -446,18 +446,18 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
     sheet((c, x, y, k) => {
       c.textAlign = 'center'
       c.fillStyle = ink === 'side' ? '#c9a457' : '#4b360c'
-      write(c, String(overall), x(-0.775), y(0.96), 0.54 * k, 800, 0.58 * k)
-      write(c, card.position, x(-0.775), y(0.71), 0.23 * k, 720, 0.6 * k)
+      write(c, String(overall), x(-0.775), y(1.05), 0.54 * k, 800, 0.58 * k)
+      write(c, card.position, x(-0.775), y(0.825), 0.23 * k, 720, 0.6 * k)
     })
   const side = rating('side')
   for (let i = 0; i < 5; i++) layer({ map: side.map, geometry: i ? side.geometry.clone() : side.geometry }, 0.15 + i * 0.011, 3)
   layer(rating('gold'), 0.207, 4)
   layer(sheet((c, x, y, k) => {
     c.fillStyle = '#4b360c'
-    c.fillRect(x(-0.955), y(0.62), 0.36 * k, 0.012 * k)
-    c.fillStyle = goldInk(c, y(0.62), y(0.1))
-    c.fillRect(x(-0.96), y(0.56), 0.37 * k, 0.195 * k)
-    paintFlag(c, x(-0.95), y(0.55), 0.35 * k)
+    c.fillRect(x(-0.955), y(0.755), 0.36 * k, 0.012 * k)
+    c.fillStyle = goldInk(c, y(0.76), y(0.46))
+    c.fillRect(x(-0.96), y(0.71), 0.37 * k, 0.195 * k)
+    paintFlag(c, x(-0.95), y(0.7), 0.35 * k)
   }), 0.17, 3)
 
   // The back: what the numbers mean, and four signature moves.
@@ -492,8 +492,8 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
 
   // The crest, under the flag.
   const badge = crest(keep, env, gold)
-  badge.scale.setScalar(0.45)
-  badge.position.set(-0.775, 0.06, 0.17)
+  badge.scale.setScalar(0.38)
+  badge.position.set(-0.775, 0.295, 0.17)
   body.add(badge)
 
   // The diamond in its seat.
@@ -508,7 +508,7 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
 
   // Light catching the diamond and the crest.
   const wink = keep(new THREE.PlaneGeometry(1, 1))
-  for (const [i, [x, y, z, size]] of ([[-0.2, -1.72, 0.34, 0.42], [0.21, -2.02, 0.34, 0.3], [-0.65, 0.21, 0.3, 0.24]] as const).entries()) {
+  for (const [i, [x, y, z, size]] of ([[-0.2, -1.72, 0.34, 0.42], [0.21, -2.02, 0.34, 0.3], [-0.66, 0.42, 0.3, 0.24]] as const).entries()) {
     const star = add(wink, keep(new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,

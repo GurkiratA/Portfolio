@@ -47,8 +47,9 @@ export function Cursor() {
 
     const fit = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1)
-      canvas.width = Math.round(window.innerWidth * dpr)
-      canvas.height = Math.round(window.innerHeight * dpr)
+      // Its own size, because the window's includes the scrollbar.
+      canvas.width = Math.round(canvas.clientWidth * dpr)
+      canvas.height = Math.round(canvas.clientHeight * dpr)
       c.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
     const run = (ms: number) => {
@@ -182,7 +183,12 @@ export function Cursor() {
     }
     top.showPopover()
     fit()
-    window.addEventListener('resize', fit)
+    // The scrollbar comes and goes with dialogs, which no resize event reports.
+    const sized = new ResizeObserver(() => {
+      fit()
+      wake()
+    })
+    sized.observe(canvas)
     window.addEventListener('pointermove', move, { passive: true })
     window.addEventListener('pointerdown', kick, { passive: true })
     window.addEventListener('click', shift)
@@ -191,7 +197,7 @@ export function Cursor() {
     return () => {
       cancelAnimationFrame(frame)
       show(false)
-      window.removeEventListener('resize', fit)
+      sized.disconnect()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerdown', kick)
       window.removeEventListener('click', shift)

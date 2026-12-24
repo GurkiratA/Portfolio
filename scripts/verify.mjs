@@ -271,6 +271,24 @@ async function cursor(browser) {
   await page.addStyleTag({ content: '.cursor { visibility: hidden }' })
   const above = !drawn.equals(await page.screenshot({ clip }))
   check('The football stays above the ability card', above && (await ball())[2] > 15, `${above}, ${await ball()}`)
+  // Playwright hides scrollbars. With one showing, the ring must still sit round the ball.
+  const barred = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })
+  const wide = await open(barred, { viewport: { width: 1280, height: 800 } }, '/', noise)
+  await wide.waitForFunction(() => !('intro' in document.documentElement.dataset))
+  await wide.mouse.move(900, 300)
+  const link = await wide.getByRole('link', { name: 'Contact', exact: true }).first().boundingBox()
+  await wide.mouse.move(link.x + link.width / 2, link.y + link.height / 2, { steps: 4 })
+  await wide.waitForTimeout(1200)
+  const drift = await wide.evaluate(() => {
+    const c = document.querySelector('.cursor canvas')
+    const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height)
+    let [low, high] = [Infinity, -1]
+    for (let i = 3; i < data.length; i += 4) if (data[i] > 60) { const x = ((i - 3) / 4) % c.width; low = Math.min(low, x); high = Math.max(high, x) }
+    const [box, b] = [c.getBoundingClientRect(), document.querySelector('.cursor div').getBoundingClientRect()]
+    return { bar: innerWidth - document.documentElement.clientWidth, off: Math.abs(((low + high + 1) / 2) * (box.width / c.width) - (b.x + b.width / 2)) }
+  })
+  check('The ring sits round the football beside a scrollbar', drift.bar > 5 && drift.off < 1.5, JSON.stringify(drift))
+  await barred.close()
   const calm = await open(browser, { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, '/work/mediq/', noise)
   const touch = await open(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, '/work/mediq/', noise)
   check('No football with reduced motion or on a phone', !(await calm.locator('.cursor').isVisible()) && !(await touch.locator('.cursor').isVisible()) && (await calm.mouse.move(400, 300).then(() => calm.$eval('main', (e) => getComputedStyle(e).cursor))) !== 'none')
