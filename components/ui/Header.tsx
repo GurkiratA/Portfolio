@@ -4,11 +4,13 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { asset, nav, site } from '@/lib/site'
+import { useMatch } from '@/lib/match'
 import { Outbound } from './Outbound'
 
 export function Header() {
   const path = usePathname()
   const menu = useRef<HTMLDialogElement>(null)
+  const [day, flip] = useMatch()
   const [solid, setSolid] = useState(false)
   const [here, setHere] = useState('')
   const clock = useRef<HTMLSpanElement>(null)
@@ -84,6 +86,7 @@ export function Header() {
             <a href={asset(site.resume)} download className="btn btn-main">Download Resume</a>
             <Outbound href={site.github}>GitHub</Outbound>
             <Outbound href={site.linkedin}>LinkedIn</Outbound>
+            <button type="button" className="link min-h-11" onClick={flip}>{day ? 'Play at night' : 'Play by day'}</button>
           </div>
         </div>
       </dialog>

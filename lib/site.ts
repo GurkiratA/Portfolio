@@ -4,7 +4,7 @@ export const site = {
   headline: ['Building Intelligent Software.', 'Turning Ideas Into Reality.'],
   description:
     'Gurkirat Singh Ater builds voice, vision and AI software. Winner of the Experience Ventures Hackathon. Computer science and artificial intelligence at the University of Guelph.',
-  email: 'gater@uoguelph.ca',
+  email: 'Gurkiratater19@gmail.com',
   github: 'https://github.com/GurkiratA',
   linkedin: 'https://www.linkedin.com/in/gurkirat-singh-ater/',
   resume: '/files/Gurkirat-Singh-Ater-Resume.pdf',

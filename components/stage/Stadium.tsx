@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { projects } from '@/lib/projects'
+import { isDay } from '@/lib/match'
 import { cues, lineup, podium, spot as penalty, stage, wing, type Shot3D } from '@/lib/stage'
 import { site } from '@/lib/site'
 import { crowd } from './crowd'
@@ -13,6 +14,7 @@ import { SLUGS, ball, boards, floodlights, goals, pitch, stands, structure, tunn
 import { GOAL, LOOP, NET, RIVALS, TEAM, ballAt, holder, pace, rival, spotKick, swing, where, wrap } from './match'
 import { confetti, corners, dust, flags } from './props'
 import { BOARD, roof, scoreboard } from './roof'
+import { sky } from './sky'
 import { trophies } from './trophies'
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
@@ -20,7 +22,7 @@ const smooth = (t: number) => t * t * (3 - 2 * t)
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
 function build(lite: boolean) {
-  const shared = { uLight: { value: 0 }, uTime: { value: 0 }, uOn: { value: 0 }, uPool: { value: new THREE.Vector3() } }
+  const shared = { uLight: { value: 0 }, uDay: { value: 0 }, uTime: { value: 0 }, uOn: { value: 0 }, uPool: { value: new THREE.Vector3() } }
   const arc = lite ? 10 : 18
   const field = pitch(shared)
   const seats = stands(shared, arc)
@@ -38,6 +40,8 @@ function build(lite: boolean) {
     scene.add(mesh)
     return mesh
   }
+  const heaven = sky(shared)
+  const dome = add(heaven.geometry, heaven.material, -1)
   add(field.geometry, field.material)
   add(seats.lower, seats.material)
   add(seats.upper, seats.material)
@@ -85,7 +89,7 @@ function build(lite: boolean) {
   const sight = add(mergeGeometries([new THREE.RingGeometry(0.2, 0.245, 40), new THREE.CircleGeometry(0.05, 20)])!.rotateY(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf5f8ff, transparent: true, opacity: 0.95, depthTest: false, side: THREE.DoubleSide }), 7)
   sight.visible = false
   const cheers = TEAM.map(() => 0)
-  return { shared, field, scene, sphere, shade, walls, players, squad, poses, fans, cover, board, screens, prizes, net, motes, paper, sight, cheers }
+  return { shared, field, scene, sphere, shade, walls, players, squad, poses, fans, cover, board, screens, prizes, net, motes, paper, sight, cheers, dome }
 }
 
 type Anchor = { at: number; shot: { wide: Shot3D; tall: Shot3D } }
@@ -108,7 +112,7 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
   const kit = useMemo(() => build(lite), [lite])
   const anchors = useRef<Anchor[]>([])
   const cam = useRef<{ from: THREE.Vector3; to: THREE.Vector3; fov: number; light: number; marks: number; pan: [number, number] } | null>(null)
-  const live = useRef({ walk: calm ? 1 : 0, on: calm ? 1 : 0, off: 0, turnX: 0, turnY: 0, lookX: 0, lookY: 0, time: 0, spots: SLUGS.map(() => 0), resting: false, roll: 0, cheer: 0, cups: 0, solo: 0, play: calm ? 7.6 : 0, rate: 1, home: 0, spot: 0, asked: false, act: '' as Shot3D['act'] | '', surge: -1, along: 0, target: { y: NET.y, z: NET.z }, dive: -1, saved: false, trick: null as typeof stage.trick, since: 0, touch: -1 })
+  const live = useRef({ day: isDay() ? 1 : 0, pool: 0, walk: calm ? 1 : 0, on: calm ? 1 : 0, off: 0, turnX: 0, turnY: 0, lookX: 0, lookY: 0, time: 0, spots: SLUGS.map(() => 0), resting: false, roll: 0, cheer: 0, cups: 0, solo: 0, play: calm ? 7.6 : 0, rate: 1, home: 0, spot: 0, asked: false, act: '' as Shot3D['act'] | '', surge: -1, along: 0, target: { y: NET.y, z: NET.z }, dive: -1, saved: false, trick: null as typeof stage.trick, since: 0, touch: -1 })
   const pointer = useRef({ x: 0, y: 0 })
   const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), eye: new THREE.Vector3(), aim: new THREE.Vector3(), ball: new THREE.Vector3() }), [])
 
@@ -269,9 +273,14 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
     // 4. Light.
     const u = kit.shared
     u.uTime.value = s.time
-    u.uOn.value = s.on
+    // Sunrise and sunset take about a second. By day the lamps are off.
+    const noon = isDay() ? 1 : 0
+    s.day = calm ? noon : s.day + Math.sign(noon - s.day) * Math.min(Math.abs(noon - s.day), dt / 1.1)
+    const day = (u.uDay.value = smooth(s.day))
+    kit.dome.visible = day > 0.001
+    u.uOn.value = s.on * (1 - day)
     const rising = clamp((s.on - 0.05) / 0.8)
-    u.uLight.value = c.light * mix(0.06, 1, rising) * (1 - s.off * 0.93)
+    u.uLight.value = c.light * mix(0.06, 1, rising) * (1 - s.off * 0.93 * (1 - day))
 
     // 4b. What is being played: the match, one player on their own, or the shot in the footer.
     const act = (t < 0.5 ? from : to).act === 'none' || (t < 0.5 ? from : to).light === 0 ? (from.light > to.light ? from : to).act : (t < 0.5 ? from : to).act
@@ -598,9 +607,11 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
     kit.shade.scale.setScalar(shownBall * (1 + ball.y * 0.12))
 
     // A project's own shot narrows the light to where it stands.
-    const solo = follow(u.uPool.value.z, mix(from.focus ? 1 : 0, to.focus ? 1 : 0, t), 6)
+    s.pool = follow(s.pool, mix(from.focus ? 1 : 0, to.focus ? 1 : 0, t), 6)
     const aimed = (t < 0.5 ? from.focus : to.focus) ?? from.focus ?? to.focus ?? ''
     const place = aimed === 'cups' ? podium : lineup[aimed]
+    // The one lit circle hardly shows in sunshine.
+    const solo = s.pool * (1 - day * 0.85)
     if (place) u.uPool.value.set(place.x, place.z, solo)
     else u.uPool.value.z = solo
 
@@ -642,7 +653,7 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
       s.resting = resting
       onRest(resting)
     }
-    const settling = s.asked || !!s.trick || s.surge >= 0 || hit.w > 0.01 || s.walk < 1 || s.on < 1 || Math.abs(s.off - (stage.off ? 1 : 0)) > 0.002 || gap > 0.01
+    const settling = s.day !== noon || s.asked || !!s.trick || s.surge >= 0 || hit.w > 0.01 || s.walk < 1 || s.on < 1 || Math.abs(s.off - (stage.off ? 1 : 0)) > 0.002 || gap > 0.01
     if (!resting && ((!calm && !stage.paused) || settling || stage.dragging || Math.abs(s.turnY) + Math.abs(s.turnX) > 0.001)) invalidate()
     if (resting && c.light > 0.0005 && !calm) invalidate()
   })

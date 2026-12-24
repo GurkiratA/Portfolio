@@ -100,7 +100,7 @@ export function Hero({ projects }: { projects: number }) {
           <a href="#recognition"><b>2nd</b><span>Hacktoberfest Hack Day, 2026</span></a>
           <a href="#work"><b>{projects}</b><span>Projects in the line-up</span></a>
           <p className="stage-control">
-            <button type="button" onClick={toggle} className="link">{off ? 'Floodlights on' : 'Floodlights off'}</button>
+            <button type="button" onClick={toggle} className="needs-night link">{off ? 'Floodlights on' : 'Floodlights off'}</button>
             <button
               type="button"
               onClick={() => {

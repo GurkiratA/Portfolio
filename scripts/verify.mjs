@@ -77,7 +77,7 @@ async function links(browser) {
     }
   }
   check('Internal links and anchors', !dead.length, [...new Set(dead)].join(', '))
-  check('Email link', [...outside].includes('mailto:gater@uoguelph.ca'))
+  check('Email link', [...outside].includes('mailto:Gurkiratater19@gmail.com'))
   const untitled = []
   for (const path of paths) {
     await page.goto(base + path)
@@ -147,7 +147,7 @@ async function controls(browser) {
   const used = await page.locator('#skills [aria-live] a').allTextContents()
   check('Skill shows its projects', used.join() === 'M.E.D.I.Q.,HoloHand,J.A.R.V.I.S.', used.join())
   await page.getByRole('button', { name: /^Copy/ }).click()
-  check('Copy email', (await page.evaluate(() => navigator.clipboard.readText())) === 'gater@uoguelph.ca')
+  check('Copy email', (await page.evaluate(() => navigator.clipboard.readText())) === 'Gurkiratater19@gmail.com')
   for (const [name, id] of [['Work', 'work'], ['About', 'about'], ['Experience', 'experience'], ['Skills', 'skills'], ['Recognition', 'recognition'], ['Contact', 'contact']]) {
     await page.getByRole('navigation', { name: 'Main' }).first().getByRole('link', { name, exact: true }).click()
     await page.waitForTimeout(250)
@@ -200,6 +200,20 @@ async function controls(browser) {
   await page.keyboard.press('Escape')
   const back = await page.evaluate(() => document.activeElement.getAttribute('aria-label') || '')
   check('Gallery opens, arrows move, Escape closes and returns focus', first !== second && !(await page.locator('dialog[open]').count()) && back.startsWith('Enlarge'), `${first} to ${second}, focus on "${back}"`)
+  // The ball on the rope: press it, and the light theme is on, remembered, and readable.
+  await page.goto(base)
+  const cord = page.getByRole('switch', { name: /^Day match/ })
+  const paper = () => page.evaluate(() => getComputedStyle(document.querySelector('footer')).backgroundColor)
+  const night = await paper()
+  await cord.focus()
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(100)
+  const daylight = await paper()
+  await page.reload()
+  check('The ball on the rope starts a day match, and it is remembered', night !== daylight && (await paper()) === daylight && (await cord.getAttribute('aria-checked')) === 'true', `${night} ${daylight} ${await paper()}`)
+  await cord.click()
+  await page.waitForTimeout(100)
+  check('Pressing it again brings the night back', (await paper()) === night && (await cord.getAttribute('aria-checked')) === 'false')
   check('No errors while using controls', !noise.length, noise.join('; '))
 }
 
@@ -250,6 +264,29 @@ async function scene(browser, plain) {
   await page.waitForTimeout(5000)
   check('A shot can be saved', await shot(0, 'Saved. 1 from 2.'))
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+  await page.waitForTimeout(1500)
+  const rope = page.getByRole('switch', { name: /^Day match/ })
+  const drag = async (by) => {
+    // Wait for it to hang still.
+    let end = await rope.boundingBox()
+    for (let i = 0; i < 20; i++) {
+      await page.waitForTimeout(300)
+      const now = await rope.boundingBox()
+      const still = Math.hypot(now.x - end.x, now.y - end.y) < 1
+      end = now
+      if (still) break
+    }
+    await page.mouse.move(end.x + 22, end.y + 30)
+    await page.mouse.down()
+    await page.mouse.move(end.x + 22, end.y + 30 + by, { steps: 5 })
+    await page.waitForTimeout(500)
+    await page.mouse.up()
+    await page.waitForTimeout(700)
+    return rope.getAttribute('aria-checked')
+  }
+  check('A small tug on the rope does nothing', (await drag(12)) === 'false')
+  check('Pulling the rope down starts a day match', (await drag(55)) === 'true')
+  check('Pulling it again brings the night back', (await drag(55)) === 'false')
   await page.getByRole('button', { name: 'My ability card' }).click()
   check('A walkout leads to the card', await page.waitForSelector('.card-stage[data-phase=walkout]', { timeout: 20000 }).then(() => true, () => false))
   check('The card is drawn in 3D', await page.waitForSelector('.tcg[data-live=true]', { timeout: 30000 }).then(() => true, () => false))
@@ -272,11 +309,15 @@ async function scene(browser, plain) {
   const none = []
   const flat = await open(plain, { viewport: { width: 1440, height: 900 } }, '/', none)
   await flat.waitForSelector('.stage[data-mode=still] img', { state: 'attached', timeout: 8000 }).catch(() => {})
-  check('Without WebGL: still picture and full page', (await flat.locator('.stage-still').count()) === 1 && (await flat.getByRole('link', { name: 'View My Work' }).isVisible()) && !none.length, none.join('; '))
+  check('Without WebGL: still picture and full page', (await flat.locator('.stage-still:visible').count()) === 1 && (await flat.getByRole('link', { name: 'View My Work' }).isVisible()) && !none.length, none.join('; '))
 
   await flat.getByRole('button', { name: 'My ability card' }).click()
   await flat.waitForTimeout(400)
   check('Without WebGL: the card is a picture', (await flat.locator('.card-stage canvas').count()) === 0 && (await flat.$$eval('.tcg-in img', (els) => els.length === 2 && els.every((i) => i.naturalWidth > 0))))
+  await flat.keyboard.press('Escape')
+  await flat.getByRole('switch', { name: /^Day match/ }).click()
+  await flat.waitForTimeout(900)
+  check('Without WebGL: a day match has its own picture', (await flat.locator('.stage-still:visible').getAttribute('src')).includes('stadium-day'))
   check('Without WebGL: no buttons that need the 3D', !(await flat.getByRole('button', { name: /Take a Shot|Show me a trick|Start a wave/ }).count()))
 
   const context = await plain.newContext({ javaScriptEnabled: false })

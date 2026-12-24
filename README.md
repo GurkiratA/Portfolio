@@ -44,7 +44,8 @@ npm run dev
 - `components/stage/props.ts` holds the flags, dust and confetti. `trophies.ts` holds the two trophies.
 - `components/stage/Stadium.tsx` is the frame loop. Each shot in `lib/stage.ts` names an act, and the loop moves the players for it: the match, one player and their tricks, a ball or a runner that keeps pace with the scroll, the team photograph, or the penalty.
 - The penalty repeats until a visitor shoots. From then the keeper guesses a side, so some shots are saved.
-- `public/images/stage/stand.webp` is a frame of the same scene, used behind the awards.
+- The site is a night match until a visitor pulls the football on the rope (`components/ui/Cord.tsx`), which starts a day match: the light theme. `lib/match.ts` remembers the choice, the colours are at the top of `app/globals.css`, and `uDay` brings the sun into the 3D.
+- `public/images/stage/` holds frames of the same scene, by night and by day. They are used behind the awards, and wherever there is no 3D.
 - The ability card has a 3D scene of its own, loaded the first time it is opened. The stadium stops drawing while it is up. `public/images/card/` holds the pictures used where there is no WebGL; retake them if the card changes.
 
 The page is complete without it. The scene loads after the content, lowers its own resolution if frames are slow, and stops rendering while hidden. With reduced motion it holds still. If that is not enough, it draws fewer fans. Without WebGL or a working graphics card, or with data saving on, a still picture takes its place. To see the 3D on such a machine, run `sessionStorage.stage = 'on'` in the browser console and reload.

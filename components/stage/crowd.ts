@@ -93,11 +93,11 @@ export function crowd(shared: Uniforms, lite: boolean) {
         if (head < 0.0) c = p.y > 1.055 + 0.03 * sin(p.x * 30.0) ? hair : skin;
         c *= mix(0.35, 1.0, smoothstep(0.05, 0.75, p.y)) * (0.85 + 0.25 * s * p.x * 4.0 * (vSeed.w - 0.5));
         float bounce = exp(-max(vPos.y - 1.0, 0.0) * 0.03);
-        c *= 0.07 + uLight * (0.16 + 0.50 * bounce) * mix(1.0, 0.42, uPool.z);
+        c = sun(c * (0.07 + uLight * (0.16 + 0.50 * bounce) * mix(1.0, 0.42, uPool.z)), 1.9);
         /* Phones: a few always, and a storm of flashes at a goal. */
         float tick = floor(uTime * 5.0 + vSeed.y * 31.0);
         float flash = step(mix(0.9994, 0.982, uCheer), hash(vSeed.xz * 7.0 + tick * 0.173)) * (1.0 - fract(uTime * 5.0 + vSeed.y * 31.0));
-        float torch = step(0.985, vSeed.w) * (0.6 + 0.4 * sin(uTime * 1.3 + vSeed.x * 50.0)) * (1.1 - 0.55 * uLight);
+        float torch = step(0.985, vSeed.w) * (0.6 + 0.4 * sin(uTime * 1.3 + vSeed.x * 50.0)) * (1.1 - 0.55 * uLight) * (1.0 - uDay);
         c += (flash * 1.7 + torch * 0.8) * vec3(0.75, 0.86, 1.0) * smoothstep(0.17, 0.0, length(p - vec2(0.16, 0.72)));
         gl_FragColor = vec4(haze(c, d), a);
         #include <colorspace_fragment>

@@ -19,7 +19,7 @@ export function About() {
             Vela and M.E.D.I.Q. both came out of hackathons, where I’ve learned a lot about building fast with other people. One won and the other came second. I care as much about what a system refuses to do as what it can do.
           </p>
           <p>
-            Away from a keyboard I play cricket and tennis, and I’m part of the Punjabi and Sikh student communities at Guelph.
+            Away from a keyboard I play soccer, basketball and cricket, and I’m part of the Punjabi and Sikh student communities at Guelph.
           </p>
           <dl className="grid gap-x-8 gap-y-6 border-t border-line pt-8 text-[1.0625rem] sm:grid-cols-2">
             <div>

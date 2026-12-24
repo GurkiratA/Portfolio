@@ -1,0 +1,234 @@
+'use client'
+
+import { useEffect, useRef } from 'react'
+import { flip, useMatch } from '@/lib/match'
+import { Football } from './Football'
+
+const POINTS = 11
+/** How far down the ball has to come, in pixels, before the match changes. */
+const PULL = 26
+const STRETCH = 64
+
+/** A football in a net, hung on a rope. Pull it down, or press it, to move the match between night and day. */
+export function Cord() {
+  const [day] = useMatch()
+  const root = useRef<HTMLDivElement>(null)
+  const outer = useRef<SVGPathElement>(null)
+  const twist = useRef<SVGPathElement>(null)
+  const ball = useRef<HTMLButtonElement>(null)
+  const yank = useRef(() => {})
+
+  useEffect(() => {
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const wide = window.matchMedia('(min-width: 64rem)')
+    // A short rope on a phone, where it hangs from under the menu bar.
+    let from = 0
+    let rest = 0
+    let length = 0
+    let speed = 0
+    let hold: { x: number; y: number; dx: number; dy: number; far: boolean } | null = null
+    let tug = -1
+    let quiet = 0
+    let frame = 0
+    let then = 0
+    let line: { x: number; y: number; px: number; py: number }[] = []
+
+    const hang = () => {
+      from = wide.matches ? 0 : 64
+      rest = length = wide.matches ? Math.min(210, Math.max(150, window.innerHeight * 0.24)) : 58
+      line = Array.from({ length: POINTS }, (_, i) => {
+        const y = from + (rest * i) / (POINTS - 1)
+        return { x: 0, y, px: 0, py: y }
+      })
+    }
+    const draw = () => {
+      const [a, b] = [line[POINTS - 2]!, line[POINTS - 1]!]
+      let d = `M160 ${line[0]!.y}`
+      for (let i = 1; i < POINTS - 1; i++) {
+        const [p, q] = [line[i]!, line[i + 1]!]
+        d += `Q${(160 + p.x).toFixed(1)} ${p.y.toFixed(1)} ${(160 + (p.x + q.x) / 2).toFixed(1)} ${((p.y + q.y) / 2).toFixed(1)}`
+      }
+      d += `L${(160 + b.x).toFixed(1)} ${b.y.toFixed(1)}`
+      outer.current?.setAttribute('d', d)
+      twist.current?.setAttribute('d', d)
+      const lean = Math.atan2(a.x - b.x, b.y - a.y)
+      if (ball.current) ball.current.style.transform = `translate(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px) rotate(${lean.toFixed(3)}rad)`
+    }
+    const step = (dt: number) => {
+      const end = line[POINTS - 1]!
+      if (tug >= 0) {
+        // Pressed, not pulled: something tugs it down once.
+        const was = tug
+        tug += dt
+        length = rest + 40 * Math.sin(Math.min(1, tug / 0.2) * Math.PI * 0.5)
+        if (was < 0.2 && tug >= 0.2) {
+          flip()
+          tug = -1
+        }
+      } else if (!hold) {
+        speed += ((rest - length) * 420 - speed * 13) * dt
+        length += speed * dt
+      }
+      for (const p of line.slice(1)) {
+        const [vx, vy] = [(p.x - p.px) * 0.988, (p.y - p.py) * 0.988]
+        p.px = p.x
+        p.py = p.y
+        p.x += vx
+        p.y += vy + 2400 * dt * dt
+      }
+      if (hold) {
+        const [x, y] = [hold.x, hold.y - from]
+        const far = Math.hypot(x, y)
+        const keep = Math.min(1, (rest + STRETCH) / Math.max(1, far))
+        length = Math.max(rest, far * keep)
+        speed = 0
+        end.x = x * keep
+        end.y = from + y * keep
+      }
+      const link = length / (POINTS - 1)
+      for (let n = 0; n < 14; n++)
+        for (let i = 1; i < POINTS; i++) {
+          const [p, q] = [line[i - 1]!, line[i]!]
+          const [dx, dy] = [q.x - p.x, q.y - p.y]
+          const d = Math.hypot(dx, dy) || 0.001
+          const off = (d - link) / d
+          // The top is tied, and the ball is far heavier than the rope.
+          const [up, down] = i === 1 ? [0, 1] : i === POINTS - 1 ? (hold ? [1, 0] : [0.88, 0.12]) : [0.5, 0.5]
+          p.x += dx * off * up
+          p.y += dy * off * up
+          q.x -= dx * off * down
+          q.y -= dy * off * down
+        }
+    }
+    const run = (now: number) => {
+      let left = Math.min(0.05, (now - then) / 1000)
+      then = now
+      while (left > 0) {
+        step(1 / 120)
+        left -= 1 / 120
+      }
+      draw()
+      const end = line[POINTS - 1]!
+      const still = !hold && tug < 0 && Math.abs(end.x) < 0.25 && Math.hypot(end.x - end.px, end.y - end.py) < 0.03 && Math.abs(length - rest) < 0.2
+      quiet = still ? quiet + 1 : 0
+      frame = quiet > 12 ? 0 : requestAnimationFrame(run)
+    }
+    const wake = () => {
+      quiet = 0
+      if (frame) return
+      then = performance.now()
+      frame = requestAnimationFrame(run)
+    }
+    const push = (x: number) => {
+      if (calm.matches) return
+      line[POINTS - 1]!.px -= x
+      wake()
+    }
+
+    yank.current = () => {
+      if (calm.matches) flip()
+      else if (tug < 0) {
+        tug = 0
+        wake()
+      }
+    }
+
+    const button = ball.current!
+    const place = (e: PointerEvent) => {
+      const r = root.current!.getBoundingClientRect()
+      return { x: e.clientX - r.x, y: e.clientY - r.y }
+    }
+    let dragged = false
+    const down = (e: PointerEvent) => {
+      dragged = false
+      if (calm.matches || (e.pointerType === 'mouse' && e.button !== 0)) return
+      const at = place(e)
+      const end = line[POINTS - 1]!
+      hold = { x: end.x, y: end.y, dx: at.x - end.x, dy: at.y - end.y, far: false }
+      button.setPointerCapture(e.pointerId)
+      wake()
+    }
+    const move = (e: PointerEvent) => {
+      if (!hold) return
+      const at = place(e)
+      const to = { x: at.x - hold.dx, y: at.y - hold.dy }
+      if (!hold.far && Math.hypot(to.x - hold.x, to.y - hold.y) < 5) return
+      hold = { ...hold, ...to, far: true }
+      dragged = true
+      wake()
+    }
+    const up = () => {
+      if (!hold) return
+      // Measured from the hand and not the drawing, so a quick pull counts between two frames.
+      const pulled = hold.far && Math.hypot(hold.x, hold.y - from) > rest + PULL
+      hold = null
+      if (pulled) flip()
+      wake()
+    }
+    // The click that follows a drag is part of the drag.
+    const click = () => {
+      if (!dragged) yank.current()
+      dragged = false
+    }
+    const enter = (e: PointerEvent) => !hold && e.pointerType === 'mouse' && push(e.movementX < 0 ? -1.2 : 1.2)
+    let last = window.scrollY
+    const scroll = () => {
+      const by = window.scrollY - last
+      last = window.scrollY
+      if (!hold && wide.matches && Math.abs(by) > 30) push(Math.max(-1, Math.min(1, by / 160)))
+    }
+    const size = () => {
+      hang()
+      draw()
+      wake()
+    }
+
+    hang()
+    draw()
+    // It drops in and swings once, so that it is seen.
+    if (!calm.matches) {
+      line.forEach((p, i) => (p.x = p.px = -Math.sin((i / (POINTS - 1)) * 1.2) * 46))
+      wake()
+    }
+    button.addEventListener('pointerdown', down)
+    button.addEventListener('pointermove', move)
+    button.addEventListener('pointerup', up)
+    button.addEventListener('pointercancel', up)
+    button.addEventListener('pointerenter', enter)
+    button.addEventListener('click', click)
+    window.addEventListener('scroll', scroll, { passive: true })
+    window.addEventListener('resize', size)
+    return () => {
+      cancelAnimationFrame(frame)
+      button.removeEventListener('pointerdown', down)
+      button.removeEventListener('pointermove', move)
+      button.removeEventListener('pointerup', up)
+      button.removeEventListener('pointercancel', up)
+      button.removeEventListener('pointerenter', enter)
+      button.removeEventListener('click', click)
+      window.removeEventListener('scroll', scroll)
+      window.removeEventListener('resize', size)
+    }
+  }, [])
+
+  return (
+    <div ref={root} className="cord">
+      <svg className="cord-rope" viewBox="0 0 320 480" aria-hidden="true">
+        <path ref={outer} stroke="#d9cfb8" strokeWidth="4" />
+        <path ref={twist} stroke="#8d7f63" strokeWidth="4" strokeDasharray="1.4 4.2" strokeLinecap="butt" />
+      </svg>
+      <button ref={ball} type="button" role="switch" aria-checked={day} aria-label="Day match (light mode)" className="cord-ball">
+        <svg viewBox="-22 -5.6 44 54.4" aria-hidden="true">
+          <Football x="-18.5" y="8.5" width="37" height="37" />
+          {/* The net: gathered under a knot, crossing over the ball. */}
+          <g fill="none" stroke="#f4f0e4" strokeWidth="1.1" strokeLinejoin="round">
+            <path d="M0 0L-15 15.5M0 0L-7 9.4M0 0L7 9.4M0 0L15 15.5" />
+            <path d="M-15 15.5L-7 9.4L0 14L7 9.4L15 15.5M-18.6 24L-15 15.5L-8 21L0 14L8 21L15 15.5L18.6 24M-18.8 31L-18.6 24L-8 21L-9 32L0 27L9 32L8 21L18.6 24L18.8 31M-8 21L0 27L8 21M-12.6 41L-18.8 31L-9 32L-6 43L0 38L6 43L9 32L18.8 31L12.6 41M-9 32L0 38L9 32M-12.6 41L-6 43L0 46L6 43L12.6 41" />
+          </g>
+          <path d="M-2.6 -2.4h5.2l1 4.2h-7.2z" fill="#c9bb99" stroke="#8d7f63" strokeWidth="0.7" />
+        </svg>
+        <span className="cord-tip" aria-hidden="true">{day ? 'Pull for a night match' : 'Pull for a day match'}</span>
+      </button>
+    </div>
+  )
+}

@@ -29,6 +29,7 @@ export function flags(shared: Uniforms) {
       void main() {
         /* Seen from the far side a flag reads the same way round. */
         vec3 c = texture2D(uMap, vUv).rgb * vShade * (0.03 + 0.34 * uLight);
+        c = sun(c, 2.0);
         gl_FragColor = vec4(haze(c, distance(cameraPosition, vPos)), 1.0);
         #include <colorspace_fragment>
       }`,

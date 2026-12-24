@@ -59,7 +59,12 @@ export function Stage() {
           <Scene lite={look.lite} calm={look.calm} path={path} onReady={onReady} onRest={setResting} onLost={fail} />
         </Guard>
       )}
-      {mode === 'still' && path === '/' && <img className="stage-still" src={asset('/images/stage/stadium.webp')} width={1920} height={1080} alt="" />}
+      {mode === 'still' && path === '/' && (
+        <>
+          <img className="stage-still" src={asset('/images/stage/stadium.webp')} width={1920} height={1080} alt="" loading="lazy" />
+          <img className="stage-still" data-day="" src={asset('/images/stage/stadium-day.webp')} width={1920} height={1080} alt="" loading="lazy" />
+        </>
+      )}
     </div>
   )
 }

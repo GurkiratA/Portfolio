@@ -75,7 +75,7 @@ export function Work() {
                     : <pre aria-hidden="true" className="h-full p-5 font-mono text-[clamp(0.625rem,0.9vw,0.875rem)] leading-relaxed text-steel">{p.study.terminal?.text}</pre>}
                 </button>
               </Tilt>
-              <figcaption className="relative mt-3 text-[0.9375rem]">{p.cover?.caption ?? `${p.study.terminal?.title}.`}</figcaption>
+              <figcaption className="caption relative mt-3 text-[0.9375rem]">{p.cover?.caption ?? `${p.study.terminal?.title}.`}</figcaption>
             </figure>
             <div className="lg:order-1 lg:col-span-5">
               <div className="flex items-end gap-5 lg:gap-7">

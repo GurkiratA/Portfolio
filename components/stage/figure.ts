@@ -338,7 +338,7 @@ export function team(shared: Uniforms, blues: { no: number; name: string }[], re
         vec3 h = normalize(v + normalize(vec3(0.35, 0.8, 0.45)));
         lit += pow(max(dot(n, h), 0.0), 40.0) * gloss * uLight * vec3(0.8, 0.9, 1.0);
         lit += pow(1.0 - face, 3.5) * vec3(0.16, 0.32, 0.85) * 0.34 * uLight;
-        gl_FragColor = vec4(haze(lit, d * 0.6), 1.0);
+        gl_FragColor = vec4(haze(sun(lit, 1.35), d * 0.6), 1.0);
         #include <colorspace_fragment>
       }`,
   })
@@ -356,10 +356,10 @@ export function team(shared: Uniforms, blues: { no: number; name: string }[], re
     depthWrite: false,
     uniforms: shared,
     vertexShader: 'attribute vec4 place, more; varying vec2 vQ; varying float vUp; void main() { vQ = uv * 2.6 - 1.3; vUp = place.y; gl_Position = projectionMatrix * viewMatrix * vec4(position * more.x + vec3(place.x, 0.012, place.z), 1.0); }',
-    fragmentShader: `varying vec2 vQ; varying float vUp; uniform float uLight;
+    fragmentShader: `varying vec2 vQ; varying float vUp; uniform float uLight, uDay;
       void main() {
         float a = smoothstep(0.34, 0.0, length(vQ)) * 0.6;
-        for (int i = 0; i < 4; i++) { float t = float(i) * 1.5708 + 0.6; vec2 d = vec2(cos(t), sin(t)); float s = clamp(dot(vQ, d) / 1.05, 0.0, 1.0); a += smoothstep(0.17 + s * 0.05, 0.03, length(vQ - d * s * 1.05)) * (1.0 - s) * 0.36 * uLight; }
+        for (int i = 0; i < 4; i++) { float t = float(i) * 1.5708 + 0.6; vec2 d = vec2(cos(t), sin(t)); float s = clamp(dot(vQ, d) / 1.05, 0.0, 1.0); a += smoothstep(0.17 + s * 0.05, 0.03, length(vQ - d * s * 1.05)) * (1.0 - s) * (i == 0 ? mix(0.36, 1.1, uDay) : mix(0.36, 0.0, uDay)) * uLight; }
         gl_FragColor = vec4(0.0, 0.006, 0.012, min(a, 0.85) / (1.0 + max(vUp, 0.0)));
       }`,
   })

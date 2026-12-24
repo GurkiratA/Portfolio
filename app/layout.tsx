@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import type { ReactNode } from 'react'
 import { Stage } from '@/components/stage/Stage'
+import { Cord } from '@/components/ui/Cord'
 import { Footer } from '@/components/ui/Footer'
 import { Header } from '@/components/ui/Header'
 import { asset, site } from '@/lib/site'
@@ -45,11 +46,14 @@ const person = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-CA" className={archivo.variable}>
+    <html lang="en-CA" className={archivo.variable} suppressHydrationWarning>
       <body>
+        {/* Before anything is drawn, so a day match never opens in the dark. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('match')==='day')document.documentElement.dataset.match='day'}catch{}" }} />
         <a href="#main" className="btn btn-main fixed top-3 left-3 z-50 -translate-y-24 focus:translate-y-0">Skip to content</a>
         <Stage />
         <Header />
+        <Cord />
         {children}
         <Footer />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }} />

@@ -27,10 +27,12 @@ All are of the real apps running, with fictional patients. Images of M.E.D.I.Q. 
 
 On the ability card, one rule sets every rating out of 99: 80, plus 3 for every project that uses the skill. Gurkirat asked for stats between 85 and 95 and an overall of 90, and the 80 and the 3 were picked to land there. The number of projects behind each stat is real. The projects are listed under `card.stats` in `lib/profile.ts`, the overall is the average, and the rule is printed on the back. "1st" and "2nd" on the back are hackathon placings. The crest is original artwork. Shirt numbers, positions, the match and its score are design, not claims. The two trophies in Recognition are original models in the style of football's best known ones, with no names or badges. They stand for the hackathon placings and nothing else. HoloHand's webcam pictures are from its repository.
 
+The photo of the M.E.D.I.Q. team with their prizes at Hacktoberfest Hack Day was supplied by Gurkirat. It is cropped and otherwise unchanged. Soccer, basketball and cricket as pastimes are in their own words.
+
 ## Left out on purpose
 
 - C++, C#, Azure and Power Platform are on the resume but have no project or course to point to.
 - GPA, phone number and student number. The phone number is also removed from the downloadable resume. GPA is still in it.
 - Voice, gesture or AI triage in Vela. The app has none of these.
 
-The Ontario Public Service co-op runs for four months, January to April 2027. Gurkirat gave these dates. The downloadable resume was corrected to match, along with its LinkedIn address. The site does not say Gurkirat is looking for internships, at their request.
+The Ontario Public Service co-op runs for four months, January to April 2027. Gurkirat gave these dates. The downloadable resume was corrected to match, along with its LinkedIn address. Its email was changed to the personal address Gurkirat gave, the same one the site uses. The site does not say Gurkirat is looking for internships, at their request.

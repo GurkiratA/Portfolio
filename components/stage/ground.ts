@@ -5,7 +5,7 @@ import { lineup } from '@/lib/stage'
 export const SLUGS = Object.keys(lineup)
 
 export const NIGHT = `
-  uniform float uLight; uniform vec3 uPool;
+  uniform float uLight, uDay; uniform vec3 uPool;
   const vec3 SKY = vec3(0.0065, 0.013, 0.035);
   float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float noise(vec2 p) {
@@ -15,14 +15,16 @@ export const NIGHT = `
   /* Night air: distance fades to a haze that the floodlights brighten. */
   vec3 haze(vec3 c, float d) {
     vec3 air = SKY * 0.8 + vec3(0.0035, 0.009, 0.028) * uLight;
-    return mix(air, c, exp(-d * 0.0062));
-  }`
+    return mix(mix(air, vec3(0.42, 0.62, 0.90) * uLight, uDay), c, exp(-d * mix(0.0062, 0.0017, uDay)));
+  }
+  /* The surfaces are coloured for floodlights. The sun is stronger, and a little warm. */
+  vec3 sun(vec3 c, float gain) { return c * mix(vec3(1.0), vec3(1.06, 1.0, 0.90) * gain, uDay); }`
 
 const WORLD = `
   varying vec3 vPos; varying vec2 vUv;
   void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vPos = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`
 
-export type Uniforms = { uLight: { value: number }; uTime: { value: number }; uPool: { value: THREE.Vector3 } }
+export type Uniforms = { uLight: { value: number }; uDay: { value: number }; uTime: { value: number }; uPool: { value: THREE.Vector3 } }
 
 /** Grass, mowing stripes and every line, worked out per pixel so they stay sharp at any distance. */
 export function pitch(shared: Uniforms) {
@@ -76,6 +78,8 @@ export function pitch(shared: Uniforms) {
         float pool = mix(1.0, 0.22 + 1.5 * exp(-dot(p - uPool.xy, p - uPool.xy) / 150.0), uPool.z);
         vec3 c = grass * turf * (0.12 + 1.55 * uLight * fall * pool);
         c += vec3(0.016, 0.042, 0.05) * sheen * uLight * turf * pool;
+        /* By day the roof throws its own shadow over part of the grass. */
+        c = sun(c * mix(vec3(1.0), vec3(1.25, 0.92, 0.8) * mix(0.55, 1.0, smoothstep(1.03, 0.97, length((p - vec2(9.0, 5.0)) / vec2(47.0, 31.0)))), uDay), 3.1);
         c = mix(c, vec3(0.62, 0.72, 0.86) * (0.10 + 0.75 * uLight * mix(0.45, 1.0, min(pool, 1.0))) * fall * (0.8 + 0.3 * blades), line * 0.85);
 
         for (int i = 0; i < ${SLUGS.length}; i++) {
@@ -174,7 +178,7 @@ export function stands(shared: Uniforms, arc: number) {
         vec3 chair = vec3(0.016, 0.038, 0.105) * tone * mix(0.7, 0.35 + 0.75 * seat, fine);
         vec3 c = mix(chair, vec3(0.05, 0.07, 0.11), aisle * 0.75) * (0.45 + 0.75 * riser);
         float bounce = exp(-max(vPos.y - 1.0, 0.0) * 0.055);
-        c *= 0.10 + uLight * (0.26 + 1.05 * bounce) * mix(1.0, 0.5, uPool.z);
+        c = sun(c * (0.10 + uLight * (0.26 + 1.05 * bounce) * mix(1.0, 0.5, uPool.z)), 2.6);
         gl_FragColor = vec4(haze(c, d), 1.0);
         #include <colorspace_fragment>
       }`,
@@ -201,7 +205,7 @@ export function structure(shared: Uniforms, arc: number) {
         vec3 c = mix(vec3(0.007, 0.012, 0.028), vec3(0.022, 0.034, 0.068), rib);
         float pane = smoothstep(39.4, 39.6, vPos.y) * smoothstep(44.6, 44.4, vPos.y);
         c = mix(c, vec3(0.05, 0.13, 0.36) * (0.8 + 0.4 * hash(vec2(floor(vUv.x / 6.5), 3.0))), pane * (1.0 - rib));
-        c *= 0.25 + 0.75 * uLight;
+        c = sun(c * (0.25 + 0.75 * uLight), 9.0);
         gl_FragColor = vec4(haze(c, d * 0.8), 1.0);
         #include <colorspace_fragment>
       }`,
@@ -525,7 +529,7 @@ export function ball(shared: Uniforms) {
           for (int i = 0; i < 6; i++) { float a = float(i) * 1.047 + 0.4; spec += pow(max(dot(r, normalize(vec3(cos(a), 0.62, sin(a)))), 0.0), 220.0); }
           float fres = pow(1.0 - max(dot(n, v), 0.0), 4.0);
           c += uLight * (vec3(0.85, 0.93, 1.0) * spec * 0.55 + vec3(0.10, 0.22, 0.6) * fres * 0.5);
-          c *= mix(0.25, 1.0, seam);
+          c = sun(c * mix(0.25, 1.0, seam), 1.3);
           gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
         }`,
@@ -535,10 +539,10 @@ export function ball(shared: Uniforms) {
     shadowMat: new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: shared,
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `varying vec2 vUv; uniform float uLight;
+      fragmentShader: `varying vec2 vUv; uniform float uLight, uDay;
         void main() {
           vec2 p = vUv * 0.65; float a = smoothstep(0.1, 0.0, length(p)) * 0.85;
-          for (int i = 0; i < 4; i++) { float t = float(i) * 1.5708 + 0.6; vec2 d = vec2(cos(t), sin(t)); float s = clamp(dot(p, d) / 0.42, 0.0, 1.0); a += smoothstep(0.1, 0.02, length(p - d * s * 0.42)) * (1.0 - s) * 0.34 * uLight; }
+          for (int i = 0; i < 4; i++) { float t = float(i) * 1.5708 + 0.6; vec2 d = vec2(cos(t), sin(t)); float s = clamp(dot(p, d) / 0.42, 0.0, 1.0); a += smoothstep(0.1, 0.02, length(p - d * s * 0.42)) * (1.0 - s) * (i == 0 ? mix(0.34, 1.1, uDay) : mix(0.34, 0.0, uDay)) * uLight; }
           gl_FragColor = vec4(0.0, 0.006, 0.02, min(a, 0.92));
         }`,
     }),
