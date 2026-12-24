@@ -18,7 +18,7 @@ export const NIGHT = `
   /* Night air: distance fades to a haze that the floodlights brighten. */
   vec3 haze(vec3 c, float d) {
     vec3 air = SKY * 0.8 + vec3(0.0035, 0.009, 0.028) * uLight;
-    c = mix(mix(air, vec3(0.30, 0.58, 1.0) * uLight, uDay), c, exp(-d * mix(0.0062, 0.0007, uDay)));
+    c = mix(mix(air, vec3(0.42, 0.30, 1.0) * uLight, uDay), c, exp(-d * mix(0.0062, 0.0007, uDay)));
     /* Colours are deeper in the sun. */
     return max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.0 + 0.28 * uDay), 0.0);
   }
@@ -182,7 +182,7 @@ export function stands(shared: Uniforms, arc: number) {
         float block = abs(fract(vUv.x / 13.0) - 0.5) * 13.0;
         float aisle = 1.0 - smoothstep(0.5, 0.62 + fwidth(vUv.x), block);
         float tone = 0.75 + 0.5 * hash(cell) * fine + 0.18 * noise(vUv * 0.12);
-        vec3 chair = mix(vec3(0.016, 0.038, 0.105), vec3(0.006, 0.055, 0.36), uDay) * tone * mix(0.7, 0.35 + 0.75 * seat, fine);
+        vec3 chair = mix(vec3(0.016, 0.038, 0.105), vec3(0.060, 0.014, 0.34), uDay) * tone * mix(0.7, 0.35 + 0.75 * seat, fine);
         vec3 c = mix(chair, vec3(0.05, 0.07, 0.11), aisle * 0.75) * (0.45 + 0.75 * riser);
         float bounce = exp(-max(vPos.y - 1.0, 0.0) * 0.055);
         c = sun(c * (0.10 + uLight * (0.26 + 1.05 * bounce) * mix(1.0, 0.5, uPool.z)), 2.6);
@@ -213,6 +213,7 @@ export function structure(shared: Uniforms, arc: number) {
         vec3 c = mix(vec3(0.007, 0.012, 0.028), vec3(0.022, 0.034, 0.068), rib);
         float pane = smoothstep(39.4, 39.6, vPos.y) * smoothstep(44.6, 44.4, vPos.y);
         c = mix(c, vec3(0.05, 0.13, 0.36) * (0.8 + 0.4 * hash(vec2(floor(vUv.x / 6.5), 3.0))), pane * (1.0 - rib));
+        c = mix(c, vec3(c.r * 0.7 + c.b * 0.42, c.g * 0.55, c.b * 1.5) * mix(1.0, 0.16, pane * (1.0 - rib)), uDay);
         c = sun(c * (0.25 + 0.75 * uLight), 9.0);
         gl_FragColor = vec4(haze(c, d * 0.8), 1.0);
         #include <colorspace_fragment>
@@ -265,6 +266,11 @@ export function boards(shared: Uniforms, arc: number, name: string) {
           float d = distance(cameraPosition, vPos);
           vec2 uv = vec2(vUv.x / uSpan.x * uFlip + uTime * 0.006, vUv.y / uSpan.y);
           vec3 c = texture2D(uMap, uv).rgb * uPower * (0.35 + 0.65 * uLight);
+          /* By day they run through violet, magenta and blue, with the name in white. */
+          float hue = fract(uv.x * 0.5 + uTime * 0.01) * 3.0;
+          vec3 V = vec3(0.12, 0.008, 0.62), M = vec3(0.60, 0.004, 0.42), B = vec3(0.008, 0.10, 0.80);
+          vec3 lit = hue < 1.0 ? mix(V, M, smoothstep(0.7, 1.0, hue)) : hue < 2.0 ? mix(M, B, smoothstep(1.7, 2.0, hue)) : mix(B, V, smoothstep(2.7, 3.0, hue));
+          c = mix(c, mix(lit, vec3(0.95), smoothstep(0.12, 0.45, texture2D(uMap, uv).g)) * uLight, uDay);
           gl_FragColor = vec4(haze(c, d * 0.6), 1.0);
           #include <colorspace_fragment>
         }`,
@@ -599,7 +605,7 @@ export function tunnel(shared: Uniforms, name: string) {
             c = vec3(0.018, 0.026, 0.05);
             own = smoothstep(0.075, 0.06, abs(bay)) * smoothstep(1.5, 1.46, abs(x)) * 1.5;
           } else {
-            c = mix(mix(vec3(0.010, 0.028, 0.105), vec3(0.008, 0.055, 0.40), uDay), mix(vec3(0.030, 0.042, 0.075), vec3(0.16, 0.19, 0.24), uDay), smoothstep(2.42, 2.46, y));
+            c = mix(mix(vec3(0.010, 0.028, 0.105), vec3(0.075, 0.012, 0.42), uDay), mix(vec3(0.030, 0.042, 0.075), vec3(0.115, 0.022, 0.30), uDay), smoothstep(2.42, 2.46, y));
             c = mix(c, vec3(0.009, 0.013, 0.028), smoothstep(0.92, 0.90, y));
             float ink = texture2D(uMap, vec2(vPos.z * sign(x) / 8.8, (y - 1.14) / 1.1)).r * step(1.14, y) * step(y, 2.24) * step(abs(n.z), 0.5);
             c = mix(c, vec3(0.62, 0.72, 0.92), ink);
@@ -607,11 +613,11 @@ export function tunnel(shared: Uniforms, name: string) {
             float strip = max(smoothstep(0.022, 0.012, abs(y - 1.0)), smoothstep(0.022, 0.012, abs(y - 2.36)));
             c += vec3(0.05, 0.22, 0.95) * strip * 1.3 / lit;
           }
-          c = mix(c, vec3(0.030, 0.044, 0.085), min(rib, 1.0) * step(n.y, 0.5));
+          c = mix(c, mix(vec3(0.030, 0.044, 0.085), vec3(0.055, 0.010, 0.17), uDay), min(rib, 1.0) * step(n.y, 0.5));
           c = c * lit * mix(1.15, 2.6, uDay) + own * vec3(0.80, 0.90, 1.0);
           /* The ground outside spills in at the mouth. */
           float spill = exp(-deep * 0.34) * uLight;
-          c += (c * 2.0 + vec3(0.05, 0.08, 0.14)) * spill * mix(vec3(0.8, 0.95, 1.25), vec3(3.0, 2.9, 2.6), uDay);
+          c += (c * 2.0 + mix(vec3(0.05, 0.08, 0.14), vec3(0.030, 0.004, 0.10), uDay)) * spill * mix(vec3(0.8, 0.95, 1.25), vec3(3.0, 2.9, 2.6), uDay);
           c *= mix(0.55, 1.0, smoothstep(0.0, 0.5, min(abs(abs(x) - ${(wide / 2).toFixed(2)}) + step(0.5, abs(n.x)), y + step(0.5, n.y))));
           gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>

@@ -3,6 +3,7 @@
  * the page loads, then posed in the vertex shader: running, kicking, cheering, diving.
  */
 import * as THREE from 'three'
+import { printed } from './kits'
 import { NIGHT, type Uniforms } from './ground'
 import type { Steps } from './steps'
 
@@ -162,7 +163,7 @@ function* body(step: number): Steps<THREE.InstancedBufferGeometry> {
 }
 
 /** Names and numbers for the backs of the shirts, four to a row. */
-function printed(backs: { no: number; name: string }[], cell: number) {
+function lettered(backs: { no: number; name: string }[], cell: number) {
   const c = document.createElement('canvas')
   c.width = c.height = cell * 4
   const x = c.getContext('2d')!
@@ -219,7 +220,7 @@ export function* team(shared: Uniforms, blues: { no: number; name: string }[], r
   }
   const v3 = (p: readonly number[]) => `vec3(${p.map((n) => n.toFixed(4)).join(', ')})`
   const material = new THREE.ShaderMaterial({
-    uniforms: { ...shared, uMap: { value: printed([...blues, ...Array.from({ length: reds }, (_, i) => ({ no: [1, 3, 2, 14, 7, 11, 19][i % 7]!, name: 'Bug' }))], lite ? 256 : 512) } },
+    uniforms: { ...shared, uKit: { value: printed(lite) }, uMap: { value: lettered([...blues, ...Array.from({ length: reds }, (_, i) => ({ no: [1, 3, 2, 14, 7, 11, 19][i % 7]!, name: 'Bug' }))], lite ? 256 : 512) } },
     vertexShader: `
       attribute vec2 bones; attribute vec4 place, move, more; attribute vec3 look, tone; attribute float kit;
       uniform float uTime;
@@ -285,20 +286,37 @@ export function* team(shared: Uniforms, blues: { no: number; name: string }[], r
         vPos = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
       }`,
     fragmentShader: `
-      varying vec3 vRest, vNor, vPos, vLook, vTone; varying float vArm, vKit; uniform sampler2D uMap; ${NIGHT}
+      varying vec3 vRest, vNor, vPos, vLook, vTone; varying float vArm, vKit; uniform sampler2D uMap, uKit; ${NIGHT}
+      /* One of the marks from the printed sheet, laid over the cloth. The slope is passed in, so no seam shows at its edge. */
+      vec3 mark(vec3 c, vec2 uv, vec2 at, float size, vec2 dx, vec2 dy) {
+        if (min(uv.x, uv.y) < 0.0 || max(uv.x, uv.y) > 1.0) return c;
+        vec2 k = size / vec2(4.0, 3.0);
+        vec4 ink = textureGrad(uKit, (at + uv * size) / vec2(4.0, 3.0), dx * k, dy * k);
+        return c * (1.0 - ink.a) + ink.rgb * 0.8;
+      }
       void main() {
         vec3 n = normalize(vNor), v = normalize(cameraPosition - vPos), p = vRest;
         bool red = vLook.y > 0.5, arm = vArm > 0.5;
         float collar = length((p.xz - vec2(0.0, -0.016)) * vec2(1.0, 0.92));
         float along = dot(vec3(abs(p.x), p.yz) - ${v3(JOINT.shoulder)}, normalize(${v3(JOINT.elbow)} - ${v3(JOINT.shoulder)}));
-        vec3 shirt = red ? vec3(0.42, 0.012, 0.022) : vec3(0.014, 0.066, 0.34);
-        vec3 dark = red ? vec3(0.27, 0.006, 0.014) : vec3(0.008, 0.036, 0.20);
-        vec3 trim = red ? vec3(0.85, 0.82, 0.80) : vec3(0.10, 0.36, 1.0);
-        vec3 shorts = red ? vec3(0.62, 0.62, 0.64) : vec3(0.008, 0.024, 0.115);
-        if (vKit > 0.5) { shirt = red ? vec3(0.62, 0.36, 0.02) : vec3(0.03, 0.42, 0.30); dark = shirt * 0.72; shorts = vec3(0.012, 0.016, 0.03); trim = vec3(0.02, 0.03, 0.06); }
+        /* Ater play in Barcelona's blue and claret, the Bugs in Real Madrid's white. The keepers have a colour of their own. */
+        const vec3 BLUE = vec3(0.010, 0.026, 0.215), CLARET = vec3(0.400, 0.006, 0.040), WHITE = vec3(0.62, 0.63, 0.66), INK = vec3(0.014, 0.016, 0.075), GOLD = vec3(0.95, 0.58, 0.02);
+        vec3 shirt = red ? WHITE : BLUE, trim = red ? INK : CLARET, shorts = shirt, back = red ? INK : GOLD;
+        vec3 wide = fwidth(p), rx = dFdx(p), ry = dFdy(p);
+        if (vKit > 0.5) { shirt = red ? vec3(0.03, 0.42, 0.56) : vec3(0.80, 0.17, 0.008); shorts = INK; trim = INK; back = red ? INK : vec3(0.9); }
         vec3 c = vTone * 0.8; float cloth = 0.0, gloss = 0.12;
         if (arm) {
-          if (along < 0.217) { c = mix(shirt, trim, step(0.198, along)); cloth = 1.0; }
+          if (along < 0.217) {
+            c = mix(shirt, trim, step(0.203, along)); cloth = 1.0;
+            if (!red && vKit < 0.5) c = mix(c, CLARET, smoothstep(0.052, 0.050, along));
+            /* A patch on the outside of each sleeve. */
+            vec3 out3 = vec3(abs(p.x), p.yz) - ${v3(JOINT.shoulder)}, way = normalize(${v3(JOINT.elbow)} - ${v3(JOINT.shoulder)});
+            float side = p.x < 0.0 ? 1.0 : -1.0;
+            if (dot(out3, vec3(-way.y, way.x, 0.0)) > 0.0) {
+              vec2 uv = vec2(0.5 + side * out3.z / 0.105, 0.5 - (along - 0.128) / 0.105);
+              c = mark(c, uv, vec2((red ? 2.0 : 0.0) + (side > 0.0 ? 0.0 : 1.0), 0.0), 1.0, vec2(side * rx.z, -dot(rx * vec3(sign(p.x), 1.0, 1.0), way)) / 0.105, vec2(side * ry.z, -dot(ry * vec3(sign(p.x), 1.0, 1.0), way)) / 0.105);
+            }
+          }
           if (vKit > 0.5 && along > 0.50) c = vec3(0.7);
         } else if (p.y > 1.53 || (p.y > 1.42 && collar < 0.078)) {
           /* Hair above a line that runs from the forehead down to the nape. */
@@ -315,19 +333,30 @@ export function* team(shared: Uniforms, blues: { no: number; name: string }[], r
             c = mix(c, c * vec3(0.5, 0.3, 0.28), smoothstep(w, -w, length(vec2(max(abs(p.x) - 0.018, 0.0), p.y - 1.634 - p.x * p.x * 9.0)) - 0.0034));
           }
         } else if (p.y > 0.855) {
-          float stripe = smoothstep(0.46, 0.54, fract(p.x * 9.0 + 0.25)) - smoothstep(0.96, 1.0, fract(p.x * 9.0 + 0.25));
-          c = mix(shirt, dark, stripe); cloth = 1.0;
-          c = mix(c, trim, max(step(p.y, 0.872), step(1.42, p.y) * step(collar, 0.094)));
-          bool behind = p.z < 0.0;
-          vec2 uv = behind ? vec2(0.5 - p.x / 0.36, (p.y - 1.0) / 0.40) : vec2(0.5 + p.x / 0.2, (p.y - 1.15) / 0.26);
-          if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) {
-            vec2 cell = vec2(mod(floor(vLook.x + 0.5), 4.0), 3.0 - floor((vLook.x + 0.5) / 4.0));
-            /* The name is only on the back. */
-            c = mix(c, vec3(0.86, 0.91, 1.0), texture2D(uMap, (cell + uv) / 4.0).a * (behind ? 1.0 : step(uv.y, 0.75)));
+          c = shirt; cloth = 1.0;
+          float soft = max(wide.x, 0.0008), off = abs(p.x);
+          if (vKit < 0.5) {
+            if (!red) {
+              /* Broad stripes, claret down the middle. */
+              float claret = smoothstep(soft, -soft, off - 0.034) + smoothstep(soft, -soft, abs(off - 0.133) - 0.031);
+              c = mix(BLUE, CLARET, clamp(claret, 0.0, 1.0));
+            } else if (off > 0.09) {
+              /* Three stripes down each side. */
+              float girth = atan(p.z * 1.5, off) * 0.19, w = max(fwidth(girth), 0.0008);
+              c = mix(c, INK, smoothstep(w, -w, abs(mod(girth - 0.021, 0.021) - 0.0105) - 0.0052) * step(abs(girth - 0.0525), 0.0315) * step(p.y, 1.36));
+            }
           }
-        } else if (p.y > 0.594) { c = mix(shorts, trim, step(0.205, abs(p.x)) * 0.9); cloth = 1.0; }
+          c = mix(c, red ? INK : BLUE, step(1.42, p.y) * step(collar, 0.094));
+          bool behind = p.z < 0.0;
+          if (!behind) c = mark(c, vec2(0.5 + p.x / 0.40, (p.y - 1.08) / 0.40), vec2(red ? 2.0 : 0.0, 1.0), 2.0, rx.xy / 0.40, ry.xy / 0.40);
+          vec2 uv = vec2(0.5 - p.x / 0.36, (p.y - 1.0) / 0.40);
+          if (behind && uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) {
+            vec2 cell = vec2(mod(floor(vLook.x + 0.5), 4.0), 3.0 - floor((vLook.x + 0.5) / 4.0));
+            c = mix(c, back, texture2D(uMap, (cell + uv) / 4.0).a);
+          }
+        } else if (p.y > 0.594) { c = mix(shorts, trim, step(0.200, abs(p.x)) * 0.9); cloth = 1.0; }
         else if (p.y < 0.088) { c = red ? vec3(0.03) : vec3(0.72, 0.78, 0.9); gloss = 0.5; if (p.y < 0.016) c = vec3(0.02); }
-        else if (p.y < 0.43) { c = red ? vec3(0.36, 0.01, 0.018) : vec3(0.012, 0.055, 0.30); c = mix(c, trim, step(0.385, p.y) * step(p.y, 0.41)); cloth = 0.6; if (vKit > 0.5) c = shorts; }
+        else if (p.y < 0.43) { c = mix(shorts, red ? INK : vKit > 0.5 ? vec3(0.6) : CLARET, step(0.385, p.y) * step(p.y, 0.41)); cloth = 0.6; }
 
         /* Cloth hangs in soft creases that run down and out. */
         float d = distance(cameraPosition, vPos), close = exp(-d * 0.12);

@@ -232,7 +232,7 @@ function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
   const { gl, camera, size, invalidate } = useThree()
   const anchors = useRef<Anchor[]>([])
   const cam = useRef<{ from: THREE.Vector3; to: THREE.Vector3; fov: number; light: number; marks: number; pan: [number, number] } | null>(null)
-  const live = useRef({ day: isDay() ? 1 : 0, pool: 0, walk: calm ? 1 : 0, on: calm ? 1 : 0, off: 0, turnX: 0, turnY: 0, lookX: 0, lookY: 0, time: 0, spots: SLUGS.map(() => 0), resting: false, roll: 0, cheer: 0, cups: 0, solo: 0, play: calm ? 7.6 : 0, rate: 1, home: 0, spot: 0, asked: false, act: '' as Shot3D['act'] | '', surge: -1, bored: 9, along: 0, target: { y: NET.y, z: NET.z }, dive: -1, saved: false, trick: null as typeof stage.trick, since: 0, touch: -1 })
+  const live = useRef({ day: isDay() ? 1 : 0, pool: 0, walk: calm ? 1 : 0, on: calm ? 1 : 0, off: 0, turnX: 0, turnY: 0, lookX: 0, lookY: 0, time: 0, spots: SLUGS.map(() => 0), resting: false, roll: 0, cheer: 0, cups: 0, solo: 0, play: calm ? 7.6 : 0, rate: 1, home: 0, spot: 0, asked: false, act: '' as Shot3D['act'] | '', surge: -1, bored: 9, along: 0, target: { y: NET.y, z: NET.z }, dive: -1, saved: false, trick: null as typeof stage.trick, since: 0, touch: -1, shown: 0 })
   const pointer = useRef({ x: 0, y: 0 })
   const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), eye: new THREE.Vector3(), aim: new THREE.Vector3(), ball: new THREE.Vector3() }), [])
 
@@ -445,10 +445,13 @@ function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
         pose.z = alone ? home.z : p.z
         // Facing the run, or the ball when standing.
         let want = speed > 0.7 ? Math.atan2(v.x, v.z) : Math.atan2(b3.x - p.x, b3.z - p.z)
-        if (alone) want = Math.atan2(home.x - lens.position.x, home.z - lens.position.z) - 0.22 + (calm ? 0 : Math.sin(s.time * 0.5) * 0.1 + s.lookX * 0.35)
+        // Name and number first, then round to show the front of the shirt.
+        if (alone) s.shown = pose.size < 0.05 ? 0 : s.shown + dt
+        const front = calm || s.shown > 2.2
+        if (alone) want = Math.atan2(home.x - lens.position.x, home.z - lens.position.z) + (front ? Math.PI + 0.3 : -0.22) + (calm ? 0 : Math.sin(s.time * 0.5) * 0.1 + s.lookX * 0.35)
         else if (party > 0.3) want = Math.atan2(lens.position.x - p.x, lens.position.z - p.z)
         const off = Math.atan2(Math.sin(want - pose.face), Math.cos(want - pose.face))
-        pose.face += off * (calm || pose.size < 0.05 ? 1 : 1 - Math.exp(-7 * dt))
+        pose.face += off * (calm || pose.size < 0.05 ? 1 : 1 - Math.exp((alone ? -4 : -7) * dt))
         const point = stage.hover === slug ? 1.22 : 1
         pose.size = follow(pose.size, act === 'player' ? alone : grown * point, act === 'player' && !alone ? 14 : 9)
         pose.run = follow(pose.run, Math.min(1, speed / 5.5) * (1 - party * 0.8), 8)
@@ -526,7 +529,8 @@ function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
           s.roll += dt * 14 * busy
         } else {
           const away = smooth(clamp(k / 0.45)) * smooth(clamp((long - k) / 0.45))
-          twist = away * Math.PI
+          // Facing us for it, if not already.
+          twist = !calm && s.shown < 2.2 ? away * Math.PI : 0
           pose.foot = 1 - busy
           pose.cheer = busy
           pose.y = busy * Math.abs(Math.sin(k * 6)) * 0.3
@@ -551,7 +555,8 @@ function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
         const pose = kit.poses[TEAM.indexOf('vela')]!
         const speed = Math.min(9, Math.abs(v))
         const forward = v < -0.4 ? -1 : v > 0.4 ? 1 : Math.sign(Math.sin(pose.face)) || 1
-        const want = (forward * Math.PI) / 2
+        // Standing still, they turn towards us, so the front of the shirt can be seen.
+        const want = forward * (speed < 0.5 ? 0.62 : Math.PI / 2)
         const off = Math.atan2(Math.sin(want - pose.face), Math.cos(want - pose.face))
         pose.face = calm ? want : pose.face + off * (1 - Math.exp(-9 * dt))
         pose.size = 1
@@ -565,6 +570,15 @@ function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
         const [sx, cx] = [Math.sin(pose.face), Math.cos(pose.face)]
         ball.set(x + sx * lead - cx * 0.11, 0.11, wing.z + cx * lead + sx * 0.11)
         s.roll += (dt * Math.sign(v) * speed) / 0.16
+        // One of the Bugs gives chase, a couple of strides behind.
+        const chaser = kit.poses[TEAM.length + 1]!
+        chaser.size = 1
+        chaser.x = follow(chaser.x, x - forward * 0.98, Math.abs(chaser.x - x) > 6 ? 99 : 5)
+        chaser.z = wing.z - 1.5
+        const turn = forward * (speed < 0.5 ? 0.4 : Math.PI / 2)
+        chaser.face = calm ? turn : follow(chaser.face, turn, 7)
+        chaser.run = pose.run
+        chaser.stride = pose.stride + 1.9
       }
     }
 

@@ -82,7 +82,7 @@ export default function Privacy() {
 
         <Part title="The work shown here">
           <p>Some projects are mine alone, and some were made with a team or for a course. Each project’s page says who built it. M.E.D.I.Q. and J.A.R.V.I.S. both started from the open-source J.A.R.V.I.S. by Aditya Dewaskar.</p>
-          <p>Names and logos in photos and screenshots belong to their owners, and showing them doesn’t mean they endorse this site. Patients in the screenshots are fictional. If something here is yours and you’d like it changed or removed, email me.</p>
+          <p>Names and logos in photos and screenshots, and the club, sponsor and sportswear marks on the players’ shirts, belong to their owners. None of them is connected with this site or endorses it. Patients in the screenshots are fictional. If something here is yours and you’d like it changed or removed, email me.</p>
           <p>Please ask before copying or reusing the photographs, including to train AI models.</p>
         </Part>
 

@@ -67,7 +67,7 @@ export function roof(shared: Uniforms) {
         c = mix(c, vec3(0.006, 0.01, 0.024), smoothstep(0.075, 0.06, r));
         /* Light thrown up from the bowl. */
         c *= 0.30 + 0.72 * uLight + 0.25 * uCheer * (0.5 + 0.5 * sin(uTime * 9.0 - r * 20.0));
-        c = sun(c * mix(1.0, 0.45, uPool.z), 5.2);
+        c = sun(c * mix(1.0, 0.45, uPool.z) * mix(vec3(1.0), vec3(0.80, 0.17, 1.05), uDay), 5.2);
         gl_FragColor = vec4(haze(c, d * 0.45), 1.0);
         #include <colorspace_fragment>
       }`,
