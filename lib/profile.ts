@@ -181,3 +181,20 @@ export const education = {
   detail: 'Specializing in artificial intelligence',
   years: '2025 to 2030',
 }
+
+/** The trading card behind the portrait. A mark is a hackathon placing; there are no self-given scores. */
+export const card = {
+  stage: 'Builder',
+  type: 'Software and AI',
+  moves: [
+    { name: 'Measure', text: 'Vela sizes a warning sign from one photo.', mark: '1st' },
+    { name: 'Ask First', text: 'M.E.D.I.Q. can’t save until a clinician agrees.', mark: '2nd' },
+    { name: 'Open Hand', text: 'HoloHand pulls a hologram apart by gesture.', mark: '' },
+    { name: 'Voice Lock', text: 'J.A.R.V.I.S. ignores voices it doesn’t know.', mark: '' },
+  ],
+  foot: [
+    { label: 'Trains at', value: 'U of Guelph' },
+    { label: 'Class of', value: '2030' },
+    { label: 'Seeking', value: 'Internships' },
+  ],
+}

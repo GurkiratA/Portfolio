@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from 'react'
 import { asset, site } from '@/lib/site'
 import { stage } from '@/lib/stage'
 import { Outbound } from '../ui/Outbound'
+import { AbilityCard } from './AbilityCard'
 
 export function Hero() {
   const [open, setOpen] = useState(false)
+  const [card, setCard] = useState(false)
   const [paused, setPaused] = useState(false)
   const drag = useRef<{ x: number; y: number; far: boolean } | null>(null)
 
@@ -57,6 +59,11 @@ export function Hero() {
           stage.dragging = false
         }}
       />
+      <button type="button" aria-haspopup="dialog" onClick={() => setCard(true)} className="me group">
+        <img src={asset(site.portrait)} width={792} height={1400} alt={site.name} fetchPriority="high" draggable={false} />
+        <span className="btn min-h-11 px-4 py-1.5 text-[0.9375rem] group-hover:border-steel group-hover:bg-navy">My ability card</span>
+      </button>
+      <AbilityCard open={card} onClose={() => setCard(false)} />
       <div className="frame pointer-events-none relative grid gap-x-10 pt-[42svh] pb-8 lg:grid-cols-12 lg:pt-28 lg:pb-14">
         <div className="lg:col-span-7">
           <h1 id="hero-name">
@@ -67,7 +74,7 @@ export function Hero() {
               ))}
             </span>
           </h1>
-          <p className="mt-6 max-w-[34rem] text-lead">
+          <p className="mt-6 max-w-[34rem] text-lead lg:max-w-[25rem] xl:max-w-[34rem]">
             I build software that sees, listens and knows when to ask a person first. I study computer science and AI at the University of Guelph.
           </p>
           <div className="pointer-events-auto mt-8 flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-3">
@@ -79,10 +86,8 @@ export function Hero() {
               <Outbound href={site.linkedin}>LinkedIn</Outbound>
             </span>
           </div>
-        </div>
-        <div className="stage-control pointer-events-auto mt-6 flex items-end lg:col-span-5 lg:mt-0 lg:justify-end">
-          <p className="text-[0.9375rem]">
-            Drag to turn it.{' '}
+        <p className="pointer-events-auto mt-6 w-fit text-[0.9375rem]">
+            Drag the instrument to turn it.{' '}
             <button type="button" onClick={toggle} className="link py-2">
               {open ? 'Put it back together' : 'Take it apart'}
             </button>

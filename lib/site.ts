@@ -8,9 +8,11 @@ export const site = {
   github: 'https://github.com/GurkiratA',
   linkedin: 'https://www.linkedin.com/in/gurkirat-singh-ater/',
   resume: '/files/Gurkirat-Singh-Ater-Resume.pdf',
-  portrait: '/images/profile/gurkirat-singh-ater.webp',
-  /** Set NEXT_PUBLIC_SITE_URL when deploying, for canonical and preview tags. */
-  url: process.env.NEXT_PUBLIC_SITE_URL || '',
+  portrait: '/images/profile/gurkirat-singh-ater-cutout.webp',
+  /** Used for link previews and the sitemap. Vercel fills this in; elsewhere set NEXT_PUBLIC_SITE_URL. */
+  url:
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : ''),
 }
 
 /** Prefix a public/ path with the base path the site is served from. */
