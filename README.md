@@ -54,9 +54,3 @@ Any static host works: build with `npm run build` and publish `out/`. Set these 
 | `NEXT_PUBLIC_BASE_PATH` | `/Portfolio` | Only when served from a sub-path, such as a GitHub Pages project site |
 
 On Vercel, import the repository and leave every setting as it is. The address is filled in for you.
-
-## Credits
-
-- Design ideas, not code or assets, came from [bricelab.dev](https://bricelab.dev) by Brice Deguigne (by way of the 3D Atrium template by Pavan Joshi) and [therishithakor.com](https://therishithakor.com), which inspired the cut-out portrait and the layout of the ability card. The card's artwork and code are original.
-- Typeface: Archivo, SIL Open Font License (`docs/ARCHIVO-OFL.txt`).
-- J.A.R.V.I.S. extends the open-source project by Aditya Dewaskar (MIT), and M.E.D.I.Q. builds on the same engine. Both pages say so.
