@@ -4,7 +4,7 @@ import { lineup } from '@/lib/stage'
 
 export const SLUGS = Object.keys(lineup)
 
-const NIGHT = `
+export const NIGHT = `
   uniform float uLight; uniform vec3 uPool;
   const vec3 SKY = vec3(0.0065, 0.013, 0.035);
   float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -142,11 +142,11 @@ function sweep(profile: [number, number][], arc: number) {
 export function stands(shared: Uniforms, arc: number) {
   const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    uniforms: shared,
+    uniforms: { ...shared, uCheer: { value: 0 } },
     vertexShader: WORLD,
     fragmentShader: `
       varying vec3 vPos; varying vec2 vUv;
-      uniform float uTime;
+      uniform float uTime, uCheer;
       ${NIGHT}
       void main() {
         float d = distance(cameraPosition, vPos);
@@ -169,6 +169,13 @@ export function stands(shared: Uniforms, arc: number) {
         float on = step(0.9972, h) * (0.55 + 0.45 * sin(uTime * (0.4 + h * 40.0 * 0.02) + h * 900.0));
         vec2 e = (f - 0.5) * vec2(1.0, 1.4);
         c += on * vec3(0.55, 0.7, 1.0) * smoothstep(0.42, 0.0, length(e)) * mix(0.35, 1.0, fine) * (1.15 - 0.45 * uLight);
+        /* A wave of lights that runs around the ground, and flashes from the crowd. */
+        float turn = fract(atan(vPos.z, vPos.x) / 6.2832 - uTime * 0.035);
+        float wave = smoothstep(0.10, 0.0, abs(turn - 0.5)) * step(0.93, h);
+        c += wave * vec3(0.30, 0.48, 1.0) * smoothstep(0.42, 0.0, length(e)) * mix(0.25, 0.9, fine);
+        float tick = floor(uTime * 5.0 + h * 31.0);
+        float flash = step(mix(0.99992, 0.994, uCheer), hash(cell * 0.37 + tick * 0.173)) * (1.0 - fract(uTime * 5.0 + h * 31.0));
+        c += flash * vec3(0.9, 0.95, 1.0) * smoothstep(0.7, 0.0, length(e)) * 1.6;
         gl_FragColor = vec4(haze(c, d), 1.0);
         #include <colorspace_fragment>
       }`,
@@ -326,7 +333,7 @@ export function floodlights(shared: Uniforms & { uOn: { value: number } }) {
   beams.setAttribute('axis', new THREE.BufferAttribute(axis, 3))
   flares.setAttribute('axis', new THREE.BufferAttribute(axis, 3))
 
-  const LIT = `uniform float uOn, uLight; attribute float order; varying float vLit; varying vec2 vUv;
+  const LIT = `uniform float uOn, uLight, uTime; attribute float order; varying float vLit; varying vec2 vUv;
     float lit() { return smoothstep(order * 0.75, order * 0.75 + 0.1, uOn) * uLight; }`
   const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } as const
 
@@ -376,9 +383,12 @@ export function floodlights(shared: Uniforms & { uOn: { value: number } }) {
       vertexShader: `${LIT} attribute vec3 axis;
         void main() {
           vUv = uv; vLit = lit();
-          vec3 side = normalize(cross(axis, cameraPosition - position));
+          /* The far end of each beam wanders a few metres, like haze moving through it. */
+          vec3 p = position;
+          if (uv.y < 0.0) p += vec3(sin(uTime * 0.31 + order * 40.0), 0.0, cos(uTime * 0.27 + order * 57.0)) * 6.0;
+          vec3 side = normalize(cross(axis, cameraPosition - p));
           float wide = uv.y > 0.0 ? 2.6 : 15.0;
-          gl_Position = projectionMatrix * viewMatrix * vec4(position + side * uv.x * wide, 1.0);
+          gl_Position = projectionMatrix * viewMatrix * vec4(p + side * uv.x * wide, 1.0);
         }`,
       fragmentShader: `varying float vLit; varying vec2 vUv;
         void main() {
@@ -398,10 +408,19 @@ export function goals(shared: Uniforms) {
   const uv: number[] = []
   const index: number[] = []
   const quad = (pts: number[][], w: number, h: number) => {
+    // Divided finely enough for a ball to push it out of shape.
     const n = net.length / 3
-    pts.forEach((p) => net.push(...(p as [number, number, number])))
-    uv.push(0, 0, w, 0, w, h, 0, h)
-    index.push(n, n + 1, n + 2, n, n + 2, n + 3)
+    const N = 14
+    const [a, b, c, d] = pts as [number[], number[], number[], number[]]
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const [u, v] = [i / N, j / N]
+      net.push(...([0, 1, 2].map((k) => (a[k]! * (1 - u) + b[k]! * u) * (1 - v) + (d[k]! * (1 - u) + c[k]! * u) * v) as [number, number, number]))
+      uv.push(u * w, v * h)
+      if (i < N && j < N) {
+        const o = n + j * (N + 1) + i
+        index.push(o, o + 1, o + N + 2, o, o + N + 2, o + N + 1)
+      }
+    }
   }
   for (const s of [-1, 1]) {
     const x = s * 52.5
@@ -436,8 +455,16 @@ export function goals(shared: Uniforms) {
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
-      uniforms: shared,
-      vertexShader: WORLD,
+      uniforms: { ...shared, uHit: { value: new THREE.Vector4(0, 0, 0, 0) } },
+      vertexShader: `
+        varying vec3 vPos; varying vec2 vUv; uniform vec4 uHit; uniform float uTime;
+        void main() {
+          vUv = uv; vec3 p = position;
+          float held = smoothstep(52.5, 53.6, abs(p.x));
+          vec3 off = p - uHit.xyz;
+          p.x += sign(p.x) * held * (uHit.w * 0.95 * exp(-dot(off, off) * 0.55) + 0.02 * sin(uTime * 1.4 + p.z * 2.0 + p.y * 1.5));
+          vPos = p; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }`,
       fragmentShader: `varying vec3 vPos; varying vec2 vUv; uniform float uLight;
         void main() {
           vec2 q = vUv / 0.14; vec2 w = fwidth(q);

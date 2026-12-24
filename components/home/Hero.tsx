@@ -66,8 +66,13 @@ export function Hero({ projects }: { projects: number }) {
       <div className="frame pointer-events-none relative pt-[43svh] lg:pt-20">
         <div className="lg:max-w-[52%]">
           <h1 id="hero-name" className="kit text-name uppercase" translate="no">
-            <span className="block">Gurkirat </span>
-            <span className="block whitespace-nowrap">Singh Ater</span>
+            {/* Read as words, shown as letters that rise one after another. */}
+            <span className="sr-only">{site.name}</span>
+            {['Gurkirat', 'Singh Ater'].map((line, n) => (
+              <span key={line} aria-hidden="true" className="letters">
+                {[...line].map((ch, i) => <span key={i} style={{ '--i': i + n * 5 } as React.CSSProperties}>{ch === ' ' ? '\u00a0' : ch}</span>)}
+              </span>
+            ))}
           </h1>
           <p className="semi mt-4 text-head text-white lg:mt-5">
             {site.headline.map((line) => (

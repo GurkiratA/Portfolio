@@ -40,7 +40,7 @@ export default async function Work({ params }: Props) {
 
   return (
     <main id="main" tabIndex={-1} className="relative z-10 outline-none">
-      <header data-cue={live ? p.slug : 'quiet'} className={`relative flex flex-col ${live ? 'min-h-[88svh] justify-end pt-[46svh] pb-16 lg:justify-center lg:pt-32' : 'pt-36 pb-16'}`}>
+      <header data-cue={live ? `${p.slug}-page` : 'quiet'} className={`relative flex flex-col ${live ? 'min-h-[88svh] justify-end pt-[46svh] pb-16 lg:justify-center lg:pt-32' : 'pt-36 pb-16'}`}>
         {live && <div aria-hidden="true" className="profile-shade" />}
         <div className="frame relative"><div className={live ? 'max-w-[40rem]' : 'max-w-[52rem]'}>
           <div className="flex items-end gap-5 lg:gap-7">

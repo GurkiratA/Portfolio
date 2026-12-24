@@ -27,7 +27,7 @@ npm run dev
 | Experience, skills, awards, certificates | `lib/profile.ts` |
 | Resume | Replace `public/files/Gurkirat-Singh-Ater-Resume.pdf` |
 | Portrait | Replace `public/images/profile/gurkirat-singh-ater-cutout.webp`, a cut-out with a transparent background, 792 by 1400 |
-| Ability card | `card` in `lib/profile.ts`. The frame is made by `scripts/card-art/make.py` |
+| Ability card | `card` in `lib/profile.ts`. The model is `components/card/model.ts` |
 | Shirt numbers | `shirt` in `lib/projects.ts` |
 | Places in the line-up | `lineup` in `lib/stage.ts` |
 | Screenshots | `public/images/projects/<project>/`. Each has a full size and a `-900.webp` version |
@@ -38,7 +38,9 @@ npm run dev
 
 - `components/stage/ground.ts` builds the pitch, stands, floodlights and ball from code. There are no model files.
 - `lib/stage.ts` lists the camera shots, in metres. An element with `data-cue="above"` asks for that shot when it reaches the middle of the screen, and the camera travels between neighbouring cues as you scroll.
-- `components/stage/Stadium.tsx` is the frame loop.
+- `components/stage/props.ts` holds the shirts, trophies, flags, dust and confetti.
+- `components/stage/Stadium.tsx` is the frame loop. It also plays the shot at goal in the contact section.
+- The ability card has a 3D scene of its own, loaded the first time it is opened. The stadium stops drawing while it is up. `public/images/card/` holds the pictures used where there is no WebGL; retake them if the card changes.
 
 The page is complete without it. The scene loads after the content, lowers its own resolution if frames are slow, and stops rendering while hidden. With reduced motion it holds still. Without WebGL, or with data saving on, a still picture takes its place.
 

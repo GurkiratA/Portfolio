@@ -183,21 +183,22 @@ export const education = {
 }
 
 /**
- * The trading card behind the portrait. A row's score is the number of projects on this
- * site that use the skill, out of all of them, so nothing on the card is a self-given rating.
+ * The trading card behind the portrait. Ratings are worked out, not chosen: a stat starts
+ * at 64 and gains 5 for every project on this site that uses it, so a skill used in all
+ * seven projects scores 99. The overall is the average.
  */
 export const card = {
-  rows: [
-    { name: 'Web Development', used: ['vela', 'mediq', 'holohand', 'jarvis', 'vital'] },
-    { name: 'AI Systems', used: ['mediq', 'holohand', 'jarvis', 'vital'] },
-    { name: 'Computer Vision', used: ['vela', 'mediq', 'holohand'] },
-    { name: '3D Graphics', used: ['mediq', 'holohand', 'jarvis'] },
+  position: 'DEV',
+  stats: [
+    { short: 'WEB', name: 'Web development', used: ['vela', 'mediq', 'holohand', 'jarvis', 'vital'] },
+    { short: 'AI', name: 'AI systems', used: ['mediq', 'holohand', 'jarvis', 'vital'] },
+    { short: 'VISION', name: 'Computer vision', used: ['vela', 'mediq', 'holohand'] },
+    { short: '3D', name: '3D graphics', used: ['mediq', 'holohand', 'jarvis'] },
+    { short: 'VOICE', name: 'Voice interfaces', used: ['mediq', 'jarvis', 'vital'] },
+    { short: 'CORE', name: 'C and Java', used: ['genomic-parser', 'checkers'] },
   ],
-  foot: [
-    { label: 'studies', value: 'U of Guelph' },
-    { label: 'class of', value: '2030' },
-    { label: 'co-op', value: 'OPS, 2027' },
-  ],
+  rule: ['Each stat starts at 64 and gains 5 for every', 'project that uses it. All seven would make 99.'],
+  foot: 'U of Guelph, class of 2030',
   /** On the back. A mark is a hackathon placing. */
   moves: [
     { name: 'Measure', text: 'Vela sizes a warning sign from one photo.', mark: '1st' },
@@ -206,3 +207,5 @@ export const card = {
     { name: 'Voice Lock', text: 'J.A.R.V.I.S. ignores voices it doesn’t know.', mark: '' },
   ],
 }
+export const score = (projects: number) => Math.min(99, 64 + 5 * projects)
+export const overall = Math.round(card.stats.reduce((sum, s) => sum + score(s.used.length), 0) / card.stats.length)

@@ -13,10 +13,21 @@ const stagePhoto: Shot = {
 
 export function Recognition() {
   return (
-    <section id="recognition" aria-labelledby="recognition-title" className="ground">
-      <div className="frame py-24 lg:py-32">
-        <h2 id="recognition-title" className="kit text-title">Recognition</h2>
-        <div className="mt-14 grid gap-x-10 gap-y-10 lg:grid-cols-12">
+    <section id="recognition" aria-labelledby="recognition-title" className="relative">
+      {/* The trophies are in the stadium behind the page, so this part is open to it. */}
+      <div className="relative">
+        <span data-cue="cups-out" data-cue-at="0" className="absolute -top-[45svh] h-px w-px" />
+        <div data-cue="cups" data-cue-at="0.5" className="relative flex min-h-[92svh] flex-col justify-start lg:justify-center">
+          <div aria-hidden="true" className="cups-shade" />
+          <div className="frame relative pt-24 pb-16">
+            <h2 id="recognition-title" className="kit text-display">Recognition</h2>
+            <p className="mt-5 max-w-[26rem] text-lead text-white">First at Experience Ventures and second at Hacktoberfest Hack Day, a month apart.</p>
+          </div>
+        </div>
+        <span data-cue="cups-out" data-cue-at="0" className="absolute bottom-[-40svh] h-px w-px" />
+      </div>
+      <div className="ground"><div className="frame py-24 lg:py-28">
+        <div className="grid gap-x-10 gap-y-10 lg:grid-cols-12">
           <figure className="lg:col-span-8">
             <Picture shot={stagePhoto} sizes="(min-width: 1024px) 62vw, 92vw" className="h-auto w-full rounded-md" />
             <figcaption className="mt-3 text-[0.9375rem]">{stagePhoto.caption}</figcaption>
@@ -62,7 +73,7 @@ export function Recognition() {
             </ul>
           </div>
         </div>
-      </div>
+      </div></div>
     </section>
   )
 }

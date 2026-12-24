@@ -3,9 +3,11 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { cues, lineup, stage, type Shot3D } from '@/lib/stage'
+import { projects } from '@/lib/projects'
+import { cues, lineup, podium, spot as penalty, stage, type Shot3D } from '@/lib/stage'
 import { site } from '@/lib/site'
 import { SLUGS, ball, boards, floodlights, goals, pitch, stands, structure, tunnel } from './ground'
+import { confetti, cups, dust, flags, shirts } from './props'
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const smooth = (t: number) => t * t * (3 - 2 * t)
@@ -41,12 +43,27 @@ function build(lite: boolean) {
   add(lights.lamps, lights.lampMat)
   if (!lite) add(lights.beams, lights.beamMat, 3)
   add(lights.flares, lights.flareMat, 4)
-  const ground = add(football.shadowGeo, football.shadowMat, 1)
-  ground.position.y = 0.004
+  const shade = add(football.shadowGeo, football.shadowMat, 1)
+  shade.position.set(penalty.x, 0.004, penalty.z)
   const sphere = add(football.geometry, football.material)
-  sphere.position.y = 0.11
+  sphere.position.set(penalty.x, 0.11, penalty.z)
+  const kits = shirts(shared, projects.map((p) => ({ slug: p.slug, name: p.name, no: p.shirt.no })))
+  scene.add(...kits)
+  const prizes = cups(shared)
+  prizes.group.position.set(podium.x, 0, podium.z)
+  scene.add(prizes.group)
+  const banners = flags(shared)
+  add(banners.cloth, banners.material)
+  scene.add(banners.poles)
+  const motes = dust(shared, lite ? 90 : 220)
+  const specks = new THREE.Points(motes.geometry, motes.material)
+  specks.frustumCulled = false
+  specks.renderOrder = 6
+  scene.add(specks)
+  const paper = confetti(shared, lite ? 110 : 240)
+  add(paper.geometry, paper.material, 6)
   const walls = add(walkway.geometry, walkway.material, 5)
-  return { shared, field, scene, sphere, walls }
+  return { shared, field, scene, sphere, shade, walls, kits, prizes, seats, net, motes, paper }
 }
 
 type Anchor = { at: number; shot: { wide: Shot3D; tall: Shot3D } }
@@ -69,7 +86,7 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
   const kit = useMemo(() => build(lite), [lite])
   const anchors = useRef<Anchor[]>([])
   const cam = useRef<{ from: THREE.Vector3; to: THREE.Vector3; fov: number; light: number; marks: number } | null>(null)
-  const live = useRef({ walk: calm ? 1 : 0, on: calm ? 1 : 0, off: 0, turnX: 0, turnY: 0, lookX: 0, lookY: 0, time: 0, spots: SLUGS.map(() => 0), resting: false })
+  const live = useRef({ walk: calm ? 1 : 0, on: calm ? 1 : 0, off: 0, turnX: 0, turnY: 0, lookX: 0, lookY: 0, time: 0, spots: SLUGS.map(() => 0), resting: false, shot: 0, roll: 0, cheer: 0, cups: 0 })
   const pointer = useRef({ x: 0, y: 0 })
   const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), eye: new THREE.Vector3(), aim: new THREE.Vector3() }), [])
 
@@ -121,7 +138,7 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
     () => () => {
       kit.scene.traverse((o) => {
         const m = o as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
-        if (!m.isMesh) return
+        if (!m.isMesh && !(o as THREE.Points).isPoints) return
         m.geometry.dispose()
         const map = m.material.uniforms.uMap?.value as THREE.Texture | undefined
         map?.dispose()
@@ -132,6 +149,7 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
   )
 
   useFrame((_, rawDt) => {
+    if (stage.covered) return
     const lens = camera as THREE.PerspectiveCamera
     const dt = Math.min(rawDt, 0.05)
     const s = live.current
@@ -220,9 +238,49 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
     const rising = clamp((s.on - 0.05) / 0.8)
     u.uLight.value = c.light * mix(0.06, 1, rising) * (1 - s.off * 0.93)
 
+    // 4b. A shot at goal: struck from the spot, into the net, and back again.
+    if (stage.kick && !s.shot) s.shot = 0.0001
+    stage.kick = 0
+    const hit = kit.net.netMat.uniforms.uHit!.value as THREE.Vector4
+    const FLIGHT = 0.62
+    if (s.shot) {
+      const was = s.shot
+      s.shot += dt
+      const p = kit.sphere.position
+      const k = Math.min(1, s.shot / FLIGHT)
+      const goal = tmp.a.set(54.45, 1.75, 2.1)
+      if (s.shot < FLIGHT) {
+        // It bends on the way.
+        p.set(mix(penalty.x, goal.x, k), mix(0.11, goal.y, k) + Math.sin(k * Math.PI) * 0.35, mix(penalty.z, goal.z, k * k * 0.7 + k * 0.3))
+      } else {
+        if (was < FLIGHT) {
+          hit.set(goal.x + 0.15, goal.y, goal.z, 1)
+          s.cheer = 1
+          stage.scored()
+        }
+        const f = s.shot - FLIGHT
+        const drop = Math.max(0.11, goal.y - 4.9 * f * f)
+        const landed = Math.sqrt((goal.y - 0.11) / 4.9)
+        const bounce = f > landed ? Math.abs(Math.sin((f - landed) * 6)) * 0.34 * Math.exp(-(f - landed) * 2.6) : 0
+        p.set(goal.x + Math.sin(Math.min(1, f * 5) * Math.PI) * 0.5 - Math.min(f, 1.2) * 0.6, drop + bounce, goal.z - Math.min(f, 1.2) * 0.25)
+      }
+      s.roll += dt * (s.shot < FLIGHT ? 26 : 5 * Math.exp(-(s.shot - FLIGHT) * 2))
+      if (s.shot > 3.6) {
+        s.shot = 0
+        p.set(penalty.x, 0.11, penalty.z)
+      }
+    }
+    hit.w = Math.max(0, hit.w * (1 - dt * 2.6)) * (0.9 + 0.1 * Math.cos(s.time * 22))
+    s.cheer = Math.max(0, s.cheer - dt * 0.24)
+    kit.seats.material.uniforms.uCheer!.value = Math.min(1, s.cheer * 1.6)
+    kit.sphere.rotation.set(0, s.shot ? 0 : s.time * 0.12, -s.roll)
+    kit.shade.position.set(kit.sphere.position.x, 0.004, kit.sphere.position.z)
+    kit.shade.scale.setScalar(1 + kit.sphere.position.y * 0.5)
+
     // A project's own shot narrows the light to where it stands.
     const solo = follow(u.uPool.value.z, mix(from.focus ? 1 : 0, to.focus ? 1 : 0, t), 6)
-    const place = lineup[(t < 0.5 ? from.focus : to.focus) ?? from.focus ?? to.focus ?? '']
+    const aimed = (t < 0.5 ? from.focus : to.focus) ?? from.focus ?? to.focus ?? ''
+    const place = aimed === 'cups' ? podium : lineup[aimed]
     if (place) u.uPool.value.set(place.x, place.z, solo)
     else u.uPool.value.z = solo
 
@@ -234,10 +292,40 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
       const pointed = stage.hover ? (stage.hover === slug ? 2.4 : 0.35) : 1
       s.spots[i] = follow(s.spots[i]!, Math.max(c.marks * pointed, focus === slug ? c.light * 1.1 : 0), 7)
       spot.z = s.spots[i]!
+      // The shirt stands on its place and turns to the camera, swaying.
+      const kitOf = kit.kits[i]!
+      const shown = Math.min(1.25, s.spots[i]!)
+      kitOf.visible = shown > 0.02 && c.light > 0.01
+      if (kitOf.visible) {
+        const from3 = kitOf.position.set(spot.x, 0, spot.y)
+        const [ex, ez] = [lens.position.x - from3.x, lens.position.z - from3.z]
+        const lift = Math.atan2(lens.position.y, Math.hypot(ex, ez))
+        const size3 = mix(2.75, 4.6, c.marks) * (0.25 + 0.75 * Math.min(1, shown * 1.1)) * (stage.hover === slug ? 1.25 : 1)
+        const pop = calm ? 1 : 1 + Math.sin(Math.min(1, shown) * Math.PI) * 0.12
+        kitOf.scale.setScalar(size3 * pop)
+        kitOf.position.y = size3 * 0.86 + (calm ? 0 : Math.sin(s.time * 1.3 + i) * 0.09)
+        const spinIn = calm ? 0 : (1 - Math.min(1, shown)) * 3
+        kitOf.rotation.set(-lift * 0.72 * c.marks, Math.atan2(ex, ez) + (calm ? 0 : Math.sin(s.time * 0.8 + i * 1.7) * 0.24) + spinIn - (calm ? 0 : s.lookX * 0.18), 0, 'YXZ')
+        ;(kitOf.material as THREE.ShaderMaterial).uniforms.uGlow!.value = stage.hover === slug ? 1 : 0.35
+      }
       if (c.marks < 0.01) return
       tmp.a.set(spot.x, 0, spot.y).project(lens)
       stage.at[slug] = { x: ((tmp.a.x + 1) / 2) * size.width, y: ((1 - tmp.a.y) / 2) * size.height }
     })
+
+    // The trophies turn slowly while they are in shot.
+    s.cups = follow(s.cups, focus === 'cups' ? 1 : 0, 5)
+    kit.prizes.group.visible = s.cups > 0.01
+    if (kit.prizes.group.visible) {
+      kit.prizes.group.scale.setScalar(0.6 + 0.4 * s.cups)
+      kit.prizes.spin.forEach((o, i) => (o.rotation.y = s.time * 0.35 * (i ? -1 : 1) + i + s.lookX * 0.3))
+    }
+    const paper = kit.paper.material.uniforms
+    const party = s.cheer > 0
+    if (party) (paper.uAt!.value as THREE.Vector3).set(50, 0, 0)
+    else (paper.uAt!.value as THREE.Vector3).set(podium.x, 0, podium.z)
+    paper.uAmount!.value = calm ? 0 : party ? Math.min(1, s.cheer * 2) : s.cups * 0.45
+    kit.motes.material.uniforms.uPx!.value = size.height * gl.getPixelRatio()
 
     // 6. Rest when the page covers the ground; otherwise keep the air moving.
     const resting = c.light < 0.012 && light === 0
@@ -245,7 +333,7 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
       s.resting = resting
       onRest(resting)
     }
-    const settling = s.walk < 1 || s.on < 1 || Math.abs(s.off - (stage.off ? 1 : 0)) > 0.002 || gap > 0.01
+    const settling = s.shot > 0 || hit.w > 0.01 || s.walk < 1 || s.on < 1 || Math.abs(s.off - (stage.off ? 1 : 0)) > 0.002 || gap > 0.01
     if (!resting && ((!calm && !stage.paused) || settling || stage.dragging || Math.abs(s.turnY) + Math.abs(s.turnX) > 0.001)) invalidate()
     if (resting && c.light > 0.0005 && !calm) invalidate()
   })

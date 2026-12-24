@@ -15,7 +15,6 @@ const flat = (slug: string) => {
 export function Lineup({ players }: { players: Player[] }) {
   const box = useRef<HTMLDivElement>(null)
   const pins = useRef<Record<string, HTMLElement | null>>({})
-  const spots = useRef<Record<string, HTMLElement | null>>({})
 
   // Keep each shirt on its place in the 3D pitch while the section is on screen.
   useEffect(() => {
@@ -32,9 +31,8 @@ export function Lineup({ players }: { players: Player[] }) {
       for (const { slug } of players) {
         const p = stage.at[slug]
         if (!p) continue
-        for (const pin of [pins.current[slug], spots.current[slug]]) {
-          if (pin) pin.style.translate = `${p.x.toFixed(1)}px ${(p.y - r.top).toFixed(1)}px`
-        }
+        const pin = pins.current[slug]
+        if (pin) pin.style.translate = `${p.x.toFixed(1)}px ${(p.y - r.top).toFixed(1)}px`
       }
     }
     tick()
@@ -56,20 +54,6 @@ export function Lineup({ players }: { players: Player[] }) {
           <p className="mt-2 text-lead text-white">Seven projects. Pick a player.</p>
         </div>
         <Pitch />
-        {/* On small screens the links sit in a list below, so the pitch only carries the numbers. */}
-        <div aria-hidden="true" className="lg:hidden">
-          {players.map((p) => (
-            <span
-              key={p.slug}
-              ref={(el) => {
-                spots.current[p.slug] = el
-              }}
-              className="lineup-spot"
-            >
-              {p.no}
-            </span>
-          ))}
-        </div>
         <nav aria-label="Projects" className="max-lg:relative max-lg:mt-auto">
           <ul className="max-lg:frame max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-5 max-lg:pb-5">
             {players.map((p) => (
