@@ -90,16 +90,19 @@ function Model({ pose, frame, calm, onReady, onReveal, onFail }: Props) {
     kit.show.group.position.z = dist
     kit.show.flash.position.set(view.position.x, view.position.y, dist - 1)
     kit.show.wave.position.set(0, y, -0.8)
-    // The card comes at the viewer and drops into place. The flag opens out behind it.
+    // The card comes at the viewer and drops into place. The flag opens out through it.
     kit.body.scale.setScalar(1 + 0.9 * Math.exp(-Math.max(since, 0) * 5.5))
     const open = 1 - (1 - Math.min(Math.max(since, 0) / 1.1, 1)) ** 3
     kit.flag.scale.set(0.05 + 0.95 * open, 1, 0.2 + 0.8 * open)
     const turn = THREE.MathUtils.degToRad(p.turn)
     kit.body.position.set(0, y + (calm ? 0 : Math.sin(t * 1.1) * 0.035), 0)
     kit.body.rotation.set(calm ? 0 : p.tiltX * 0.2, turn + (calm ? 0 : p.tiltY * 0.32 + Math.sin(t * 0.7) * 0.05), calm ? 0 : Math.sin(t * 0.53) * 0.01)
+    // The flag stays on the far side of whichever face is showing, and passes through the card as it turns over.
+    kit.flag.position.z = -0.5 * THREE.MathUtils.clamp(Math.cos(kit.body.rotation.y) * 2.5, -1, 1)
     kit.person.position.x = 0.13 + (calm ? 0 : p.tiltY * 0.03)
-    // The flag and the air move less than the card, which sets them behind it.
+    // The hall and the air move less than the card, which sets them behind it.
     kit.back.position.y = y
+    kit.fit((dist * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * state.size.width) / state.size.height)
     kit.back.rotation.set(calm ? 0 : p.tiltX * 0.05, calm ? 0 : p.tiltY * 0.09, 0)
     kit.air.position.y = y
     kit.burst.value = p.burst < 0 ? 9 : p.burst

@@ -114,6 +114,7 @@ export function AbilityCard({ open, onClose }: { open: boolean; onClose: () => v
       ref={box}
       aria-label={`${site.name}’s ability card`}
       data-phase={playing ? phase : 'card'}
+      data-flat={mode === 'flat' && phase === 'card'}
       className="card-stage m-0 h-dvh w-screen overflow-hidden overscroll-contain bg-black"
       onClose={onClose}
       onClick={(e) => {

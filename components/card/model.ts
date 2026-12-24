@@ -1,8 +1,9 @@
-/** The ability card, modelled in code: frame, wings, laurels, plates and the flag behind it. */
+/** The ability card, modelled in code: frame, wings, laurels, plates and the flag that runs through it. */
 import * as THREE from 'three'
 import { card, overall, score } from '@/lib/profile'
 import { site } from '@/lib/site'
 import { CLOTH, flagTexture, paintFlag } from '../stage/flag'
+import { arena } from './arena'
 import { crest, diamond } from './jewels'
 import { extrude, family, goldInk, shield, type Keep } from './shapes'
 import { walkout } from './walkout'
@@ -292,8 +293,8 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
   body.add(leaves)
   trash.push(leaves)
 
-  // The two faces: night-blue enamel with gold shards that catch the light as the card turns.
-  const enamel = (back: boolean) =>
+  // The back: night-blue enamel with gold shards that catch the light as the card turns. The front is open to the flag.
+  const enamel = () =>
     keep(new THREE.ShaderMaterial({
       uniforms: { uTime: time },
       vertexShader: PLATE,
@@ -305,7 +306,7 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
           vec2 p = vP - vec2(0.15, 0.25);
           float tilt = dot(vView, normalize(vec3(0.8, 0.5, 0.2)));
           float a = atan(p.y, p.x), r = length(p);
-          vec3 c = mix(vec3(${back ? '0.010, 0.026, 0.10' : '0.020, 0.052, 0.20'}), vec3(0.003, 0.008, 0.032), smoothstep(0.1, 2.1, r));
+          vec3 c = mix(vec3(0.010, 0.026, 0.10), vec3(0.003, 0.008, 0.032), smoothstep(0.1, 2.1, r));
           /* Shards: uneven wedges, each at its own angle to the light. */
           float wedges = 0.0; vec3 foil = vec3(0.0);
           for (int i = 0; i < 2; i++) {
@@ -319,16 +320,15 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
             wedges += edge * reach * (0.06 + glint * 0.75) * (i == 0 ? 0.8 : 0.45);
             foil += edge * reach * glint * rainbow(h + tilt * 1.4 + r * 0.25) * 0.13;
           }
-          c += vec3(1.0, 0.66, 0.22) * wedges * ${back ? '0.07' : '0.75'} + foil * ${back ? '0.35' : '1.0'};
-          c += vec3(0.16, 0.34, 1.0) * exp(-r * r * 1.6) * ${back ? '0.08' : '0.34'};
+          c += vec3(1.0, 0.66, 0.22) * wedges * 0.07 + foil * 0.35;
+          c += vec3(0.16, 0.34, 1.0) * exp(-r * r * 1.6) * 0.08;
           float sweep = smoothstep(0.16, 0.0, abs(fract((vP.x + vP.y * 0.5) * 0.16 - uTime * 0.11 + tilt * 0.5) - 0.5));
           c += vec3(0.5, 0.62, 1.0) * sweep * 0.07;
           gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
         }`,
     }))
-  add(new THREE.ShapeGeometry(shield(0.12), 28).translate(0, 0, 0.0), enamel(false))
-  add(new THREE.ShapeGeometry(shield(0.12), 28).rotateY(Math.PI).translate(0, 0, -0.012), enamel(true))
+  add(new THREE.ShapeGeometry(shield(0.12), 28).rotateY(Math.PI).translate(0, 0, -0.012), enamel())
 
   // The portrait stands proud of the frame, so the head breaks its top edge.
   photo.colorSpace = THREE.SRGBColorSpace
@@ -341,12 +341,12 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
     fragmentShader: `varying vec2 vUv; uniform sampler2D uMap;
       void main() {
         vec4 t = texture2D(uMap, vUv);
-        /* A thin cool light around the edge lifts dark clothes off the dark enamel. The photo itself is untouched. */
+        /* A thin warm light around the edge lifts dark clothes off the flag. The photo itself is untouched. */
         float near = 0.0;
         for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236; near += texture2D(uMap, vUv + vec2(cos(a) * 0.016, sin(a) * 0.009)).a; }
         float halo = near / 12.0 * (1.0 - t.a);
-        vec3 c = mix(vec3(0.42, 0.62, 1.0), t.rgb, t.a / max(t.a + halo, 1e-3));
-        gl_FragColor = vec4(c, clamp(t.a + halo * 0.9, 0.0, 1.0) * smoothstep(0.24, 0.29, vUv.y));
+        vec3 c = mix(vec3(1.0, 0.93, 0.78), t.rgb, t.a / max(t.a + halo, 1e-3));
+        gl_FragColor = vec4(c, clamp(t.a + halo * 0.6, 0.0, 1.0) * smoothstep(0.24, 0.29, vUv.y));
         #include <colorspace_fragment>
       }`,
   })))
@@ -414,27 +414,38 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
   }), 0.226, 5)
 
   layer(sheet((c, x, y, k) => {
+    // Two columns of three, with a line between them.
+    c.textAlign = 'left'
     card.stats.forEach((s, i) => {
-      const col = (i % 3) - 1
-      const row = Math.floor(i / 3)
-      const cx = x(col * 0.69 - 0.03)
-      const base = y(-1.1 - row * 0.29)
-      c.textAlign = 'right'
-      c.fillStyle = '#2f2005'
-      write(c, String(score(s.used.length)), cx - 0.01 * k, base, 0.24 * k, 780, 0.4 * k)
-      c.textAlign = 'left'
-      c.fillStyle = '#4a340c'
-      write(c, s.short, cx + 0.03 * k, base, 0.13 * k, 640, 0.3 * k)
+      const left = i < 3 ? -0.89 : 0.15
+      const base = y(-1.03 - (i % 3) * 0.2)
+      c.fillStyle = '#3d2a08'
+      write(c, String(score(s.used.length)), x(left), base, 0.19 * k, 780, 0.3 * k)
+      c.fillStyle = '#4b360c'
+      write(c, s.short, x(left + 0.265), base, 0.19 * k, 520, 0.49 * k)
     })
-    c.fillStyle = 'rgb(74 52 12 / 0.5)'
-    for (const u of [-0.355, 0.335]) c.fillRect(x(u) - 1, y(-0.95), 2, 0.5 * k)
+    c.fillStyle = 'rgb(74 52 12 / 0.55)'
+    c.fillRect(x(0) - 2, y(-0.89), 4, 0.54 * k)
   }), 0.16, 4)
+
+  // A pale strip behind the rating, so it reads over the flag. It fades at the top and ends in a gold line.
+  layer(sheet((c, x, y, k) => {
+    const g = c.createLinearGradient(0, y(1.62), 0, y(-0.45))
+    g.addColorStop(0, 'rgb(246 226 160 / 0.5)')
+    g.addColorStop(0.3, 'rgb(250 238 200 / 0.93)')
+    g.addColorStop(0.8, 'rgb(244 220 150 / 0.88)')
+    g.addColorStop(1, 'rgb(232 196 104 / 0.7)')
+    c.fillStyle = g
+    c.fillRect(x(-1.085), y(1.6), 0.62 * k, 2.1 * k)
+    c.fillStyle = goldInk(c, y(1.6), y(-0.5))
+    c.fillRect(x(-0.475), y(1.6), 0.018 * k, 2.1 * k)
+  }), 0.004, 1)
 
   // The rating is a stack of thin sheets, which gives the numerals real thickness.
   const rating = (ink: 'gold' | 'side') =>
     sheet((c, x, y, k) => {
       c.textAlign = 'center'
-      c.fillStyle = ink === 'side' ? '#7a4d10' : goldInk(c, y(1.36), y(0.96))
+      c.fillStyle = ink === 'side' ? '#c9a457' : '#4b360c'
       write(c, String(overall), x(-0.775), y(0.96), 0.54 * k, 800, 0.58 * k)
       write(c, card.position, x(-0.775), y(0.71), 0.23 * k, 720, 0.6 * k)
     })
@@ -442,8 +453,9 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
   for (let i = 0; i < 5; i++) layer({ map: side.map, geometry: i ? side.geometry.clone() : side.geometry }, 0.15 + i * 0.011, 3)
   layer(rating('gold'), 0.207, 4)
   layer(sheet((c, x, y, k) => {
-    c.fillStyle = goldInk(c, y(0.62), y(0.1))
+    c.fillStyle = '#4b360c'
     c.fillRect(x(-0.955), y(0.62), 0.36 * k, 0.012 * k)
+    c.fillStyle = goldInk(c, y(0.62), y(0.1))
     c.fillRect(x(-0.96), y(0.56), 0.37 * k, 0.195 * k)
     paintFlag(c, x(-0.95), y(0.55), 0.35 * k)
   }), 0.17, 3)
@@ -515,23 +527,27 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
     star.renderOrder = 6
   }
 
-  // The flag of Canada, waving behind the card.
+  // The flag of Canada, waving. It is cut to the card, fills the open face, and runs out past both sides.
+  // Its middle is held by the frame, and its ends are loose.
+  const [WIDE, HIGH] = [4.9, 3.3]
+  const wave = `${CLOTH}
+    float ripple(vec2 uv, float t) { return cloth(uv, t) * mix(0.13, 0.27, smoothstep(0.18, 0.5, abs(uv.x - 0.5))); }`
   const flagMap = keep(flagTexture(2048))
   const flag = new THREE.Mesh(
-    keep(new THREE.PlaneGeometry(9.8, 4.9, 130, 64)),
+    keep(new THREE.PlaneGeometry(WIDE, HIGH, 130, 64)),
     keep(new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
       uniforms: { uTime: time, uMap: { value: flagMap } },
-      vertexShader: `varying vec2 vUv; varying vec3 vNor, vView; uniform float uTime; ${CLOTH}
+      vertexShader: `varying vec2 vUv; varying vec3 vNor, vView; uniform float uTime; ${wave}
         void main() {
           vUv = uv;
-          float h = cloth(uv, uTime), e = 0.004;
-          float dx = (cloth(uv + vec2(e, 0.0), uTime) - h) / e / 9.8, dy = (cloth(uv + vec2(0.0, e), uTime) - h) / e / 4.9;
-          vec3 p = position; float k = 0.46;
-          p.z += h * k;
-          p.y += (sin(uv.x * 7.0 - uTime * 2.2) * 0.16 - 0.08) * uv.x;
-          p.x -= h * 0.1 * uv.x;
-          vNor = normalize(normalMatrix * vec3(-dx * k, -dy * k, 1.0));
+          float h = ripple(uv, uTime), e = 0.004, end = smoothstep(0.2, 0.5, abs(uv.x - 0.5));
+          float dx = (ripple(uv + vec2(e, 0.0), uTime) - h) / e / ${WIDE.toFixed(1)}, dy = (ripple(uv + vec2(0.0, e), uTime) - h) / e / ${HIGH.toFixed(1)};
+          vec3 p = position;
+          p.z += h;
+          p.y += (sin(uv.x * 8.0 - uTime * 2.2) * 0.09 + (uv.x - 0.5) * 0.34) * end;
+          p.x += sin(uv.y * 5.0 + uTime * 1.7 + uv.x * 3.0) * 0.06 * end;
+          vNor = normalize(normalMatrix * vec3(-dx * 1.9, -dy * 1.9, 1.0));
           vec4 v = modelViewMatrix * vec4(p, 1.0); vView = normalize(-v.xyz);
           gl_Position = projectionMatrix * v;
         }`,
@@ -540,34 +556,22 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
           vec3 n = normalize(vNor); if (!gl_FrontFacing) n = -n;
           float key = max(dot(n, normalize(vec3(-0.45, 0.35, 0.82))), 0.0);
           float weave = 0.97 + 0.03 * sin(vUv.x * 2600.0) * sin(vUv.y * 1300.0);
-          vec3 c = texture2D(uMap, vUv).rgb * weave * (0.05 + 0.84 * pow(key, 2.4));
+          /* The two ends are trimmed, so the leaf keeps its shape. */
+          vec3 c = texture2D(uMap, vec2((vUv.x - 0.5) * ${(WIDE / HIGH / 2).toFixed(4)} + 0.5, vUv.y)).rgb;
+          vec2 rim = min(vUv, 1.0 - vUv) * vec2(${WIDE.toFixed(1)}, ${HIGH.toFixed(1)});
+          c = mix(vec3(0.95, 0.62, 0.17), c, smoothstep(0.045, 0.055, min(rim.x, rim.y)));
+          c *= weave * (0.12 + 0.84 * pow(key, 2.0));
           c += pow(max(dot(reflect(-vView, n), normalize(vec3(-0.3, 0.7, 0.65))), 0.0), 14.0) * vec3(1.0, 0.93, 0.85) * 0.16;
           gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
         }`,
     })),
   )
-  flag.position.set(0, 0.85, -2.9)
+  flag.position.set(0, 0.32, -0.5)
+  body.add(flag)
 
   const glow = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } as const
   const burst = { value: 0 }
-  const rays = new THREE.Mesh(
-    keep(new THREE.PlaneGeometry(16, 16)),
-    keep(new THREE.ShaderMaterial({
-      ...glow,
-      uniforms: { uTime: time },
-      vertexShader: 'varying vec2 vP; void main() { vP = position.xy / 8.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `varying vec2 vP; uniform float uTime;
-        void main() {
-          float a = atan(vP.y, vP.x), r = length(vP);
-          float ray = pow(0.5 + 0.5 * sin(a * 9.0 + uTime * 0.16), 3.0) * 0.6 + pow(0.5 + 0.5 * sin(a * 14.0 - uTime * 0.11), 4.0) * 0.5;
-          float fade = pow(max(1.0 - r, 0.0), 2.2);
-          gl_FragColor = vec4((vec3(0.10, 0.22, 0.70) * ray + vec3(0.10, 0.18, 0.52) * 0.7) * fade * 0.6, 1.0);
-        }`,
-    })),
-  )
-  rays.position.z = -4
-
   // Sparks that rise, and confetti in the flag's colours thrown when the card opens or lands on a side.
   const SPARKS = 130
   const seeds = new Float32Array(SPARKS * 4).map((_, i) => ((Math.sin(i * 127.1 + 3.7) * 43758.5453) % 1 + 1) % 1)
@@ -615,13 +619,14 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
       }`,
     fragmentShader: 'varying vec3 vC; varying float vA; void main() { if (vA < 0.01) discard; gl_FragColor = vec4(vC, vA); \n#include <colorspace_fragment>\n }',
   })))
-  for (const o of [sparks, confetti, rays]) o.frustumCulled = false
+  for (const o of [sparks, confetti]) o.frustumCulled = false
   sparks.renderOrder = 8
   confetti.renderOrder = 7
 
+  const ground = arena(keep, env, gold, String(overall), time, burst)
   const back = new THREE.Group()
-  back.add(rays, flag)
+  back.add(ground.group)
   const air = new THREE.Group()
   air.add(sparks, confetti)
-  return { body, back, air, flag, person, time, burst, sparks, show: walkout(keep, gl, time, badge), dispose: () => trash.forEach((x) => x.dispose()) }
+  return { body, back, fit: ground.fit, air, flag, person, time, burst, sparks, show: walkout(keep, gl, time, badge), dispose: () => trash.forEach((x) => x.dispose()) }
 }

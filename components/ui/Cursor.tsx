@@ -82,7 +82,7 @@ export function Cursor() {
       c.lineCap = 'butt'
       for (let i = 1; i < trail.length; i++) {
         const [p, q] = [trail[i - 1]!, trail[i]!]
-        const left = 1 - (now - q.t) / LAST
+        const left = 1 - Math.max(0, now - q.t) / LAST
         for (const [ink, wide, fade] of [[blue, 15, 0.16], [blue, 7, 0.4], [chalk, 2, 0.7]] as const) {
           c.strokeStyle = `rgb(${ink} / ${(left * left * fade).toFixed(3)})`
           c.lineWidth = Math.max(0.5, wide * left)
@@ -93,7 +93,8 @@ export function Cursor() {
         }
       }
       for (const p of rings) {
-        const k = (now - p.t) / 0.55
+        // A late frame can carry a time from before the click.
+        const k = Math.max(0, now - p.t) / 0.55
         c.strokeStyle = `rgb(${chalk} / ${((1 - k) * 0.8).toFixed(3)})`
         c.lineWidth = 2.5 * (1 - k) + 0.5
         c.beginPath()
@@ -101,7 +102,7 @@ export function Cursor() {
         c.stroke()
       }
       for (const p of bits) {
-        const k = (now - p.t) / 0.6
+        const k = Math.max(0, now - p.t) / 0.6
         p.vy += 900 * dt
         p.x += p.vx * dt
         p.y += p.vy * dt
