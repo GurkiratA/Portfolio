@@ -444,6 +444,8 @@ html[data-intro='on'] .letters > span { animation-play-state: paused; }
 
 /* ---------- movement ---------- */
 .cups-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, color-mix(in srgb, var(--color-midnight) 80%, transparent), color-mix(in srgb, var(--color-midnight) 35%, transparent) 36%, transparent 56%), linear-gradient(to bottom, var(--color-midnight), transparent 9rem); }
+/* On a phone the list runs the full width, so the shade comes down from the top and ends above the trophies. */
+@media (max-width: 63.99rem) { html .cups-shade { background: linear-gradient(to bottom, var(--color-midnight) 7rem, color-mix(in srgb, var(--color-midnight) 86%, transparent) 15.5rem, transparent 19rem); } }
 .needs-stage { display: none; }
 body:has(.stage[data-mode='scene'][data-ready='true']) .needs-stage { display: flex; }
 .letters { display: block; height: 0.94em; white-space: nowrap; overflow: clip; overflow-clip-margin: 0.1em; }

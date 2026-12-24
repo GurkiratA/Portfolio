@@ -27,11 +27,11 @@ export function Recognition() {
       <div className="relative">
         <div data-cue="cups" data-cue-at="0.5" className="relative flex min-h-[92svh] flex-col justify-start lg:justify-center">
           <div aria-hidden="true" className="cups-shade" />
-          <div className="frame relative pt-24 pb-16">
+          <div className="frame relative pt-24 pb-16 max-lg:pt-19">
             <h2 id="recognition-title" className="kit text-display">Recognition</h2>
             <ul className="mt-5 max-w-[30rem] list-disc space-y-2 pl-6 text-lead text-white marker:text-electric">
-              <li>1st place, Experience Ventures Hackathon, November 2026</li>
-              <li>2nd place, Hacktoberfest Hack Day, October 2026</li>
+              <li>1st place, Experience Ventures Hackathon, <span className="whitespace-nowrap">November 2026</span></li>
+              <li>2nd place, Hacktoberfest Hack Day, <span className="whitespace-nowrap">October 2026</span></li>
             </ul>
           </div>
         </div>
