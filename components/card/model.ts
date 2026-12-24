@@ -69,6 +69,58 @@ function hammered() {
   return t
 }
 
+/** Black marble with gold and pale veins, for the wings. Drawn once, the same every time. */
+function marble() {
+  const [w, h] = [512, 1024]
+  const canvas = document.createElement('canvas')
+  canvas.width = w * 2
+  canvas.height = h * 2
+  const c = canvas.getContext('2d')!
+  c.scale(2, 2)
+  let seed = 11
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  c.fillStyle = '#08080b'
+  c.fillRect(0, 0, w, h)
+  for (let i = 0; i < 46; i++) {
+    const [x, y, r] = [random() * w, random() * h, 40 + random() * 130]
+    const g = c.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, `rgb(74 72 80 / ${0.08 + random() * 0.2})`)
+    g.addColorStop(1, 'rgb(74 72 80 / 0)')
+    c.fillStyle = g
+    c.fillRect(0, 0, w, h)
+  }
+  const vein = (x: number, y: number, way: number, wide: number, long: number, ink: string) => {
+    c.strokeStyle = ink
+    for (let i = 0; i < long && wide > 0.4; i++) {
+      way += (random() - 0.5) * 0.9
+      const [nx, ny] = [x + Math.cos(way) * 17, y + Math.sin(way) * 17]
+      c.lineWidth = wide * (0.5 + random())
+      c.beginPath()
+      c.moveTo(x, y)
+      c.lineTo(nx, ny)
+      c.stroke()
+      ;[x, y] = [nx, ny]
+      if (random() < 0.13) vein(x, y, way + (random() < 0.5 ? -0.8 : 0.8), wide * 0.55, long * 0.4, ink)
+      wide *= 0.985
+    }
+  }
+  c.lineCap = 'round'
+  for (let i = 0; i < 9; i++) vein(random() * w, random() * h, 0.9 + random() * 0.9, 2.6, 40, 'rgb(196 190 182 / 0.5)')
+  for (let i = 0; i < 10; i++) vein(random() * w, random() * h, 0.7 + random() * 1.1, 4.6, 46, i % 3 ? '#d79a35' : '#ffdc8c')
+  for (let i = 0; i < 420; i++) {
+    c.fillStyle = random() < 0.3 ? '#fff0c0' : '#c98f2e'
+    c.fillRect(random() * w, random() * h, 1 + random() * 3, 1 + random() * 3)
+  }
+  const map = new THREE.CanvasTexture(canvas)
+  map.colorSpace = THREE.SRGBColorSpace
+  map.wrapS = map.wrapT = THREE.RepeatWrapping
+  // One wing fits inside one copy, so no seam shows.
+  map.repeat.set(0.5, 0.3)
+  map.offset.y = 0.42
+  map.anisotropy = 16
+  return map
+}
+
 /** A see-through sheet the size of the card's face, drawn in card units. */
 function sheet(draw: (c: CanvasRenderingContext2D, x: (u: number) => number, y: (u: number) => number, k: number) => void) {
   const [w, h, k] = [2.6, 4, 460]
@@ -110,8 +162,9 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
   const gold = keep(new THREE.MeshStandardMaterial({ color: 0xe8a93a, metalness: 1, roughness: 0.22, envMap: env, envMapIntensity: 1.15, normalMap, normalScale }))
   const pale = keep(new THREE.MeshStandardMaterial({ color: 0xf6cd74, metalness: 1, roughness: 0.3, envMap: env, envMapIntensity: 0.95, normalMap, normalScale }))
   const ribbon = keep(new THREE.MeshStandardMaterial({ color: 0xf3cd7c, metalness: 0.9, roughness: 0.42, envMap: env, envMapIntensity: 0.75 }))
-  const navy = keep(new THREE.MeshStandardMaterial({ color: 0x10287a, metalness: 0.8, roughness: 0.45, envMap: env, envMapIntensity: 0.8 }))
-  const red = keep(new THREE.MeshStandardMaterial({ color: 0xa30a1c, metalness: 0.7, roughness: 0.45, envMap: env, envMapIntensity: 0.8 }))
+  const polished = keep(new THREE.MeshStandardMaterial({ color: 0xeca936, metalness: 1, roughness: 0.4, envMap: env, envMapIntensity: 0.95, normalMap, normalScale: new THREE.Vector2(0.12, 0.12) }))
+  const slab = keep(new THREE.MeshStandardMaterial({ map: keep(marble()), metalness: 0.25, roughness: 0.28, envMap: env, envMapIntensity: 0.9 }))
+  const onyx = keep(new THREE.MeshStandardMaterial({ color: 0x0b0b0f, metalness: 0.5, roughness: 0.3, envMap: env, envMapIntensity: 0.9 }))
 
   const body = new THREE.Group()
   const add = (g: THREE.BufferGeometry, m: THREE.Material, to: THREE.Object3D = body) => {
@@ -120,24 +173,43 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
     return mesh
   }
 
-  // Frame: a wide gold band, a thin raised one inside it, a red line between.
+  // Frame: a wide gold band, a thin raised one inside it, a black line between.
   add(ring(0, 0.1, 0.12, 0.028, -0.06), gold)
-  add(ring(0.095, 0.13, 0.05, 0.008, -0.025), red)
+  add(ring(0.095, 0.13, 0.05, 0.008, -0.025), onyx)
   add(ring(0.125, 0.155, 0.1, 0.012, -0.05), pale)
 
-  // Wings: three blades a side, stepping back.
+  // Wings: black marble in a gold edge, a chiselled gold blade, then marble again, stepping back.
+  const WING = [
+    { foot: [1.36, -0.72], tip: [1.55, 1.74], root: 1.42, stone: true },
+    { foot: [1.5, -0.5], tip: [1.79, 1.6], root: 1.02, stone: false },
+    { foot: [1.62, -0.3], tip: [1.95, 1.16], root: 0.78, stone: true },
+  ] as const
   for (const s of [1, -1]) {
-    for (let i = 0; i < 3; i++) {
+    WING.forEach(({ foot, tip, root, stone: dark }, i) => {
+      const z = -0.1 - i * 0.075
       const blade = (o: number) => {
         const p = new THREE.Shape()
-        const pts = [[1.17 + o * 0.6, -1.15 + o * 3], [1.36 + 0.13 * i - o, -0.7 + 0.16 * i], [1.48 + 0.18 * i - o, 1.78 - 0.24 * i - o * 2.6], [1.17 + o * 0.6, 1.42 - 0.2 * i - o]].map(([x, y]) => [s * x!, y!] as const)
+        const pts = [[1.17 + o * 0.6, -1.15 + o * 3], [foot[0] - o, foot[1]], [tip[0] - o, tip[1] - o * 2.6], [1.17 + o * 0.6, root - o]].map(([x, y]) => [s * x!, y!] as const)
         pts.forEach(([x, y], n) => (n ? p.lineTo(x, y) : p.moveTo(x, y)))
         p.closePath()
         return p
       }
-      add(extrude(blade(0), 0.045, 0.012, -0.1 - i * 0.1, 2), i % 2 ? pale : gold)
-      add(extrude(blade(0.04), 0.085, 0.004, -0.12 - i * 0.1, 1), i === 1 ? red : navy)
-    }
+      add(extrude(blade(0), 0.045, 0.014, z, 2), i % 2 ? pale : gold)
+      if (dark) return void add(extrude(blade(0.042), 0.09, 0.004, z - 0.022, 1), slab)
+      // Two long flat faces that meet in a ridge, so one side is always bright and the other dark.
+      const inner = WING[0]
+      const top = z + 0.062
+      const at = (x: number, y: number, up: number) => [s * x, y, top + up]
+      const [a, b, c, d] = [at(foot[0] - 0.012, foot[1], 0), at(tip[0] - 0.012, tip[1] - 0.05, 0), at(inner.foot[0] - 0.04, inner.foot[1], 0), at(inner.tip[0] - 0.09, 1.2, 0)]
+      const [low, high] = [at((foot[0] + inner.foot[0]) / 2, foot[1] - 0.1, 0.07), at(tip[0] - 0.105, tip[1] - 0.3, 0.07)]
+      const faces = [a, b, high, a, high, low, low, high, d, low, d, c, b, d, high]
+      if (s < 0) for (let k = 0; k < faces.length; k += 3) [faces[k + 1], faces[k + 2]] = [faces[k + 2]!, faces[k + 1]!]
+      const chisel = new THREE.BufferGeometry()
+      chisel.setAttribute('position', new THREE.Float32BufferAttribute(faces.flat(), 3))
+      chisel.setAttribute('uv', new THREE.Float32BufferAttribute(faces.flatMap((v) => [v[0]!, v[1]!]), 2))
+      chisel.computeVertexNormals()
+      add(chisel, polished)
+    })
   }
 
   // Laurels.
@@ -246,7 +318,7 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
   line.lineTo(1.19, -0.9)
   line.quadraticCurveTo(0, -0.7, -1.19, -0.9)
   line.closePath()
-  add(extrude(line, 0.07, 0.008, 0.15), red)
+  add(extrude(line, 0.07, 0.008, 0.15), onyx)
 
   // Everything written on the front.
   const layer = (s: ReturnType<typeof sheet>, z: number, order: number, back = false) => {

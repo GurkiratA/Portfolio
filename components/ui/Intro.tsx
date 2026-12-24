@@ -46,26 +46,34 @@ export function Intro() {
     let left = false
     const timers: ReturnType<typeof setTimeout>[] = []
 
+    /** Let the page in. */
+    const show = () => {
+      stage.out = null
+      if (html.dataset.intro !== 'walk') return void delete html.dataset.intro
+      html.dataset.intro = 'in'
+      timers.push(setTimeout(() => delete html.dataset.intro, 900))
+    }
     const open = (by?: Event | 'early') => {
       // The space bar would also scroll the page underneath.
-      if (by instanceof KeyboardEvent && by.key === ' ') by.preventDefault()
-      if (left) return
+      if (by instanceof KeyboardEvent && by.key === ' ' && html.dataset.intro) by.preventDefault()
+      if (left) return html.dataset.intro === 'walk' ? show() : undefined
       left = true
       cancelAnimationFrame(frame)
       try {
         sessionStorage.setItem('intro', 'seen')
       } catch {}
       setPhase(by ? 'skip' : 'go')
+      // With the stadium there, the page keeps clear until the visitor has walked out through the tunnel.
+      const walk = !by && document.querySelector<HTMLElement>('.stage[data-mode="scene"]')?.dataset.ready === 'true'
       timers.push(
         setTimeout(() => {
-          html.dataset.intro = 'open'
+          html.dataset.intro = walk ? 'walk' : 'open'
+          if (walk) stage.out = show
           stage.waiting = false
           stage.wake()
         }, by ? 0 : 380),
-        setTimeout(() => {
-          delete html.dataset.intro
-          setPhase('done')
-        }, by ? 560 : 1350),
+        setTimeout(() => setPhase('done'), by ? 560 : 1350),
+        setTimeout(show, by ? 560 : walk ? 5200 : 1350),
       )
     }
     const tick = (now: number) => {
@@ -94,6 +102,7 @@ export function Intro() {
       timers.forEach(clearTimeout)
       acts.forEach((a) => window.removeEventListener(a, open))
       stage.waiting = false
+      stage.out = null
     }
   }, [])
 

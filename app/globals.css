@@ -377,11 +377,21 @@ html[data-match='day'] .me img { filter: grayscale(1) contrast(1.04) brightness(
 }
 @media print { .cord { display: none; } }
 
+/* ---------- the football at the mouse pointer ---------- */
+.cursor { position: fixed; inset: 0; z-index: 55; overflow: hidden; pointer-events: none; }
+.cursor canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cursor div { position: absolute; left: 0; top: 0; width: 20px; height: 20px; transform: scale(0); will-change: transform; filter: drop-shadow(0 2px 3px rgb(1 3 10 / 0.45)); }
+.cursor svg { display: block; width: 100%; height: 100%; }
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce), print { .cursor { display: none; } }
+
 /* ---------- the intro ---------- */
 .intro { --p: 0; --grass: #06201c; --grass-2: #082a23; --chalk: rgb(214 228 255 / 0.62); position: fixed; inset: 0; z-index: 60; display: none; overflow: hidden; color: #f5f8ff; }
 html[data-match='day'] .intro { --grass: #2f8a55; --grass-2: #37965f; --chalk: rgb(255 255 255 / 0.85); }
 html[data-intro] .intro { display: block; }
-html[data-intro='on'] .letters > span { animation-play-state: paused; }
+html:is([data-intro='on'], [data-intro='walk']) .letters > span { animation-play-state: paused; }
+/* Nothing in the way while the visitor walks out of the tunnel. */
+html[data-intro='walk'] :is(header, main, .cord, .visits) { opacity: 0; pointer-events: none; }
+html[data-intro='in'] :is(header, main, .cord, .visits) { animation: enter 0.7s ease-out; }
 .intro-half { position: absolute; inset: 0 50% 0 0; overflow: hidden; background: repeating-linear-gradient(to left, var(--grass) 0 7.1vh, var(--grass-2) 7.1vh 14.2vh); }
 .intro-half + .intro-half { inset: 0 0 0 50%; background: repeating-linear-gradient(to right, var(--grass-2) 0 7.1vh, var(--grass) 7.1vh 14.2vh); }
 .intro-half svg { position: absolute; top: 0; right: 0; height: 100%; aspect-ratio: 56 / 74; }

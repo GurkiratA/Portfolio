@@ -1,12 +1,12 @@
 'use client'
 
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { projects } from '@/lib/projects'
 import { isDay } from '@/lib/match'
-import { cues, lineup, podium, spot as penalty, stage, wing, type Shot3D } from '@/lib/stage'
+import { cues, gate, lineup, podium, spot as penalty, stage, wing, type Shot3D } from '@/lib/stage'
 import { site } from '@/lib/site'
 import { crowd } from './crowd'
 import { still, team } from './figure'
@@ -15,23 +15,29 @@ import { GOAL, LOOP, NET, RIVALS, TEAM, ballAt, holder, pace, rival, spotKick, s
 import { confetti, corners, dust, flags } from './props'
 import { BOARD, roof, scoreboard } from './roof'
 import { sky } from './sky'
+import { frame, inSteps } from './steps'
 import { trophies } from './trophies'
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const smooth = (t: number) => t * t * (3 - 2 * t)
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
-function build(lite: boolean) {
-  const shared = { uLight: { value: 0 }, uDay: { value: 0 }, uTime: { value: 0 }, uOn: { value: 0 }, uPool: { value: new THREE.Vector3() } }
+function* build(lite: boolean) {
+  const shared = { uLight: { value: 0 }, uDay: { value: 0 }, uTime: { value: 0 }, uOn: { value: 0 }, uPool: { value: new THREE.Vector3() }, uGate: { value: 0 } }
   const arc = lite ? 10 : 18
   const field = pitch(shared)
+  yield
   const seats = stands(shared, arc)
+  yield
   const shell = structure(shared, arc)
+  yield
   const led = boards(shared, arc, site.name.toUpperCase())
   const lights = floodlights(shared)
+  yield
   const net = goals(shared)
+  yield
   const football = ball(shared)
-  const walkway = tunnel(shared)
+  const walkway = tunnel(shared, site.name.toUpperCase())
   const scene = new THREE.Group()
   const add = (g: THREE.BufferGeometry, m: THREE.Material, order = 0) => {
     const mesh = new THREE.Mesh(g, m)
@@ -52,28 +58,31 @@ function build(lite: boolean) {
   add(net.netGeo, net.netMat, 2)
   add(lights.lamps, lights.lampMat)
   if (!lite) add(lights.beams, lights.beamMat, 3)
-  add(lights.flares, lights.flareMat, 4)
+  const glare = add(lights.flares, lights.flareMat, 4)
   const shade = add(football.shadowGeo, football.shadowMat, 1)
   shade.position.set(penalty.x, 0.004, penalty.z)
   const sphere = add(football.geometry, football.material)
   sphere.position.set(penalty.x, 0.11, penalty.z)
-  const players = team(shared, TEAM.map((slug) => projects.find((p) => p.slug === slug)!).map((p) => ({ no: p.shirt.no, name: p.name })), RIVALS, lite)
+  const players = yield* team(shared, TEAM.map((slug) => projects.find((p) => p.slug === slug)!).map((p) => ({ no: p.shirt.no, name: p.name })), RIVALS, lite)
   add(players.pads, players.shade, 1)
   const squad = add(players.geometry, players.material)
   const poses = Array.from({ length: TEAM.length + RIVALS }, still)
-  const fans = crowd(shared, lite)
+  const fans = yield* crowd(shared, lite)
   scene.add(fans.group)
+  yield
   const cover = roof(shared)
   add(cover.geometry, cover.material)
   scene.add(cover.wires)
+  yield
   const board = scoreboard(shared)
   const screens = add(board.geometry, board.material)
   screens.position.set(0, BOARD.y, BOARD.z)
   const posts = corners(shared)
   add(posts.geometry, posts.material)
-  const prizes = trophies(shared)
+  const prizes = yield* trophies(shared)
   prizes.group.position.set(podium.x, 0, podium.z)
   scene.add(prizes.group)
+  yield
   const banners = flags(shared)
   add(banners.cloth, banners.material)
   scene.add(banners.poles)
@@ -84,13 +93,87 @@ function build(lite: boolean) {
   scene.add(specks)
   const paper = confetti(shared, lite ? 110 : 240)
   add(paper.geometry, paper.material, 6)
-  const walls = add(walkway.geometry, walkway.material, 5)
+  const walls = new THREE.Group()
+  walls.add(add(walkway.geometry, walkway.material), add(walkway.mouth, walkway.glow, 5))
+  scene.add(walls)
   // Where the visitor is aiming: a ring and a dot, facing the striker.
   const sight = add(mergeGeometries([new THREE.RingGeometry(0.2, 0.245, 40), new THREE.CircleGeometry(0.05, 20)])!.rotateY(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf5f8ff, transparent: true, opacity: 0.95, depthTest: false, side: THREE.DoubleSide }), 7)
   sight.visible = false
   const cheers = TEAM.map(() => 0)
-  return { shared, field, scene, sphere, shade, walls, players, squad, poses, fans, cover, board, screens, prizes, net, motes, paper, sight, cheers, dome }
+  return { shared, glare, flare: lights.flareMat, field, scene, sphere, shade, walls, players, squad, poses, fans, cover, board, screens, prizes, net, motes, paper, sight, cheers, dome }
 }
+
+type Kit = ReturnType<typeof build> extends Generator<void, infer T> ? T : never
+
+/** Wait for the graphics card to finish what it has been given, without holding up the page. */
+async function finished(gl: WebGL2RenderingContext) {
+  const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+  gl.flush()
+  if (!done) return frame()
+  for (let i = 0; i < 60; i++) {
+    await frame()
+    if (gl.clientWaitSync(done, 0, 0) !== gl.TIMEOUT_EXPIRED) break
+  }
+  gl.deleteSync(done)
+}
+
+/**
+ * Get the graphics card ready before anything is shown. Drawing the whole ground at once, with its shaders not
+ * yet compiled, would freeze the page for a second. So they compile in the background, and then each part is
+ * drawn once by itself, out of sight, which sends its shapes and pictures over a few at a time.
+ */
+async function rehearse(kit: Kit, gl: THREE.WebGLRenderer, wanted: () => boolean) {
+  const room = new THREE.Scene().add(kit.scene)
+  // From the landing shot, and for the tunnel from inside it.
+  const size = gl.getSize(new THREE.Vector2())
+  const camera = new THREE.PerspectiveCamera(60, size.x / Math.max(1, size.y), 0.3, 320)
+  kit.shared.uLight.value = 1
+  const parts: { o: THREE.Mesh; shown: boolean; culled: boolean }[] = []
+  const groups: { o: THREE.Object3D; shown: boolean }[] = []
+  kit.scene.traverse((o) => {
+    if ('material' in o) parts.push({ o: o as THREE.Mesh, shown: o.visible, culled: o.frustumCulled })
+    else groups.push({ o, shown: o.visible })
+  })
+  groups.forEach(({ o }) => (o.visible = true))
+  parts.forEach(({ o }) => (o.visible = o.frustumCulled = false))
+  const seen = new Set<unknown>()
+  const compiled: Promise<unknown>[] = []
+  for (const { o } of parts) {
+    if (seen.has(o.material)) continue
+    seen.add(o.material)
+    await frame()
+    if (!wanted()) return
+    compiled.push(gl.compileAsync(o, camera, room))
+  }
+  await Promise.all(compiled)
+  const card = gl.getContext() as WebGL2RenderingContext
+  for (const { o } of parts) {
+    if (!wanted()) return
+    const inside = o.parent === kit.walls
+    camera.position.set(gate.x, 1.9, inside ? gate.z + 15 : 37)
+    camera.lookAt(inside ? gate.x : 4, inside ? 1.9 : 15, -24)
+    o.visible = true
+    gl.render(room, camera)
+    o.visible = false
+    // One at a time, or a slow card falls behind and the page has to wait for it.
+    await finished(card)
+  }
+  parts.forEach(({ o, shown, culled }) => {
+    o.visible = shown
+    o.frustumCulled = culled
+  })
+  groups.forEach(({ o, shown }) => (o.visible = shown))
+}
+
+const discard = (kit: Kit) =>
+  kit.scene.traverse((o) => {
+    const m = o as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
+    if (!m.isMesh && !(o as THREE.Points).isPoints) return
+    m.geometry.dispose()
+    const map = m.material.uniforms?.uMap?.value as THREE.Texture | undefined
+    map?.dispose()
+    m.material.dispose()
+  })
 
 type Anchor = { at: number; shot: { wide: Shot3D; tall: Shot3D } }
 
@@ -107,9 +190,33 @@ function readAnchors(): Anchor[] {
     .sort((a, b) => a.at - b.at)
 }
 
-export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: boolean; calm: boolean; path: string; onReady: () => void; onRest: (rest: boolean) => void }) {
-  const { gl, scene, camera, size, invalidate } = useThree()
-  const kit = useMemo(() => build(lite), [lite])
+type Props = { lite: boolean; calm: boolean; path: string; onReady: () => void; onRest: (rest: boolean) => void }
+
+/** Builds the ground a little at a time, then puts it on the page. */
+export default function Stadium(props: Props) {
+  const gl = useThree((s) => s.gl)
+  const [kit, setKit] = useState<Kit | null>(null)
+  const { lite } = props
+  useEffect(() => {
+    let wanted = true
+    let made: Kit | null = null
+    void (async () => {
+      made = await inSteps(build(lite), () => wanted)
+      if (made) await rehearse(made, gl, () => wanted)
+      if (wanted) setKit(made)
+      else if (made) discard(made)
+    })()
+    return () => {
+      wanted = false
+      setKit(null)
+      if (made) discard(made)
+    }
+  }, [lite, gl])
+  return kit && <Ground {...props} kit={kit} />
+}
+
+function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
+  const { gl, camera, size, invalidate } = useThree()
   const anchors = useRef<Anchor[]>([])
   const cam = useRef<{ from: THREE.Vector3; to: THREE.Vector3; fov: number; light: number; marks: number; pan: [number, number] } | null>(null)
   const live = useRef({ day: isDay() ? 1 : 0, pool: 0, walk: calm ? 1 : 0, on: calm ? 1 : 0, off: 0, turnX: 0, turnY: 0, lookX: 0, lookY: 0, time: 0, spots: SLUGS.map(() => 0), resting: false, roll: 0, cheer: 0, cups: 0, solo: 0, play: calm ? 7.6 : 0, rate: 1, home: 0, spot: 0, asked: false, act: '' as Shot3D['act'] | '', surge: -1, bored: 9, along: 0, target: { y: NET.y, z: NET.z }, dive: -1, saved: false, trick: null as typeof stage.trick, since: 0, touch: -1 })
@@ -148,32 +255,12 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
     }
   }, [invalidate])
 
+  // Shown from the second frame on, once the first has been drawn.
   useEffect(() => {
-    let mounted = true
-    const done = () => {
-      if (!mounted) return
-      onReady()
-      invalidate()
-    }
-    gl.compileAsync(scene, camera).then(done, done)
-    return () => {
-      mounted = false
-    }
-  }, [gl, scene, camera, onReady, invalidate])
-
-  useEffect(
-    () => () => {
-      kit.scene.traverse((o) => {
-        const m = o as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
-        if (!m.isMesh && !(o as THREE.Points).isPoints) return
-        m.geometry.dispose()
-        const map = m.material.uniforms?.uMap?.value as THREE.Texture | undefined
-        map?.dispose()
-        m.material.dispose()
-      })
-    },
-    [kit],
-  )
+    invalidate()
+    let id = requestAnimationFrame(() => (id = requestAnimationFrame(onReady)))
+    return () => cancelAnimationFrame(id)
+  }, [onReady, invalidate])
 
   useFrame((_, rawDt) => {
     if (stage.covered) return
@@ -222,12 +309,15 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
     const landing = list[0]?.shot === cues.hero && y < size.height * 0.4
     if (!landing) s.walk = s.on = Math.max(s.walk, 1)
     if (!stage.waiting) {
-      s.walk = Math.min(1, s.walk + dt / 2.6)
+      s.walk = Math.min(1, s.walk + dt / gate.time)
       s.on = Math.min(1, s.on + dt / 2.8)
+    }
+    if (s.walk > 0.58 && stage.out) {
+      stage.out()
+      stage.out = null
     }
     if (y > size.height * 0.5) stage.off = false
     s.off = follow(s.off, stage.off ? 1 : 0, 3)
-    const walked = 1 - Math.pow(1 - s.walk, 3)
 
     if (!stage.dragging) {
       stage.turnX = follow(stage.turnX, 0, 1.1)
@@ -242,27 +332,30 @@ export default function Stadium({ lite, calm, path, onReady, onRest }: { lite: b
     const eye = tmp.eye.copy(c.from)
     const aim = tmp.aim.copy(c.to).sub(c.from)
     const reach = aim.length()
-    const heading = Math.atan2(aim.x, aim.z) + s.turnY - (calm ? 0 : s.lookX * 0.018 - Math.sin(s.time * 0.16) * 0.008)
-    const pitchUp = clamp(Math.asin(aim.y / reach) + s.turnX - (calm ? 0 : s.lookY * 0.01), -1.5, 1.2)
+    // In the tunnel the visitor looks straight ahead. Out in the open they look up and round to the shot.
+    const walking = s.walk < 1 && landing
+    const open = walking ? smooth(clamp((s.walk - 0.52) / 0.48)) : 1
+    const heading = mix(Math.PI, Math.atan2(aim.x, aim.z), open) + s.turnY - (calm ? 0 : s.lookX * 0.018 - Math.sin(s.time * 0.16) * 0.008)
+    const pitchUp = clamp(Math.asin(aim.y / reach) * open + s.turnX - (calm ? 0 : s.lookY * 0.01), -1.5, 1.2)
     aim.set(Math.sin(heading) * Math.cos(pitchUp), Math.sin(pitchUp), Math.cos(heading) * Math.cos(pitchUp))
-    // The tunnel lies straight behind the landing shot.
-    const back = 1 - walked
-    if (back > 0) {
-      eye.addScaledVector(tmp.a.set(aim.x, 0, aim.z).normalize(), -back * 17)
-      eye.y += Math.sin(s.walk * 20) * 0.035 * back
+    if (walking) {
+      const left = Math.pow(1 - s.walk, 1.8)
+      eye.x = mix(gate.x, eye.x, open)
+      eye.z += left * gate.walk
+      eye.y += Math.abs(Math.sin(left * gate.walk * 1.15)) * 0.07 * (1 - open) - 0.12 * (1 - open)
     }
-    kit.walls.visible = back > 0.001 && landing
-    if (kit.walls.visible) {
-      const h = Math.atan2(c.to.x - c.from.x, c.to.z - c.from.z)
-      kit.walls.rotation.y = h + Math.PI
-      kit.walls.position.set(c.from.x - Math.sin(h) * 15, 1.7, c.from.z - Math.cos(h) * 15)
-    }
+    kit.walls.visible = walking
+    kit.shared.uGate.value = walking ? 1 : 0
+    // Glare is drawn over everything, so it waits until the roof of the tunnel is behind.
+    const clear = walking ? smooth(clamp((gate.z + 0.5 - eye.z) / 3)) : 1
+    kit.glare.visible = clear > 0
+    kit.flare.uniforms.uClear!.value = clear
     lens.position.copy(eye)
     // From above, a squarer window needs a wider lens to keep both goals in.
     const group = (t < 0.5 ? from : to).act === 'team' ? 1 : 0
     s.solo = follow(s.solo, group, 8)
     const squeeze = tall ? 1 : mix(1, Math.max(1, 1.66 / (size.width / size.height)), Math.max(c.marks, s.solo))
-    lens.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(c.fov / 2)) * squeeze))
+    lens.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(c.fov / 2)) * squeeze * (1 + 0.16 * (1 - open))))
     lens.near = c.from.y < 0.5 ? 0.05 : 0.3
     lens.lookAt(tmp.b.copy(eye).add(aim))
     lens.updateProjectionMatrix()

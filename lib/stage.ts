@@ -103,10 +103,13 @@ const above: Cue = {
   tall: shot([-104, 92, 0], [-14, 0, 0], { marks: 1, light: 0.95, fov: 52, act: 'match' }),
 }
 
+/** The players' tunnel, under the near stand. Metres, and seconds to walk it out to the landing shot. */
+export const gate = { x: -20, z: 40.95, wide: 5, high: 3.2, long: 32, walk: 26, time: 3.6 } as const
+
 export const cues: Record<string, Cue> = {
   hero: {
-    wide: shot([-20, 1.9, 37], [4, 15, -24], { fov: 60, act: 'match' }),
-    tall: shot([-20, 1.9, 37], [22, 9, -24], { fov: 72, act: 'match' }),
+    wide: shot([gate.x, 1.9, 37], [4, 15, -24], { fov: 60, act: 'match' }),
+    tall: shot([gate.x, 1.9, 37], [22, 9, -24], { fov: 72, act: 'match' }),
   },
   above,
   ...players,
@@ -148,6 +151,8 @@ export const stage = {
   used: [] as string[],
   /** The intro is still up. The walk out of the tunnel waits for it. */
   waiting: false,
+  /** Called once, as the visitor comes out of the tunnel. */
+  out: null as (() => void) | null,
   /** Set to 1 to send a wave round the crowd. The crowd also starts one itself now and then. */
   wave: 0,
   /** Read the page's camera markers again, after they change without the page changing height. */

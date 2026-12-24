@@ -11,7 +11,7 @@ function Pace({ from }: { from: number }) {
   const seen = useRef({ frames: 0, time: 0, dpr: from })
   useFrame((_, dt) => {
     const s = seen.current
-    if (dt > 0.4) return // waking from rest
+    if (dt > 0.4 || stage.waiting) return // waking from rest, or still behind the intro
     s.frames++
     s.time += dt
     if (s.frames < 50) return
@@ -51,8 +51,9 @@ export default function Scene(props: { lite: boolean; calm: boolean; path: strin
       style={{ pointerEvents: 'none' }}
     >
       <color attach="background" args={['#03081a']} />
-      <Stadium lite={props.lite} calm={props.calm} path={props.path} onReady={props.onReady} onRest={props.onRest} />
+      {/* First, so a change of resolution never undoes the camera the stadium has just set. */}
       <Pace from={dpr} />
+      <Stadium lite={props.lite} calm={props.calm} path={props.path} onReady={props.onReady} onRest={props.onRest} />
     </Canvas>
   )
 }

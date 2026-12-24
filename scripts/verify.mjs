@@ -237,6 +237,26 @@ async function controls(browser) {
   check('No errors while using controls', !noise.length, noise.join('; '))
 }
 
+async function cursor(browser) {
+  const noise = []
+  const page = await open(browser, { viewport: { width: 1280, height: 800 } }, '/work/mediq/', noise)
+  const ball = () => page.$eval('.cursor div', (e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width].map(Math.round) })
+  const ink = () => page.$eval('.cursor canvas', (c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v) => v > 0))
+  const until = (f) => page.waitForFunction(f, null, { timeout: 5000 }).then(() => true, () => false)
+  await page.mouse.move(300, 300)
+  await page.mouse.move(700, 420, { steps: 8 })
+  const streak = await ink()
+  const came = await until(() => { const r = document.querySelector('.cursor div').getBoundingClientRect(); return r.width > 15 && Math.hypot(r.x + r.width / 2 - 717, r.y + r.height / 2 - 441) < 3 })
+  check('A football follows the mouse, with a streak that fades', streak && came && (await page.waitForTimeout(700).then(ink)) === false, `${streak}, ${await ball()}`)
+  const home = await page.getByRole('link', { name: 'Work', exact: true }).first().boundingBox()
+  await page.mouse.click(home.x + home.width / 2, home.y + home.height / 2)
+  check('It does not get in the way of a click', await page.waitForURL('**/#work', { timeout: 6000 }).then(() => true, () => false), page.url())
+  const calm = await open(browser, { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, '/work/mediq/', noise)
+  const touch = await open(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, '/work/mediq/', noise)
+  check('No football with reduced motion or on a phone', !(await calm.locator('.cursor').isVisible()) && !(await touch.locator('.cursor').isVisible()))
+  check('No errors with the football', !noise.length, noise.join('; '))
+}
+
 async function phone(browser) {
   const noise = []
   const page = await open(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }, '/', noise)
@@ -256,7 +276,8 @@ async function scene(browser, plain) {
   const page = await open(browser, { stage: true, viewport: { width: 900, height: 600 } }, '/', noise)
   await page.waitForSelector('.stage[data-ready=true]', { state: 'attached', timeout: 30000 })
   check('3D loads', true)
-  check('The intro opens onto the page by itself', await page.waitForSelector('.intro', { state: 'detached', timeout: 15000 }).then(() => page.evaluate(() => !document.documentElement.dataset.intro), () => false))
+  check('The intro opens onto the page by itself', await page.waitForFunction(() => document.documentElement.dataset.intro === 'walk', null, { timeout: 15000, polling: 30 })
+    .then(() => page.waitForFunction(() => !document.documentElement.dataset.intro && !document.querySelector('.intro') && getComputedStyle(document.querySelector('main')).opacity === '1', null, { timeout: 12000 })).then(() => true, () => false))
   await page.waitForTimeout(6000)
   const before = await page.screenshot({ clip: { x: 500, y: 80, width: 400, height: 420 } })
   await page.mouse.click(860, 110)
@@ -389,7 +410,7 @@ async function scene(browser, plain) {
 }
 
 const [browser, soft, plain] = await Promise.all([chromium.launch(), chromium.launch({ args: gl }), chromium.launch({ args: ['--disable-gpu', '--disable-3d-apis'] })])
-const jobs = { layouts: () => layouts(browser), links: () => links(browser), controls: () => controls(browser), phone: () => phone(browser), scene: () => scene(soft, plain) }
+const jobs = { layouts: () => layouts(browser), links: () => links(browser), controls: () => controls(browser), cursor: () => cursor(browser), phone: () => phone(browser), scene: () => scene(soft, plain) }
 const only = process.argv.slice(2)
 const run = ([n, job]) => job().catch((e) => check(`${n} finished`, false, e.message.split('\n')[0]))
 const chosen = Object.entries(jobs).filter(([n]) => !only.length || only.includes(n))

@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { NIGHT, TIERS, perimeter, type Uniforms } from './ground'
 
-export function crowd(shared: Uniforms, lite: boolean) {
+export function* crowd(shared: Uniforms, lite: boolean) {
   const ring = perimeter(18)
   const total = ring[ring.length - 1]!.s
   const seat = lite ? 1.15 : 0.74
@@ -19,6 +19,7 @@ export function crowd(shared: Uniforms, lite: boolean) {
     const slope = Math.hypot(o1 - o0, h1 - h0)
     const rows = Math.floor(slope / row)
     for (let j = 0; j < rows; j++) {
+      yield
       const f = (j + 0.6) / rows
       const [out, high] = [o0 + (o1 - o0) * f, h0 + (h1 - h0) * f]
       for (let k = 0; k < ring.length - 1; k++) {
@@ -46,6 +47,7 @@ export function crowd(shared: Uniforms, lite: boolean) {
     vertexShader: `
       attribute vec3 at; attribute vec4 seed; uniform float uTime, uCheer, uWide, uFull, uSurge;
       varying vec2 vQ; varying vec3 vPos; varying vec4 vSeed; varying float vUp;
+      ${NIGHT}
       void main() {
         vSeed = seed;
         /* A wave goes round, a few are always on their feet, and everyone jumps for a goal. */
@@ -62,7 +64,7 @@ export function crowd(shared: Uniforms, lite: boolean) {
         vQ = position.xy * vec2(1.0, 1.7) + vec2(0.0, 0.85);
         vec3 p = at + right * position.x * uWide * (0.95 + seed.y * 0.15) + up * (vQ.y * (0.92 + seed.x * 0.14) + hop);
         vPos = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-        if (fract(seed.x * 7.3 + seed.y * 13.7) > uFull) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        if (fract(seed.x * 7.3 + seed.y * 13.7) > uFull || cut(at, 0.5)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       }`,
     fragmentShader: `
       varying vec2 vQ; varying vec3 vPos; varying vec4 vSeed; varying float vUp; uniform float uTime, uCheer; ${NIGHT}

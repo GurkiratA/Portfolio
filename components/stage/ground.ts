@@ -1,11 +1,14 @@
 /** Geometry and materials for the stadium. All of it is made here; there are no model files. */
 import * as THREE from 'three'
-import { lineup } from '@/lib/stage'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { gate, lineup } from '@/lib/stage'
 
 export const SLUGS = Object.keys(lineup)
 
 export const NIGHT = `
-  uniform float uLight, uDay; uniform vec3 uPool;
+  uniform float uLight, uDay, uGate; uniform vec3 uPool;
+  /* The way through the near stand, cut while the visitor walks out of it. */
+  bool cut(vec3 p, float room) { return uGate > 0.5 && abs(p.x - float(${gate.x})) < ${(gate.wide / 2).toFixed(2)} + room && p.y < ${gate.high.toFixed(2)} + room && p.z > 40.0; }
   const vec3 SKY = vec3(0.0065, 0.013, 0.035);
   float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float noise(vec2 p) {
@@ -24,7 +27,7 @@ const WORLD = `
   varying vec3 vPos; varying vec2 vUv;
   void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vPos = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`
 
-export type Uniforms = { uLight: { value: number }; uDay: { value: number }; uTime: { value: number }; uPool: { value: THREE.Vector3 } }
+export type Uniforms = { uLight: { value: number }; uDay: { value: number }; uTime: { value: number }; uPool: { value: THREE.Vector3 }; uGate: { value: number } }
 
 /** Grass, mowing stripes and every line, worked out per pixel so they stay sharp at any distance. */
 export function pitch(shared: Uniforms) {
@@ -165,6 +168,7 @@ export function stands(shared: Uniforms, arc: number) {
       ${NIGHT}
       void main() {
         float d = distance(cameraPosition, vPos);
+        if (cut(vPos, 0.0)) discard;
         vec2 q = vUv / vec2(0.62, 0.86);
         vec2 w = fwidth(q);
         float fine = 1.0 - smoothstep(0.25, 0.9, max(w.x, w.y));
@@ -201,6 +205,7 @@ export function structure(shared: Uniforms, arc: number) {
       ${NIGHT}
       void main() {
         float d = distance(cameraPosition, vPos);
+        if (cut(vPos, 0.0)) discard;
         float rib = smoothstep(0.42, 0.5, abs(fract(vUv.x / 6.5) - 0.5));
         vec3 c = mix(vec3(0.007, 0.012, 0.028), vec3(0.022, 0.034, 0.068), rib);
         float pane = smoothstep(39.4, 39.6, vPos.y) * smoothstep(44.6, 44.4, vPos.y);
@@ -366,7 +371,7 @@ export function floodlights(shared: Uniforms & { uOn: { value: number } }) {
     flareMat: new THREE.ShaderMaterial({
       ...add,
       depthTest: false,
-      uniforms: shared,
+      uniforms: { ...shared, uClear: { value: 1 } },
       vertexShader: `${LIT} attribute vec3 axis; varying float vFace;
         void main() {
           vUv = uv; vLit = lit();
@@ -375,13 +380,13 @@ export function floodlights(shared: Uniforms & { uOn: { value: number } }) {
           v.xy += uv * (7.0 + 9.0 * vFace);
           gl_Position = projectionMatrix * v;
         }`,
-      fragmentShader: `varying float vLit, vFace; varying vec2 vUv;
+      fragmentShader: `varying float vLit, vFace; varying vec2 vUv; uniform float uClear;
         void main() {
           float r = length(vUv);
           float core = exp(-r * r * 26.0), halo = pow(max(1.0 - r, 0.0), 3.0);
           float streak = exp(-abs(vUv.y) * 60.0) * pow(max(1.0 - abs(vUv.x), 0.0), 3.0);
           vec3 c = vec3(0.85, 0.93, 1.0) * core * 0.75 + vec3(0.16, 0.34, 0.85) * halo * 0.20 + vec3(0.35, 0.55, 1.0) * streak * 0.18;
-          gl_FragColor = vec4(c * vLit * vFace, 1.0);
+          gl_FragColor = vec4(c * vLit * vFace * uClear, 1.0);
         }`,
     }),
     beamMat: new THREE.ShaderMaterial({
@@ -549,28 +554,75 @@ export function ball(shared: Uniforms) {
   }
 }
 
-/** The players' tunnel, open at the pitch end. Seen only while the visitor walks out. */
-export function tunnel(shared: Uniforms) {
-  const geometry = new THREE.BoxGeometry(5.4, 3.4, 22, 1, 1, 22)
-  // Keep the walls, floor and ceiling; drop both ends.
-  const index = Array.from(geometry.index!.array)
-  const kept = geometry.groups.filter((g) => g.materialIndex! < 4).flatMap((g) => index.slice(g.start, g.start + g.count))
-  geometry.setIndex(kept)
-  geometry.clearGroups()
+/** The players' tunnel, open at the pitch end: a strip of turf, ribs, lamps overhead and the name along both walls. */
+export function tunnel(shared: Uniforms, name: string) {
+  const { x, z, wide, high, long } = gate
+  const shell = new THREE.BoxGeometry(wide, high, long).translate(x, high / 2 + 0.02, z + long / 2)
+  // Leave out the wall at the pitch end.
+  const index = Array.from(shell.index!.array)
+  shell.setIndex(shell.groups.filter((g) => g.materialIndex !== 5).flatMap((g) => index.slice(g.start, g.start + g.count)))
+  const ribs: THREE.BufferGeometry[] = []
+  for (let at = 0.16; at < long; at += 3) {
+    for (const s of [-1, 1]) ribs.push(new THREE.BoxGeometry(0.2, high, 0.3).translate(x + s * (wide / 2 - 0.1), high / 2, z + at))
+    ribs.push(new THREE.BoxGeometry(wide, 0.2, 0.3).translate(x, high - 0.1, z + at))
+  }
+  const vertexShader = `varying vec3 vPos, vNor; varying vec2 vUv;
+    void main() { vUv = uv; vPos = position; vNor = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
   return {
-    geometry,
+    geometry: mergeGeometries([shell, ...ribs])!,
     material: new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      uniforms: { ...shared, uMouth: { value: new THREE.Vector3() } },
-      vertexShader: `varying vec3 vObj; void main() { vObj = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `varying vec3 vObj; uniform float uLight;
+      side: THREE.DoubleSide,
+      uniforms: { ...shared, uMap: { value: lettering(name, 2048, 256, '#000', '#fff', 136) } },
+      vertexShader,
+      fragmentShader: `varying vec3 vPos, vNor; varying vec2 vUv; uniform sampler2D uMap; ${NIGHT}
         void main() {
-          float out_ = (vObj.z + 11.0) / 22.0;
-          float spill = exp(-out_ * 7.0) * uLight;
-          float strip = smoothstep(0.10, 0.0, abs(abs(vObj.x) - 2.35)) * step(1.6, vObj.y);
-          vec3 c = vec3(0.004, 0.008, 0.02) + vec3(0.10, 0.18, 0.38) * spill + vec3(0.10, 0.26, 0.85) * strip * 0.9;
+          vec3 n = normalize(vNor), v = cameraPosition - vPos;
+          if (dot(n, v) < 0.0) n = -n;
+          float x = vPos.x - float(${x}), y = vPos.y, deep = vPos.z - ${z.toFixed(2)};
+          float bay = fract((deep - 0.16) / 3.0) - 0.5;
+          /* A lamp in the middle of every bay lights the walls and floor below it. */
+          float lit = 0.30 + 0.95 * exp(-bay * bay * 11.0) * mix(0.55, 1.0, smoothstep(0.0, 3.0, y));
+          float rib = step(0.5, abs(n.z)) + step(abs(bay), 0.5) * step(0.449, abs(bay)) * step(n.y, 0.5);
+          vec3 c; float own = 0.0;
+          if (n.y > 0.5) {
+            /* Turf down the middle, rubber either side. */
+            float turf = step(abs(x), 1.45), edge = smoothstep(0.045, 0.03, abs(abs(x) - 1.38));
+            float blade = noise(vPos.xz * vec2(70.0, 26.0));
+            c = mix(vec3(0.020, 0.024, 0.036), mix(vec3(0.010, 0.085, 0.034), vec3(0.015, 0.120, 0.046), step(0.5, fract(deep / 3.0))) * (0.7 + 0.6 * blade), turf);
+            c = mix(c, vec3(0.62, 0.70, 0.82), edge);
+            /* The lamps shine back off the rubber. */
+            own = (1.0 - turf) * 0.16 * exp(-bay * bay * 60.0);
+          } else if (n.y < -0.5) {
+            c = vec3(0.018, 0.026, 0.05);
+            own = smoothstep(0.075, 0.06, abs(bay)) * smoothstep(1.5, 1.46, abs(x)) * 1.5;
+          } else {
+            c = mix(vec3(0.010, 0.028, 0.105), vec3(0.030, 0.042, 0.075), smoothstep(2.42, 2.46, y));
+            c = mix(c, vec3(0.009, 0.013, 0.028), smoothstep(0.92, 0.90, y));
+            float ink = texture2D(uMap, vec2(vPos.z * sign(x) / 8.8, (y - 1.14) / 1.1)).r * step(1.14, y) * step(y, 2.24) * step(abs(n.z), 0.5);
+            c = mix(c, vec3(0.62, 0.72, 0.92), ink);
+            /* Two lines of light run the whole way out. */
+            float strip = max(smoothstep(0.022, 0.012, abs(y - 1.0)), smoothstep(0.022, 0.012, abs(y - 2.36)));
+            c += vec3(0.05, 0.22, 0.95) * strip * 1.3 / lit;
+          }
+          c = mix(c, vec3(0.030, 0.044, 0.085), min(rib, 1.0) * step(n.y, 0.5));
+          c = c * lit * mix(1.15, 2.6, uDay) + own * vec3(0.80, 0.90, 1.0);
+          /* The ground outside spills in at the mouth. */
+          float spill = exp(-deep * 0.34) * uLight;
+          c += (c * 2.0 + vec3(0.05, 0.08, 0.14)) * spill * mix(vec3(0.8, 0.95, 1.25), vec3(3.0, 2.9, 2.6), uDay);
+          c *= mix(0.55, 1.0, smoothstep(0.0, 0.5, min(abs(abs(x) - ${(wide / 2).toFixed(2)}) + step(0.5, abs(n.x)), y + step(0.5, n.y))));
           gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
+        }`,
+    }),
+    /** The brightness of the ground, seen from the dark. It thins out as the visitor gets there. */
+    mouth: new THREE.PlaneGeometry(wide, high).translate(x, high / 2, z),
+    glow: new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: shared, vertexShader,
+      fragmentShader: `varying vec3 vPos; varying vec2 vUv; uniform float uLight, uDay;
+        void main() {
+          float far = smoothstep(1.0, 17.0, cameraPosition.z - vPos.z);
+          vec2 p = (vUv - vec2(0.5, 0.45)) * vec2(1.5, 1.3);
+          gl_FragColor = vec4(mix(vec3(0.36, 0.52, 0.86), vec3(0.75, 0.74, 0.66), uDay) * exp(-dot(p, p) * 2.6) * far * uLight * 0.85, 1.0);
         }`,
     }),
   }

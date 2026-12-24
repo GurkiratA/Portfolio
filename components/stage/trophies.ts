@@ -58,7 +58,7 @@ const ramp = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t)
 }
 
-export function trophies(shared: Uniforms) {
+export function* trophies(shared: Uniforms) {
   const group = new THREE.Group()
   const metal = (tint: [number, number, number], kind: number) => new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
@@ -117,8 +117,10 @@ export function trophies(shared: Uniforms) {
   const winner = new THREE.Group()
   const gilt = metal(gold, 1)
   const base = curve([[0, 0], [0.18, 0], [0.186, 0.02], [0.183, 0.04], [0.18, 0.09], [0.176, 0.15], [0.168, 0.165], [0.15, 0.175], [0.14, 0.2]], 0.1)
+  yield
   winner.add(new THREE.Mesh(wound(160, 72, (v) => base(v)), gilt))
   const outline = curve([[0.142, 0.17], [0.118, 0.26], [0.095, 0.37], [0.088, 0.46], [0.098, 0.56], [0.122, 0.65], [0.148, 0.73], [0.15, 0.8], [0.1, 0.86]])
+  yield
   winner.add(new THREE.Mesh(wound(160, 160, (v, a) => {
     const [r, y] = outline(v)
     const free = ramp(0.17, 0.3, y)
@@ -141,8 +143,11 @@ export function trophies(shared: Uniforms) {
     winner.add(head)
     // One arm passes low round the globe and the other reaches over it.
     const thin = (a: number, b: number) => (t: number) => a + (b - a) * t
+    yield
     winner.add(new THREE.Mesh(tube([on(-1.05, -0.35, 1.02), on(-0.62, -0.7, 1.1), on(-0.15, -0.95, 1.07), on(0.32, -1.05, 1.03)], thin(0.034, 0.013)), gilt))
+    yield
     winner.add(new THREE.Mesh(tube([on(-1.05, 0.35, 1.02), on(-0.62, 0.72, 1.1), on(-0.3, 1.2, 1.07), on(-0.1, 1.7, 1.03)], thin(0.034, 0.013)), gilt))
+    yield
     winner.add(new THREE.Mesh(tube([on(-1.0, -0.4, 0.9), on(-0.86, 0, 1.0), on(-1.0, 0.4, 0.9)], () => 0.042), gilt))
   }
 
@@ -151,6 +156,7 @@ export function trophies(shared: Uniforms) {
   const runner = new THREE.Group()
   const steel = metal(silver, 0)
   const urn = curve([[0, 0], [0.165, 0], [0.17, 0.018], [0.155, 0.035], [0.12, 0.05], [0.075, 0.085], [0.058, 0.125], [0.07, 0.15], [0.062, 0.17], [0.12, 0.205], [0.21, 0.28], [0.252, 0.38], [0.258, 0.48], [0.242, 0.58], [0.216, 0.66], [0.206, 0.76], [0.208, 0.88], [0.222, 1.0], [0.25, 1.065], [0.244, 1.075], [0.215, 1.02], [0.196, 0.85], [0.19, 0.7], [0, 0.55]])
+  yield
   runner.add(new THREE.Mesh(wound(160, 96, (v) => urn(v)), steel))
   for (const [y, r] of [[0.675, 0.216], [0.955, 0.219]] as const) {
     const bead = new THREE.Mesh(new THREE.TorusGeometry(r, 0.006, 10, 80).rotateX(Math.PI / 2), steel)
@@ -159,6 +165,7 @@ export function trophies(shared: Uniforms) {
   }
   for (const s of [1, -1]) {
     const ear = [[0.21, 0.95], [0.262, 1.02], [0.35, 1.085], [0.44, 1.06], [0.472, 0.94], [0.45, 0.79], [0.39, 0.63], [0.32, 0.5], [0.24, 0.415]].map(([x, y]) => new THREE.Vector3(s * x!, y!, 0))
+    yield
     runner.add(new THREE.Mesh(tube(ear, (t) => 0.017 + 0.009 * Math.sin(t * Math.PI), 1.7), steel))
   }
 

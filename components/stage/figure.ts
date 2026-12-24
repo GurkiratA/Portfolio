@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three'
 import { NIGHT, type Uniforms } from './ground'
+import type { Steps } from './steps'
 
 type V = readonly [number, number, number]
 
@@ -77,14 +78,17 @@ const person = (x: number, y: number, z: number) => {
 }
 
 /** Turn a solid described by distances into triangles, `step` metres apart. */
-export function solidify(f: (x: number, y: number, z: number) => number, from: V, to: V, step: number, mirrored: boolean) {
+export function* solidify(f: (x: number, y: number, z: number) => number, from: V, to: V, step: number, mirrored: boolean): Steps<{ position: number[]; normal: number[]; index: number[] }> {
   const n = [0, 1, 2].map((i) => Math.ceil((to[i]! - from[i]!) / step) + 1) as [number, number, number]
   const start = from.map((v, i) => (v + to[i]!) / 2 - ((n[i]! - 1) * step) / 2) as [number, number, number]
   const at = (i: number, j: number, k: number) => (k * n[1] + j) * n[0] + i
   const field = new Float32Array(n[0] * n[1] * n[2])
-  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) {
-    const twin = n[0] - 1 - i
-    field[at(i, j, k)] = mirrored && twin < i ? field[at(twin, j, k)]! : f(start[0] + i * step, start[1] + j * step, start[2] + k * step)
+  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) {
+    if (j % 24 === 0) yield
+    for (let i = 0; i < n[0]; i++) {
+      const twin = n[0] - 1 - i
+      field[at(i, j, k)] = mirrored && twin < i ? field[at(twin, j, k)]! : f(start[0] + i * step, start[1] + j * step, start[2] + k * step)
+    }
   }
   const position: number[] = []
   const normal: number[] = []
@@ -93,6 +97,7 @@ export function solidify(f: (x: number, y: number, z: number) => number, from: V
   const E = step * 0.4
   const corner = [0, 1, 2, 3, 4, 5, 6, 7].map((c) => [c & 1, (c >> 1) & 1, (c >> 2) & 1] as const)
   for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) {
+    if (i === 0 && j % 24 === 0) yield
     const v = corner.map(([a, b, c]) => field[at(i + a, j + b, k + c)]!)
     const inside = v.filter((d) => d < 0).length
     if (!inside || inside === 8) continue
@@ -115,6 +120,7 @@ export function solidify(f: (x: number, y: number, z: number) => number, from: V
   }
   // One square for every grid edge the surface crosses.
   for (let k = 1; k < n[2] - 1; k++) for (let j = 1; j < n[1] - 1; j++) for (let i = 1; i < n[0] - 1; i++) {
+    if (i === 1 && j % 24 === 1) yield
     const here = field[at(i, j, k)]! < 0
     const quad = (a: number, b: number, c: number, d: number, there: boolean) => {
       if (here === there) return
@@ -133,10 +139,11 @@ const ramp = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t)
 }
 
-function body(step: number) {
-  const { position, normal, index } = solidify(person, [-0.66, -0.02, -0.19], [0.66, 1.84, 0.23], step, true)
+function* body(step: number): Steps<THREE.InstancedBufferGeometry> {
+  const { position, normal, index } = yield* solidify(person, [-0.66, -0.02, -0.19], [0.66, 1.84, 0.23], step, true)
   const bones = new Float32Array((position.length / 3) * 2)
   for (let i = 0; i < position.length / 3; i++) {
+    if (i % 2000 === 0) yield
     const [x, y, z] = [position[i * 3]!, position[i * 3 + 1]!, position[i * 3 + 2]!]
     const a = Math.abs(x)
     // How much of each point belongs to the arm and the leg on its side.
@@ -181,9 +188,9 @@ export const still = (): Pose => ({ x: 0, y: 0, z: 0, face: 0, size: 0, stride: 
 const SKIN = [0xc98d63, 0x8a5636, 0xe0ac84, 0x6b4028, 0xb87a50, 0xd69c70, 0x9b6240]
 const HAIR = [0x0c0a0a, 0x17100c, 0x2a1a10, 0x0a0a0c, 0x3a2415, 0x120d0a, 0x1c1210]
 
-export function team(shared: Uniforms, blues: { no: number; name: string }[], reds: number, lite: boolean) {
+export function* team(shared: Uniforms, blues: { no: number; name: string }[], reds: number, lite: boolean) {
   const count = blues.length + reds
-  const geometry = body(lite ? 0.019 : 0.0125)
+  const geometry = yield* body(lite ? 0.019 : 0.0125)
   const place = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4)
   const move = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4)
   const more = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4)
