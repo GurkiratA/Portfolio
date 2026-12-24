@@ -628,5 +628,5 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
   back.add(ground.group)
   const air = new THREE.Group()
   air.add(sparks, confetti)
-  return { body, back, fit: ground.fit, air, flag, person, time, burst, sparks, show: walkout(keep, gl, time, badge), dispose: () => trash.forEach((x) => x.dispose()) }
+  return { body, back, burn: ground.burn, air, flag, person, time, burst, sparks, show: walkout(keep, gl, time, badge), dispose: () => trash.forEach((x) => x.dispose()) }
 }

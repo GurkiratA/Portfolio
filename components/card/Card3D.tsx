@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { asset, site } from '@/lib/site'
 import { Guard } from '../stage/Scene'
 import { TALL, build } from './model'
-import { END, REVEAL } from './timing'
+import { END, REVEAL, near } from './timing'
 import { LENS } from './walkout'
 
 /** `intro` is seconds into the walkout, or -1 when it isn't running. */
@@ -14,9 +14,12 @@ export type Pose = { turn: number; tiltX: number; tiltY: number; burst: number; 
 type Props = { pose: RefObject<Pose>; frame: RefObject<HTMLElement | null>; calm: boolean; onReady: () => void; onReveal: () => void; onFail: () => void }
 
 const FOV = 26
+/** The hall is seen from low down, just above the stage. */
+const LOW = -1.75
 
 function Model({ pose, frame, calm, onReady, onReveal, onFail }: Props) {
-  const { gl, scene, camera, size } = useThree()
+  const { gl, scene, camera, size, setDpr } = useThree()
+  const pace = useRef({ frames: 0, time: 0 })
   const [kit, setKit] = useState<ReturnType<typeof build> | null>(null)
   const place = useRef({ dist: 12, y: 0 })
 
@@ -59,6 +62,15 @@ function Model({ pose, frame, calm, onReady, onReveal, onFail }: Props) {
 
   useFrame((state, dt) => {
     if (!kit) return
+    // A device that can't keep up gets a softer picture instead of a jerky one.
+    const slow = pace.current
+    slow.frames++
+    slow.time += Math.min(dt, 0.25)
+    if (slow.time > 1.2) {
+      const dpr = state.gl.getPixelRatio()
+      if (slow.time / slow.frames > 1 / 40 && dpr > 0.8) setDpr(Math.max(0.8, dpr * 0.78))
+      pace.current = { frames: 0, time: 0 }
+    }
     const p = pose.current
     if (!calm) kit.time.value += Math.min(dt, 0.05)
     else kit.time.value = 1.2
@@ -84,9 +96,15 @@ function Model({ pose, frame, calm, onReady, onReveal, onFail }: Props) {
       view.fov = fov
       view.updateProjectionMatrix()
     }
+    // The camera stands low while its lens looks up, so the card stays square to the screen and in line with its button.
+    const eye = shown ? y + LOW : 0
+    const tall = 2 * dist * Math.tan(THREE.MathUtils.degToRad(FOV / 2))
+    const { width, height } = state.size
+    if (shown) view.setViewOffset(width, height, 0, (eye / tall) * height, width, height)
+    else if (view.view) view.clearViewOffset()
     // The landing shakes the camera a little.
     const jolt = shown ? Math.exp(-since * 5) * 0.07 : 0
-    view.position.set(Math.sin(since * 47) * jolt, Math.cos(since * 39) * jolt, dist)
+    view.position.set(Math.sin(since * 47) * jolt, eye + Math.cos(since * 39) * jolt, dist)
     kit.show.group.position.z = dist
     kit.show.flash.position.set(view.position.x, view.position.y, dist - 1)
     kit.show.wave.position.set(0, y, -0.8)
@@ -95,14 +113,16 @@ function Model({ pose, frame, calm, onReady, onReveal, onFail }: Props) {
     const open = 1 - (1 - Math.min(Math.max(since, 0) / 1.1, 1)) ** 3
     kit.flag.scale.set(0.05 + 0.95 * open, 1, 0.2 + 0.8 * open)
     const turn = THREE.MathUtils.degToRad(p.turn)
-    kit.body.position.set(0, y + (calm ? 0 : Math.sin(t * 1.1) * 0.035), 0)
+    // Coming closer must not move the card off its button, so its height follows the line of sight.
+    const close = near(p.turn)
+    kit.body.position.set(0, eye + (y - eye) / close + (calm ? 0 : Math.sin(t * 1.1) * 0.035), dist * (1 - 1 / close))
     kit.body.rotation.set(calm ? 0 : p.tiltX * 0.2, turn + (calm ? 0 : p.tiltY * 0.32 + Math.sin(t * 0.7) * 0.05), calm ? 0 : Math.sin(t * 0.53) * 0.01)
     // The flag stays on the far side of whichever face is showing, and passes through the card as it turns over.
     kit.flag.position.z = -0.5 * THREE.MathUtils.clamp(Math.cos(kit.body.rotation.y) * 2.5, -1, 1)
     kit.person.position.x = 0.13 + (calm ? 0 : p.tiltY * 0.03)
     // The hall and the air move less than the card, which sets them behind it.
     kit.back.position.y = y
-    kit.fit((dist * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * state.size.width) / state.size.height)
+    kit.burn((tall * width) / height / 2)
     kit.back.rotation.set(calm ? 0 : p.tiltX * 0.05, calm ? 0 : p.tiltY * 0.09, 0)
     kit.air.position.y = y
     kit.burst.value = p.burst < 0 ? 9 : p.burst

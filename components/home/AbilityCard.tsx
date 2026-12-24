@@ -6,7 +6,7 @@ import { card, overall, score } from '@/lib/profile'
 import { asset, site } from '@/lib/site'
 import { stage } from '@/lib/stage'
 import type { Pose } from '../card/Card3D'
-import { REVEAL } from '../card/timing'
+import { REVEAL, near } from '../card/timing'
 
 /** The 3D card is only fetched when someone opens it. */
 const Card3D = dynamic(() => import('../card/Card3D'), { ssr: false })
@@ -88,6 +88,7 @@ export function AbilityCard({ open, onClose }: { open: boolean; onClose: () => v
       const c = el.current
       if (c) {
         c.style.setProperty('--turn', `${v.turn}deg`)
+        c.style.setProperty('--near', near(v.turn).toFixed(4))
         c.style.setProperty('--tilt', `${calm ? 0 : -v.tiltX * 11}deg`)
       }
       Object.assign(pose.current, { turn: v.turn, tiltX: v.tiltX, tiltY: v.tiltY })

@@ -501,7 +501,9 @@ main { overflow-x: clip; }
 /* A picture of the hall, where it can't be drawn in 3D. */
 .card-stage[data-flat='true'] { background: #0c0a05 url('/images/card/hall.webp') 50% 50% / cover; }
 .tcg {
-  --w: min(32rem, 80vw, calc((100dvh - clamp(6.5rem, 21dvh, 11.5rem)) * 0.76));
+  /* Small enough to stand on the stage with the hall around it. */
+  --w: min(32rem, 64vw, calc(max(54dvh, min(18rem, 100dvh - 7rem)) * 0.76));
+  transform: scale(var(--near, 1));
   position: relative;
   width: var(--w);
   aspect-ratio: 0.76;
@@ -522,7 +524,7 @@ main { overflow-x: clip; }
 html:has(.card-stage[open]) { overflow: hidden; }
 /* The words over the scene. The shade keeps them clear of the flag. */
 .card-bar { position: absolute; z-index: 10; pointer-events: none; text-shadow: 0 1px 10px rgb(1 3 10 / 0.9); }
-.card-bar::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgb(1 3 10 / 0.72), transparent); }
+.card-bar::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgb(1 3 10 / 0.85) 25%, transparent); }
 @media (max-width: 40rem) { .card-bar::before { inset: 0 0 -2.5rem; background: linear-gradient(rgb(1 3 10 / 0.8) 35%, transparent); } }
 .card-bar:last-child::before { inset: 0; background: linear-gradient(transparent, rgb(1 3 10 / 0.72)); }
 .card-caps { font-size: clamp(0.75rem, 0.62rem + 0.45vw, 0.9375rem); font-weight: 560; letter-spacing: 0.26em; line-height: 1.6; text-transform: uppercase; color: #f6e8c3; }

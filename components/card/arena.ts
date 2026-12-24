@@ -1,15 +1,16 @@
-/** The hall the card lands in: a gold ribbon coiled over a round stage, two boards, walls of lamps, and fire. */
+/** The hall the card stands in: a gold ribbon coiled over a round stage, two boards, walls of lamps, and fire. */
 import * as THREE from 'three'
 import { paintFlag } from '../stage/flag'
+import { fire } from './fire'
 import { crest } from './jewels'
 import { family, type Keep } from './shapes'
 
-/** Height of the floor and of the stage on it, in card units. The card floats just above them. */
-const FLOOR = -2.75
-const TOP = FLOOR + 0.6
+/** Height of the floor and of the stage on it, in card units. The card floats just above the stage. */
+const FLOOR = -3.2
+const TOP = -2.42
 /** Distance to the wall, which curves right round and sweeps up a little towards the sides. */
-const FAR = 14
-const SWEEP = 0.01
+const FAR = 17
+const SWEEP = 0.006
 
 const canvas = (w: number, h: number) => {
   const el = document.createElement('canvas')
@@ -114,7 +115,7 @@ export function arena(keep: Keep, env: THREE.Texture, metal: THREE.Material, rat
     vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec3 vP; uniform float uTime; uniform sampler2D uMarks; ${NOISE}
       void main() {
-        float a = atan(vP.x, -vP.z) * ${FAR.toFixed(1)}, y = vP.y - vP.x * vP.x * ${SWEEP} * step(vP.z, 0.0);
+        float a = atan(vP.x, -vP.z) * ${(FAR / 1.6).toFixed(2)}, y = (vP.y - vP.x * vP.x * ${SWEEP} * step(vP.z, 0.0) - ${FLOOR.toFixed(2)}) / 1.6 - 2.75;
         /* Dark above, with a little haze. */
         vec3 c = vec3(0.004, 0.0035, 0.002) + vec3(0.035, 0.027, 0.010) * exp(-pow((y - 1.0) * 0.55, 2.0)) * (0.5 + 0.7 * noise(vec2(a * 0.3, y * 0.4)));
         /* Lamps in a grid. They come in bright and dim banks. */
@@ -138,39 +139,49 @@ export function arena(keep: Keep, env: THREE.Texture, metal: THREE.Material, rat
         /* The lit wall under it. */
         float low = smoothstep(-1.5, -1.52, y);
         float wash = 0.2 + 0.8 * noise(vec2(a * 0.55, 2.0)) + 0.06 * sin(a * 9.0);
-        c = mix(c, vec3(0.52, 0.43, 0.19) * wash * (0.55 + 0.45 * smoothstep(${FLOOR.toFixed(2)}, -1.5, y)), low);
+        c = mix(c, vec3(0.52, 0.43, 0.19) * wash * (0.55 + 0.45 * smoothstep(-2.75, -1.5, y)), low);
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }`,
   })))
 
   // The floor: dark, polished tiles, with a dashed line up the middle.
-  add(new THREE.PlaneGeometry(32, 28).rotateX(-Math.PI / 2).translate(0, FLOOR, 0), keep(new THREE.ShaderMaterial({
+  add(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2).translate(0, FLOOR, 0), keep(new THREE.ShaderMaterial({
     vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec3 vP; ${NOISE}
       void main() {
         vec2 p = vP.xz;
-        float glare = exp(-pow((p.y + 9.0) * 0.16, 2.0)) * 0.3 + exp(-abs(p.x) * 0.7) * smoothstep(-2.0, 2.5, p.y) * 0.16;
+        float glare = exp(-pow((p.y + 12.0) * 0.13, 2.0)) * 0.3 + exp(-abs(p.x) * 0.7) * smoothstep(2.0, 7.0, p.y) * 0.16;
         vec3 c = vec3(0.006, 0.005, 0.003) + vec3(0.42, 0.31, 0.10) * glare * (0.7 + 0.3 * noise(p * vec2(5.0, 0.8)));
         vec2 tile = abs(fract(vec2(p.x / 2.3 + 0.5, p.y / 1.7)) - 0.5);
         c *= 1.0 - 0.6 * smoothstep(0.485, 0.495, max(tile.x, tile.y));
-        c += vec3(0.95, 0.82, 0.45) * smoothstep(0.035, 0.02, abs(p.x)) * step(fract(p.y * 3.2), 0.6) * smoothstep(-0.7, -0.4, p.y) * 0.8;
+        c += vec3(0.95, 0.82, 0.45) * smoothstep(0.035, 0.02, abs(p.x)) * step(fract(p.y * 3.2), 0.6) * smoothstep(4.0, 4.3, p.y) * 0.8;
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }`,
   })))
 
   // The stage, plain cream with gold edges, and steps up the middle.
-  const middle = -6.4
-  add(new THREE.CylinderGeometry(5.1, 5.35, 0.5, 80).translate(0, FLOOR + 0.27, middle), cream)
-  add(new THREE.CylinderGeometry(5.08, 5.08, 0.02, 80).translate(0, TOP, middle), taupe)
-  for (const [r, y, w] of [[5.12, TOP - 0.03, 0.075], [5.36, FLOOR + 0.05, 0.06]] as const) add(new THREE.TorusGeometry(r, w, 8, 110).rotateX(Math.PI / 2).translate(0, y, middle), gold)
+  const middle = -3.4
+  const high = TOP - FLOOR
+  add(new THREE.CylinderGeometry(6.1, 6.4, high - 0.06, 96).translate(0, FLOOR + high / 2 - 0.02, middle), cream)
+  add(new THREE.CylinderGeometry(6.08, 6.08, 0.02, 96).translate(0, TOP, middle), taupe)
+  for (const [r, y, w] of [[6.12, TOP - 0.05, 0.085], [6.42, FLOOR + 0.06, 0.07]] as const) add(new THREE.TorusGeometry(r, w, 8, 130).rotateX(Math.PI / 2).translate(0, y, middle), gold)
   const tread = matt(0x6f5c2e, { emissive: 0x2a2008, emissiveIntensity: 0.5 })
-  for (let i = 0; i < 4; i++) {
-    const [z, y, wide] = [-0.5 - i * 0.24, FLOOR + 0.07 + i * 0.135, 3.1 - i * 0.1]
-    add(new THREE.BoxGeometry(wide, 0.14, 0.6).translate(0, y, z - 0.2), tread)
-    add(new THREE.BoxGeometry(wide, 0.02, 0.025).translate(0, y + 0.072, z + 0.1), gold)
+  const STEPS = 5
+  for (let i = 0; i < STEPS; i++) {
+    const [z, y, wide] = [3.9 - i * 0.24, FLOOR + 0.05 + ((i + 0.5) * high) / STEPS, 4.1 - i * 0.14]
+    add(new THREE.BoxGeometry(wide, high / STEPS, 0.7).translate(0, y, z - 0.35), tread)
+    add(new THREE.BoxGeometry(wide, 0.02, 0.025).translate(0, y + high / STEPS / 2, z), gold)
   }
+
+  // The card's shadow.
+  add(new THREE.PlaneGeometry(5.4, 3).rotateX(-Math.PI / 2).translate(0, TOP + 0.025, 0), keep(new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexShader: PLAIN,
+    fragmentShader: 'varying vec2 vUv; void main() { float r = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(0.0, 0.0, 0.0, 0.75 * pow(max(1.0 - r, 0.0), 1.3)); }',
+  })))
 
   /** A flat band that follows a line. `out` says which way its gold side looks at each point. */
   const ribbon = (points: THREE.Vector3[], out: THREE.Vector3[], high: number) => {
@@ -214,20 +225,20 @@ export function arena(keep: Keep, env: THREE.Texture, metal: THREE.Material, rat
   }
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
   const [line, way] = [[] as THREE.Vector3[], [] as THREE.Vector3[]]
-  // One foot on the stage, up behind the card, then round and round and out at the top.
-  for (const [p, o] of [[v(2.1, TOP + 0.1, -5.3), v(0.1, 0, -1)], [v(-0.3, -1.45, -6.2), v(-0.15, 0, -1)], [v(-3.0, -0.4, -7.6), v(-0.5, 0, -0.9)]] as const) {
+  // One foot on the stage, up behind the card, then round and round over it and out at the top.
+  for (const [p, o] of [[v(3.5, TOP - 0.9, -3.3), v(0.1, 0, -1)], [v(0.2, -1.5, -4.6), v(-0.1, 0, -1)], [v(-2.7, 0.1, -5.4), v(-0.35, 0, -1)]] as const) {
     line.push(p)
     way.push(o)
   }
   for (let i = 0; i <= 28; i++) {
     const u = i / 28
-    const turn = -Math.PI * 0.62 + u * Math.PI * 2 * 2.3
-    const r = 4.9 + u * 1.1
-    line.push(v(Math.sin(turn) * r, 0.75 + u * 4.3 + Math.sin(turn) * 0.22, -7 + Math.cos(turn) * r * 0.66))
+    const turn = -Math.PI * 0.62 + u * Math.PI * 2 * 2
+    const r = 5.3 + u * 1.2
+    line.push(v(Math.sin(turn) * r, 2.75 + u * 4.2 + Math.sin(turn) * 0.25, -3.4 + Math.cos(turn) * r * 0.66))
     way.push(v(Math.sin(turn), -0.18, Math.cos(turn)))
   }
-  ribbon(line, way, 1.12)
-  ribbon([v(-2.1, TOP + 0.1, -5.5), v(0.5, -1.4, -6.5), v(3.2, -0.2, -7.6), v(4.9, 1.6, -7.4)], [v(-0.1, 0, -1), v(0.15, 0, -1), v(0.5, 0, -0.9), v(1, 0, -0.3)], 1.0)
+  ribbon(line, way, 1.25)
+  ribbon([v(-3.5, TOP - 0.9, -3.6), v(0.1, -1.5, -5), v(3, 0.1, -5.8), v(4.6, 2, -6), v(5.6, 4.6, -5.4)], [v(-0.1, 0, -1), v(0.1, 0, -1), v(0.35, 0, -1), v(0.5, 0, -0.9), v(0.65, 0, -0.75)], 1.1)
 
   // A board on each side: the rating, the crest and the flag.
   const [face, c] = canvas(400, 960)
@@ -251,7 +262,7 @@ export function arena(keep: Keep, env: THREE.Texture, metal: THREE.Material, rat
     badge.position.set(0, -0.02, 0.07)
     badge.scale.setScalar(0.78)
     board.add(badge)
-    board.position.set(s * 4, TOP + 1.6, -3.7)
+    board.position.set(s * 4.15, TOP + 1.6, -0.7)
     board.rotation.y = s * -0.42
     group.add(board)
   }
@@ -271,52 +282,35 @@ export function arena(keep: Keep, env: THREE.Texture, metal: THREE.Material, rat
     add(new THREE.CylinderGeometry(0.15, 0.1, 0.3, 20), matt(0x2b2413, { metalness: 0.8, roughness: 0.4 }), lamp)
     add(new THREE.CylinderGeometry(0.125, 0.125, 0.02, 20).translate(0, 0.16, 0), bulb, lamp)
     add(new THREE.PlaneGeometry(1.6, 5).translate(0, 2.65, 0), beam, lamp)
-    lamp.position.set(s * 4.75, TOP + 0.2, -4.2)
+    lamp.position.set(s * 5.55, TOP + 0.2, -1.6)
     lamp.rotation.set(0.1, 0, s * -0.42)
     group.add(lamp)
   }
 
-  // Fire: a jet on each side that goes up every few seconds, and whenever the card lands on a face.
-  const jets = [-1, 1].map((s) => {
-    const jet = add(new THREE.PlaneGeometry(3.4, 3.9).translate(0, 1.95, 0), keep(new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      // The colour adds light, and the alpha hides what is behind the hottest part.
-      premultipliedAlpha: true,
-      blending: THREE.CustomBlending,
-      blendSrc: THREE.OneFactor,
-      blendDst: THREE.OneMinusSrcAlphaFactor,
-      uniforms: { uTime: time, uBurst: burst },
-      vertexShader: PLAIN,
-      fragmentShader: `varying vec2 vUv; uniform float uTime, uBurst; ${NOISE}
-        void main() {
-          float t = mod(uTime, 6.0);
-          float on = max(smoothstep(0.0, 0.5, t) * smoothstep(3.4, 2.2, t), smoothstep(0.0, 0.25, uBurst) * smoothstep(2.6, 1.4, uBurst));
-          vec2 p = vec2((vUv.x - 0.5) * 3.4, vUv.y * 3.9 / max(on, 0.05));
-          float lick = fbm(vec2(p.x * 1.7 + ${s.toFixed(1)}, p.y * 1.25 - uTime * 3.4)) - 0.5;
-          p.x += lick * 0.75 * smoothstep(0.2, 2.2, p.y);
-          /* A thin jet that opens into a ball of flame. */
-          float wide = 0.05 + 0.62 * smoothstep(0.7, 2.2, p.y) * smoothstep(3.7, 2.4, p.y);
-          float edge = wide + lick * 0.6 * smoothstep(0.3, 1.8, p.y) - abs(p.x);
-          float fine = fbm(vec2(p.x * 4.5, p.y * 3.0 - uTime * 5.0)) - 0.5;
-          edge += fine * 0.42 * smoothstep(0.4, 1.8, p.y);
-          float body = smoothstep(-0.02, 0.14, edge) * smoothstep(3.6, 2.6, p.y) * smoothstep(0.0, 0.08, p.y);
-          float heat = smoothstep(0.02, 0.6, edge + 0.09 * smoothstep(1.0, 0.2, p.y)) * smoothstep(3.5, 1.9, p.y);
-          vec3 c = mix(vec3(0.80, 0.035, 0.008), vec3(1.0, 0.27, 0.04), smoothstep(0.0, 0.4, heat));
-          c = mix(c, vec3(1.0, 0.88, 0.62), smoothstep(0.35, 0.95, heat));
-          vec2 g = vec2((vUv.x - 0.5) * 3.4, vUv.y * 3.9 - 2.1 * on);
-          float halo = exp(-dot(g, g) * 1.3) * (1.0 - smoothstep(0.75, 1.0, abs(vUv.x - 0.5) * 2.0)) * smoothstep(1.0, 0.85, vUv.y);
-          gl_FragColor = vec4(c * body * on + vec3(1.0, 0.07, 0.02) * halo * on * 0.34, body * on * 0.92);
-          #include <colorspace_fragment>
-        }`,
-    })))
-    jet.renderOrder = 1
+  // Fire goes up every few seconds, and whenever the card lands on a face: flames outside the boards, and a
+  // fountain of sparks on each side of the card. The flames light what is around them.
+  const flames = fire(keep, time, burst)
+  const jets = [-1, 1, -2, 2].map((n) => {
+    const jet = Math.abs(n) === 1 ? flames.jet(n * 1.7) : flames.fountain(n)
+    group.add(jet)
     return jet
   })
+  const lights = [-1, 1].map(() => {
+    const l = new THREE.PointLight(0xff7a22, 0, 11, 1.6)
+    group.add(l)
+    return l
+  })
+  const pool = keep(new THREE.ShaderMaterial({
+    ...light,
+    uniforms: { uOn: { value: 0 } },
+    vertexShader: PLAIN,
+    fragmentShader: 'varying vec2 vUv; uniform float uOn; void main() { float r = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.0, 0.36, 0.07) * pow(max(1.0 - r, 0.0), 2.0) * uOn * 0.7, 1.0); }',
+  }))
+  const pools = jets.map(() => add(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), pool))
 
   // Smoke that lies along the floor.
   for (const s of [-1, 1]) {
-    const smoke = add(new THREE.PlaneGeometry(6.4, 1.3).translate(s * 4.6, FLOOR + 0.66, -0.3), keep(new THREE.ShaderMaterial({
+    const smoke = add(new THREE.PlaneGeometry(8, 1.4).translate(s * 6, FLOOR + 0.71, 3.3), keep(new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       uniforms: { uTime: time },
@@ -332,12 +326,22 @@ export function arena(keep: Keep, env: THREE.Texture, metal: THREE.Material, rat
     smoke.renderOrder = 2
   }
 
-  /** Keep the fire in view: beside the boards on a wide screen, small and at the card's feet on a phone. */
-  const fit = (half: number) => jets.forEach((jet, i) => {
-    const s = i ? 1 : -1
-    if (half > 3.6) jet.position.set(s * Math.min(5.75, half * 1.12), FLOOR, -4.1)
-    else jet.position.set(s * half * 0.72, FLOOR, 1)
-    jet.scale.setScalar(half > 3.6 ? 1.12 : 0.42)
-  })
-  return { group, fit }
+  /** Burn, and keep the sparks in view: `half` is half the width that shows, level with the card. */
+  const burn = (half: number) => {
+    const on = flames.level()
+    pool.uniforms.uOn!.value = on
+    jets.forEach((jet, i) => {
+      const s = i % 2 ? 1 : -1
+      if (i < 2) jet.position.set(s * 5.45, TOP, -1.9)
+      else jet.position.set(s * Math.min(2.85, half * 0.82), TOP, 1.2)
+      jet.scale.setScalar(i < 2 ? 1.15 : 1)
+      pools[i]!.position.set(jet.position.x, TOP + 0.03, jet.position.z)
+      pools[i]!.scale.setScalar(i < 2 ? 5 : 1.8)
+    })
+    lights.forEach((l, i) => {
+      l.position.set((i ? 1 : -1) * 4.9, 0.1, 0.6)
+      l.intensity = on * 16
+    })
+  }
+  return { group, burn }
 }
