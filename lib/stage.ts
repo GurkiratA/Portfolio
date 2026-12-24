@@ -40,7 +40,7 @@ const lens = part('lens', 0.8, -0.66)
 const core = part('core', 1, -0.6)
 
 export const cues: Record<string, Cue> = {
-  hero: { wide: pose({ x: 0.56, y: 0.02, size: 0.76, ry: -0.52, rx: 0.14 }), tall: pose({ x: 0.34, y: 0.5, size: 0.7, ry: -0.42 }) },
+  hero: { wide: pose({ x: 0.78, y: -0.3, size: 0.78, ry: -0.52, rx: 0.14 }), tall: pose({ x: -0.42, y: 0.42, size: 0.66, ry: 0.42 }) },
   apart: { wide: pose({ apart: 1, size: 0.42, ry: -1.04, rx: 0.16, x: 0.02, y: -0.1, iris: 0.55 }), tall: pose({ apart: 1, size: 0.36, ry: -0.92, rx: 0.5, y: 0.08, iris: 0.55 }) },
   ring, iris, lens, core,
   'ring-out': dim(ring), 'iris-out': dim(iris), 'lens-out': dim(lens), 'core-out': dim(core),

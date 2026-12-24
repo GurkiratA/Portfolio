@@ -26,7 +26,8 @@ npm run dev
 | Projects and case studies | `lib/projects.ts` |
 | Experience, skills, awards, certificates | `lib/profile.ts` |
 | Resume | Replace `public/files/Gurkirat-Singh-Ater-Resume.pdf` |
-| Headshot | Replace `public/images/profile/gurkirat-singh-ater.webp` (4:5) |
+| Portrait | Replace `public/images/profile/gurkirat-singh-ater-cutout.webp`, a cut-out with a transparent background, 792 by 1400 |
+| Ability card | `card` in `lib/profile.ts` |
 | Screenshots | `public/images/projects/<project>/`. Each has a full size and a `-900.webp` version |
 
 `docs/CONTENT.md` records where each claim comes from. Update it when the content changes.
@@ -48,10 +49,10 @@ Any static host works: build with `npm run build` and publish `out/`. Set these 
 | `NEXT_PUBLIC_SITE_URL` | `https://example.com` | Correct link previews and sitemap |
 | `NEXT_PUBLIC_BASE_PATH` | `/Portfolio` | Only when served from a sub-path, such as a GitHub Pages project site |
 
-On Vercel, import the repository and set only the first one.
+On Vercel, import the repository and leave every setting as it is. The address is filled in for you.
 
 ## Credits
 
-- Design ideas, not code or assets, came from [bricelab.dev](https://bricelab.dev) by Brice Deguigne (by way of the 3D Atrium template by Pavan Joshi) and [therishithakor.com](https://therishithakor.com).
+- Design ideas, not code or assets, came from [bricelab.dev](https://bricelab.dev) by Brice Deguigne (by way of the 3D Atrium template by Pavan Joshi) and [therishithakor.com](https://therishithakor.com), which inspired the cut-out portrait and the ability card. The card's artwork and code are original.
 - Typeface: Archivo, SIL Open Font License (`docs/ARCHIVO-OFL.txt`).
 - J.A.R.V.I.S. extends the open-source project by Aditya Dewaskar (MIT), and M.E.D.I.Q. builds on the same engine. Both pages say so.
