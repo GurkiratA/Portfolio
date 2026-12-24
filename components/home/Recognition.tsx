@@ -13,9 +13,9 @@ const stagePhoto: Shot = {
 
 export function Recognition() {
   return (
-    <section id="recognition" aria-labelledby="recognition-title" className="relative border-t border-line bg-midnight">
+    <section id="recognition" aria-labelledby="recognition-title" className="ground">
       <div className="frame py-24 lg:py-32">
-        <h2 id="recognition-title" className="wide text-title">Recognition</h2>
+        <h2 id="recognition-title" className="kit text-title">Recognition</h2>
         <div className="mt-14 grid gap-x-10 gap-y-10 lg:grid-cols-12">
           <figure className="lg:col-span-8">
             <Picture shot={stagePhoto} sizes="(min-width: 1024px) 62vw, 92vw" className="h-auto w-full rounded-md" />
@@ -23,13 +23,15 @@ export function Recognition() {
           </figure>
           <div className="flex flex-col gap-10 lg:col-span-4">
             <div>
-              <h3 className="semi text-head">First place</h3>
+              <p aria-hidden="true" className="number">1st</p>
+              <h3 className="semi mt-3 text-head">First place</h3>
               <p className="mt-2 text-white">Experience Ventures Hackathon, 2026</p>
               <p className="mt-2">Conestoga College. The win qualified the Vela team for the national event in Calgary.</p>
               <p className="mt-3"><Link href="/work/vela/" className="link">Read about Vela</Link></p>
             </div>
             <div className="border-t border-line pt-8">
-              <h3 className="semi text-head">Second place</h3>
+              <p aria-hidden="true" className="number">2nd</p>
+              <h3 className="semi mt-3 text-head">Second place</h3>
               <p className="mt-2 text-white">Hacktoberfest Hack Day, 2026</p>
               <p className="mt-2">Hosted by Hacktoberfest Guelph and GDG on Campus Guelph, with the M.E.D.I.Q. team.</p>
               <p className="mt-3"><Link href="/work/mediq/" className="link">Read about M.E.D.I.Q.</Link></p>

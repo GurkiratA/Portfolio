@@ -182,19 +182,27 @@ export const education = {
   years: '2025 to 2030',
 }
 
-/** The trading card behind the portrait. A mark is a hackathon placing; there are no self-given scores. */
+/**
+ * The trading card behind the portrait. A row's score is the number of projects on this
+ * site that use the skill, out of all of them, so nothing on the card is a self-given rating.
+ */
 export const card = {
-  stage: 'Builder',
-  type: 'Software and AI',
+  rows: [
+    { name: 'Web Development', used: ['vela', 'mediq', 'holohand', 'jarvis', 'vital'] },
+    { name: 'AI Systems', used: ['mediq', 'holohand', 'jarvis', 'vital'] },
+    { name: 'Computer Vision', used: ['vela', 'mediq', 'holohand'] },
+    { name: '3D Graphics', used: ['mediq', 'holohand', 'jarvis'] },
+  ],
+  foot: [
+    { label: 'studies', value: 'U of Guelph' },
+    { label: 'class of', value: '2030' },
+    { label: 'co-op', value: 'OPS, 2027' },
+  ],
+  /** On the back. A mark is a hackathon placing. */
   moves: [
     { name: 'Measure', text: 'Vela sizes a warning sign from one photo.', mark: '1st' },
     { name: 'Ask First', text: 'M.E.D.I.Q. can’t save until a clinician agrees.', mark: '2nd' },
     { name: 'Open Hand', text: 'HoloHand pulls a hologram apart by gesture.', mark: '' },
     { name: 'Voice Lock', text: 'J.A.R.V.I.S. ignores voices it doesn’t know.', mark: '' },
-  ],
-  foot: [
-    { label: 'Trains at', value: 'U of Guelph' },
-    { label: 'Class of', value: '2030' },
-    { label: 'Co-op', value: 'Ontario Public Service' },
   ],
 }

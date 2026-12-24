@@ -9,7 +9,7 @@ export function Footer() {
         <div className="max-w-md">
           <p className="semi text-white" translate="no">{site.name}</p>
           <p className="mt-2 text-[0.9375rem]">
-            The instrument on this site is drawn in code. All product screenshots are of the real apps, and every patient in them is fictional.
+            The stadium on this site is drawn in code. All product screenshots are of the real apps, and every patient in them is fictional.
           </p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-3 text-[0.9375rem]">

@@ -1,67 +1,90 @@
 /**
- * What the 3D instrument should be doing. The page describes poses with
+ * Where the camera stands in the 3D stadium. The page asks for shots with
  * data-cue attributes; the scene reads them. The two never import each other.
+ *
+ * Metres. The centre spot is the origin, x runs goal to goal, z runs touchline
+ * to touchline, y is up.
  */
-import type { PartId } from './projects'
+type Vec = [number, number, number]
 
-export type Pose = {
-  /** Where the focus sits on screen: -1 left / bottom, 1 right / top. */
-  x: number
-  y: number
-  /** Diameter as a share of the viewport's shorter usable side. */
-  size: number
-  rx: number
-  ry: number
-  /** 0 assembled, 1 fully apart. */
-  apart: number
-  focus: PartId | null
-  /** 0 shut, 1 open. */
-  iris: number
-  /** Overall brightness of the instrument. 0 stops rendering. */
+export type Shot3D = {
+  /** Where the camera stands, and what it looks at. */
+  from: Vec
+  to: Vec
+  fov: number
+  /** Floodlight level. 0 stops rendering. */
   light: number
+  /** Project whose place on the pitch is lit. */
+  focus: string | null
+  /** How strongly the seven places are marked on the grass. */
+  marks: number
 }
 
-const pose = (p: Partial<Pose>): Pose => ({ x: 0, y: 0, size: 0.7, rx: 0.12, ry: -0.5, apart: 0, focus: null, iris: 0.35, light: 1, ...p })
+const shot = (from: Vec, to: Vec, extra: Partial<Shot3D> = {}): Shot3D => ({ from, to, fov: 42, light: 1, focus: null, marks: 0, ...extra })
 
-type Cue = { wide: Pose; tall: Pose }
+type Cue = { wide: Shot3D; tall: Shot3D }
 
-const part = (focus: PartId, iris: number, ry: number): Cue => ({
-  wide: pose({ focus, x: 0.44, y: 0, size: 0.74, apart: 1, iris, ry, rx: 0.16 }),
-  tall: pose({ focus, x: 0.12, y: 0.42, size: 0.72, apart: 1, iris, ry, rx: 0.16 }),
-})
-const dim = (cue: Cue): Cue => ({
-  wide: { ...cue.wide, y: 0.35, light: 0 },
-  tall: { ...cue.tall, y: 0.9, light: 0 },
-})
+/** The line-up: seven-a-side, two at the back, three across the middle, attacking to the right. */
+export const lineup: Record<string, { x: number; z: number }> = {
+  mediq: { x: -44, z: 0 },
+  'genomic-parser': { x: -25, z: -17 },
+  checkers: { x: -25, z: 17 },
+  holohand: { x: 2, z: -23 },
+  jarvis: { x: -4, z: 0 },
+  vital: { x: 2, z: 23 },
+  vela: { x: 30, z: 0 },
+}
 
-const ring = part('ring', 0.4, -0.62)
-const iris = part('iris', 0.02, -0.5)
-const lens = part('lens', 0.8, -0.66)
-const core = part('core', 1, -0.6)
+/** A low shot of one place on the pitch, with the player's spot right of centre. */
+const player = (slug: string, side: Vec, wide: Vec, look = 7): Cue => {
+  const { x, z } = lineup[slug]!
+  const from: Vec = [x + side[0], side[1], z + side[2]]
+  return {
+    wide: shot(from, [x + wide[0], look, z + wide[2]], { focus: slug }),
+    tall: shot([from[0], from[1] + 1.5, from[2]], [x + wide[0] * 0.2, look - 4, z + wide[2] * 0.2], { focus: slug, fov: 62 }),
+  }
+}
+const dark = (cue: Cue): Cue => ({ wide: { ...cue.wide, light: 0 }, tall: { ...cue.tall, light: 0 } })
+
+const vela = player('vela', [-15, 3.2, 12], [-4, 0, -4], 5)
+const mediq = player('mediq', [17, 3.4, 11], [2, 0, 6], 5)
+const holohand = player('holohand', [-16, 4, 13], [-4, 0, -5], 6)
+const jarvis = player('jarvis', [13, 3, 17], [-8, 0, 2], 6)
+
+const above: Cue = {
+  wide: shot([0, 82, 52], [0, 0, 3], { marks: 1, light: 0.92, fov: 44 }),
+  tall: shot([-104, 92, 0], [-14, 0, 0], { marks: 1, light: 0.92, fov: 52 }),
+}
 
 export const cues: Record<string, Cue> = {
-  hero: { wide: pose({ x: 0.78, y: -0.3, size: 0.78, ry: -0.52, rx: 0.14 }), tall: pose({ x: -0.42, y: 0.42, size: 0.66, ry: 0.42 }) },
-  apart: { wide: pose({ apart: 1, size: 0.42, ry: -1.04, rx: 0.16, x: 0.02, y: -0.1, iris: 0.55 }), tall: pose({ apart: 1, size: 0.36, ry: -0.92, rx: 0.5, y: 0.08, iris: 0.55 }) },
-  ring, iris, lens, core,
-  'ring-out': dim(ring), 'iris-out': dim(iris), 'lens-out': dim(lens), 'core-out': dim(core),
-  quiet: { wide: pose({ light: 0, x: 0.4 }), tall: pose({ light: 0, y: 0.6 }) },
-  contact: { wide: pose({ x: 0.56, y: 0, size: 0.78, ry: -0.34, rx: 0.06, iris: 1 }), tall: pose({ x: 0.14, y: 0.4, size: 0.76, ry: -0.3, iris: 1 }) },
+  hero: {
+    wide: shot([-20, 1.9, 31], [16, 8.6, -24], { fov: 50 }),
+    tall: shot([-14, 1.9, 31], [6, 1, -24], { fov: 66 }),
+  },
+  above,
+  vela, mediq, holohand, jarvis,
+  'vela-out': dark(vela), 'mediq-out': dark(mediq), 'holohand-out': dark(holohand), 'jarvis-out': dark(jarvis),
+  quiet: dark({ wide: shot([-6, 14, 30], [0, 6, 0]), tall: shot([-6, 14, 30], [0, 6, 0]) }),
+  contact: {
+    wide: shot([-0.27, 0.15, 1.02], [-0.37, 0.25, -0.1], { fov: 38, light: 0.85 }),
+    tall: shot([-0.35, 0.2, 1.0], [-0.02, -0.13, 0], { fov: 54 }),
+  },
 }
 
 /** Live values shared between the page's controls and the scene's frame loop. */
 export const stage = {
-  /** Added rotation from dragging. */
+  /** Looking around by dragging, in radians. */
   turnX: 0,
   turnY: 0,
   dragging: false,
-  /** Taken apart by hand on the landing screen. */
-  open: false,
+  /** Floodlights switched off by hand on the landing screen. */
+  off: false,
   /** Idle movement stopped by the visitor. */
   paused: false,
-  /** Part being pointed at in the exploded view. */
-  hover: null as PartId | null,
-  /** Screen position of each part, in CSS pixels. Written every frame. */
-  at: {} as Partial<Record<PartId, { x: number; y: number; top: number; bottom: number }>>,
+  /** Project being pointed at in the line-up. */
+  hover: null as string | null,
+  /** Screen position of each place on the pitch, in CSS pixels. Written every frame. */
+  at: {} as Partial<Record<string, { x: number; y: number }>>,
   /** Ask the scene to draw a frame, in case it is resting. */
   wake: () => {},
 }

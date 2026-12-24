@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { card } from '@/lib/profile'
+import { projects } from '@/lib/projects'
 import { asset, site } from '@/lib/site'
 
 /** Light motes drifting behind the card. Fixed values, so server and browser agree. */
@@ -120,47 +121,40 @@ export function AbilityCard({ open, onClose }: { open: boolean; onClose: () => v
               }}
             >
               <span className="tcg-in" aria-hidden="true">
-                <span className="tcg-face tcg-front">
-                  <span className="tcg-paper">
-                    <span className="tcg-head">
-                      <span className="tcg-stage">{card.stage}</span>
-                      <span className="tcg-type">{card.type}</span>
-                      <span className="tcg-name">{site.name}</span>
-                    </span>
-                    <span className="tcg-art">
-                      <img src={asset('/images/stage/instrument.webp')} alt="" className="tcg-lens" draggable={false} />
-                      <img src={asset(site.portrait)} alt="" className="tcg-me" draggable={false} />
-                    </span>
-                    <span className="tcg-moves">
-                      {card.moves.map((m) => (
-                        <span key={m.name} className="tcg-move">
-                          <span>
-                            <b>{m.name}</b>
-                            <span>{m.text}</span>
-                          </span>
-                          {m.mark && <em>{m.mark}</em>}
-                        </span>
-                      ))}
-                    </span>
-                    <span className="tcg-foot">
-                      {card.foot.map((f) => (
-                        <span key={f.label}>
-                          <small>{f.label}</small>
-                          {f.value}
-                        </span>
-                      ))}
-                    </span>
+                <span className="tcg-face">
+                  <span className="tcg-art">
+                    <img src={asset('/images/card/night.webp')} alt="" className="tcg-night" draggable={false} />
+                    <i className="tcg-foil" />
+                    <img src={asset(site.portrait)} alt="" className="tcg-me" draggable={false} />
                   </span>
+                  <img src={asset('/images/card/front.webp')} alt="" className="tcg-frame" draggable={false} />
+                  <span className="tcg-name">{site.name}</span>
+                  <span className="tcg-line">Projects using each skill, out of {projects.length}</span>
+                  <span className="tcg-rows">
+                    {card.rows.map((r) => (
+                      <span key={r.name}>
+                        <span>{r.name}</span>
+                        <i>{projects.map((p, n) => <b key={p.slug} data-on={n < r.used.length || undefined} />)}</i>
+                        <em>{r.used.length}</em>
+                      </span>
+                    ))}
+                  </span>
+                  <Foot />
                   <i className="tcg-foil" />
                   <i className="tcg-glare" />
                 </span>
                 <span className="tcg-face tcg-back">
-                  <span className="tcg-paper">
-                    <img src={asset('/images/stage/instrument.webp')} alt="" draggable={false} />
-                    <span className="tcg-motto">
-                      {site.headline.map((h) => <span key={h}>{h}</span>)}
-                    </span>
+                  <img src={asset('/images/card/back.webp')} alt="" className="tcg-frame" draggable={false} />
+                  <span className="tcg-name">Signature Moves</span>
+                  <span className="tcg-moves">
+                    {card.moves.map((m) => (
+                      <span key={m.name}>
+                        <span><b>{m.name}</b>{m.text}</span>
+                        {m.mark && <em>{m.mark}</em>}
+                      </span>
+                    ))}
                   </span>
+                  <Foot />
                   <i className="tcg-foil" />
                   <i className="tcg-glare" />
                 </span>
@@ -172,11 +166,19 @@ export function AbilityCard({ open, onClose }: { open: boolean; onClose: () => v
             </p>
             <p ref={say} aria-live="polite" className="sr-only" />
             <p id="card-text" className="sr-only">
-              {`${site.name}. ${card.stage}, ${card.type}. ${card.moves.map((m) => `${m.name}: ${m.text}${m.mark ? ` Placed ${m.mark}.` : ''}`).join(' ')} ${card.foot.map((f) => `${f.label}: ${f.value}.`).join(' ')}`}
+              {`${site.name}. Projects using each skill, out of ${projects.length}: ${card.rows.map((r) => `${r.name} ${r.used.length}`).join(', ')}. ${card.moves.map((m) => `${m.name}: ${m.text}${m.mark ? ` Placed ${m.mark}.` : ''}`).join(' ')} ${card.foot.map((f) => `${f.label} ${f.value}`).join(', ')}.`}
             </p>
           </div>
         </>
       )}
     </dialog>
+  )
+}
+
+function Foot() {
+  return (
+    <span className="tcg-foot">
+      {card.foot.map((f) => <span key={f.label}><small>{f.label}</small> {f.value}</span>)}
+    </span>
   )
 }

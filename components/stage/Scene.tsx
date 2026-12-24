@@ -2,7 +2,7 @@
 
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Component, useRef, type ReactNode } from 'react'
-import Instrument from './Instrument'
+import Stadium from './Stadium'
 
 /** Lower the resolution when frames take too long, and never raise it again. */
 function Pace({ from }: { from: number }) {
@@ -42,14 +42,15 @@ export default function Scene(props: { lite: boolean; calm: boolean; path: strin
     <Canvas
       frameloop="demand"
       dpr={dpr}
-      camera={{ fov: 26, position: [0, 0, 13], near: 1, far: 60 }}
-      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+      camera={{ fov: 50, position: [0, 2, 30], near: 0.3, far: 320 }}
+      gl={{ antialias: true, alpha: true, toneMapping: 0, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {
         gl.domElement.addEventListener('webglcontextlost', () => props.onLost(), { once: true })
       }}
       style={{ pointerEvents: 'none' }}
     >
-      <Instrument lite={props.lite} calm={props.calm} path={props.path} onReady={props.onReady} onRest={props.onRest} />
+      <color attach="background" args={['#03081a']} />
+      <Stadium lite={props.lite} calm={props.calm} path={props.path} onReady={props.onReady} onRest={props.onRest} />
       <Pace from={dpr} />
     </Canvas>
   )
