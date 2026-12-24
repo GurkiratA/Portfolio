@@ -29,7 +29,10 @@ export function Recognition() {
           <div aria-hidden="true" className="cups-shade" />
           <div className="frame relative pt-24 pb-16">
             <h2 id="recognition-title" className="kit text-display">Recognition</h2>
-            <p className="mt-5 max-w-[26rem] text-lead text-white">First at Experience Ventures and second at Hacktoberfest Hack Day, a month apart.</p>
+            <ul className="mt-5 max-w-[30rem] list-disc space-y-2 pl-6 text-lead text-white marker:text-electric">
+              <li>1st place, Experience Ventures Hackathon, November 2026</li>
+              <li>2nd place, Hacktoberfest Hack Day, October 2026</li>
+            </ul>
           </div>
         </div>
         <span data-cue="cups-out" data-cue-at="0" className="absolute bottom-[-40svh] h-px w-px" />
