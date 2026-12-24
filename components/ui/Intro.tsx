@@ -84,8 +84,10 @@ export function Intro() {
       const ground = document.querySelector<HTMLElement>('.stage')?.dataset
       const photo = document.querySelector<HTMLImageElement>('.me img')
       const late = now - start > MOST * 1000
-      const ready = late ? 1 : 0.4 + (document.fonts.status === 'loaded' ? 0.1 : 0) + (!photo || photo.complete ? 0.15 : 0) + (ground?.ready === 'true' || ground?.mode === 'still' ? 0.35 : 0)
-      through = Math.max(through, Math.min(ready, through + dt / (late ? 0.4 : LEAST)))
+      const built = ground?.ready === 'true' || ground?.mode === 'still' ? 1 : stage.built * 0.97
+      const ready = late ? 1 : 0.15 + (document.fonts.status === 'loaded' ? 0.1 : 0) + (!photo || photo.complete ? 0.1 : 0) + built * 0.65
+      // It climbs to what is ready, and creeps on while it waits, so that it never looks stuck.
+      through = through < ready ? Math.min(ready, through + dt / (late ? 0.4 : LEAST)) : Math.max(through, Math.min(0.97, through + dt * 0.03))
       root.current?.style.setProperty('--p', through.toFixed(4))
       setPercent(Math.round(through * 100))
       if (through > 0.999) timers.push(setTimeout(open, 420))

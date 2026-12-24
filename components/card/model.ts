@@ -121,6 +121,50 @@ function marble() {
   return map
 }
 
+/** Pale gold with bright veins, for the name plate and the panel behind the stats. */
+function goldLeaf() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1024
+  canvas.height = 640
+  const c = canvas.getContext('2d')!
+  let seed = 5
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  c.fillStyle = '#e4b14a'
+  c.fillRect(0, 0, 1024, 640)
+  for (let i = 0; i < 60; i++) {
+    const [x, y, r] = [random() * 1024, random() * 640, 40 + random() * 150]
+    const ink = i % 2 ? '255 220 120' : '190 128 34'
+    const g = c.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, `rgb(${ink} / 0.3)`)
+    g.addColorStop(1, `rgb(${ink} / 0)`)
+    c.fillStyle = g
+    c.fillRect(0, 0, 1024, 640)
+  }
+  c.lineCap = 'round'
+  for (let i = 0; i < 13; i++) {
+    let [x, y, way] = [random() * 1024, 640, -0.5 - random() * 0.7]
+    c.strokeStyle = `rgb(255 246 190 / ${0.35 + random() * 0.45})`
+    for (let k = 0; k < 60; k++) {
+      way += (random() - 0.5) * 0.7
+      c.lineWidth = 0.6 + random() * 2.6
+      c.beginPath()
+      c.moveTo(x, y)
+      x += Math.cos(way) * 16
+      y += Math.sin(way) * 16
+      c.lineTo(x, y)
+      c.stroke()
+    }
+  }
+  const map = new THREE.CanvasTexture(canvas)
+  map.colorSpace = THREE.SRGBColorSpace
+  map.wrapS = map.wrapT = THREE.RepeatWrapping
+  // The panel spans about 2.2 by 1.3 card units, and one copy covers it.
+  map.repeat.set(0.41, 0.7)
+  map.offset.set(0.5, 1.3)
+  map.anisotropy = 16
+  return map
+}
+
 /** A see-through sheet the size of the card's face, drawn in card units. */
 function sheet(draw: (c: CanvasRenderingContext2D, x: (u: number) => number, y: (u: number) => number, k: number) => void) {
   const [w, h, k] = [2.6, 4, 460]
@@ -161,7 +205,12 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
   const normalScale = new THREE.Vector2(0.55, 0.55)
   const gold = keep(new THREE.MeshStandardMaterial({ color: 0xe8a93a, metalness: 1, roughness: 0.22, envMap: env, envMapIntensity: 1.15, normalMap, normalScale }))
   const pale = keep(new THREE.MeshStandardMaterial({ color: 0xf6cd74, metalness: 1, roughness: 0.3, envMap: env, envMapIntensity: 0.95, normalMap, normalScale }))
-  const ribbon = keep(new THREE.MeshStandardMaterial({ color: 0xf3cd7c, metalness: 0.9, roughness: 0.42, envMap: env, envMapIntensity: 0.75 }))
+  // Partly its own light, so the plate and the panel stay the same gold however the card is turned.
+  const satin = (map: THREE.Texture) => keep(new THREE.MeshStandardMaterial({ map: keep(map), emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.55, metalness: 0.55, roughness: 0.4, envMap: env, envMapIntensity: 0.5 }))
+  const panelGold = goldLeaf()
+  const plateGold = panelGold.clone()
+  plateGold.offset.y = 0.95
+  const ribbon = satin(plateGold)
   const polished = keep(new THREE.MeshStandardMaterial({ color: 0xeca936, metalness: 1, roughness: 0.4, envMap: env, envMapIntensity: 0.95, normalMap, normalScale: new THREE.Vector2(0.12, 0.12) }))
   const slab = keep(new THREE.MeshStandardMaterial({ map: keep(marble()), metalness: 0.25, roughness: 0.28, envMap: env, envMapIntensity: 0.9 }))
   const onyx = keep(new THREE.MeshStandardMaterial({ color: 0x0b0b0f, metalness: 0.5, roughness: 0.3, envMap: env, envMapIntensity: 0.9 }))
@@ -338,12 +387,12 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
   lower.quadraticCurveTo(-0.28, -1.64, -0.78, -1.51)
   lower.quadraticCurveTo(-1.1, -1.42, -1.11, -1.18)
   lower.closePath()
-  const panel = add(new THREE.ShapeGeometry(lower, 20).translate(0, 0, 0.14), keep(new THREE.MeshStandardMaterial({ color: 0x07112f, metalness: 0.7, roughness: 0.35, envMap: env, envMapIntensity: 0.8 })))
+  const panel = add(new THREE.ShapeGeometry(lower, 20).translate(0, 0, 0.14), satin(panelGold))
   panel.renderOrder = 3
 
   layer(sheet((c, x, y, k) => {
     c.textAlign = 'center'
-    c.fillStyle = '#050a1e'
+    c.fillStyle = '#4b360c'
     // Follow the ribbon: each letter sits on the curve.
     const name = site.name
     c.font = `780 ${0.225 * k}px ${family()}`
@@ -371,13 +420,13 @@ export function build(gl: THREE.WebGLRenderer, photo: THREE.Texture) {
       const cx = x(col * 0.69 - 0.03)
       const base = y(-1.1 - row * 0.29)
       c.textAlign = 'right'
-      c.fillStyle = goldInk(c, base - 0.2 * k, base)
+      c.fillStyle = '#2f2005'
       write(c, String(score(s.used.length)), cx - 0.01 * k, base, 0.24 * k, 780, 0.4 * k)
       c.textAlign = 'left'
-      c.fillStyle = '#e8eefc'
+      c.fillStyle = '#4a340c'
       write(c, s.short, cx + 0.03 * k, base, 0.13 * k, 640, 0.3 * k)
     })
-    c.fillStyle = 'rgb(233 180 76 / 0.55)'
+    c.fillStyle = 'rgb(74 52 12 / 0.5)'
     for (const u of [-0.355, 0.335]) c.fillRect(x(u) - 1, y(-0.95), 2, 0.5 * k)
   }), 0.16, 4)
 

@@ -4,17 +4,21 @@ import { useEffect, useRef } from 'react'
 import { isDay } from '@/lib/match'
 import { Football } from './Football'
 
-/** Half the ball's width, and where it sits beside the arrow, in CSS pixels. */
-const R = 10
-const BESIDE = { x: 17, y: 21 }
+/** Half the ball's width, in CSS pixels. Its centre is the point that clicks. */
+const R = 12
+/** Where the browser's own pointer is better: a text cursor for typing, a hand for the rope. */
+const OWN = 'input, textarea, .cord-ball'
+const PRESS = 'a, button, [role="switch"], summary, label'
 /** Seconds a point of the trail lasts. */
 const LAST = 0.34
 
 /**
- * A football dribbled at the mouse pointer, with the streak TV draws behind a shot. A click kicks it.
- * The arrow itself stays, so aiming is no harder. Mouse only, and not with reduced motion.
+ * The mouse pointer is a football, with the streak TV draws behind a shot. It rolls as it moves, a ring
+ * closes round it over anything that can be pressed, and a click kicks up sparks. It is placed the moment
+ * the mouse reports, so it never trails the hand. Mouse only, and the plain arrow with reduced motion.
  */
 export function Cursor() {
+  const box = useRef<HTMLDivElement>(null)
   const sheet = useRef<HTMLCanvasElement>(null)
   const ball = useRef<HTMLDivElement>(null)
 
@@ -22,16 +26,22 @@ export function Cursor() {
     const canvas = sheet.current
     const at = ball.current
     const c = canvas?.getContext('2d')
-    if (!canvas || !at || !c) return
+    const top = box.current
+    // Without popovers the ball would be stuck behind an open dialog, so the arrow stays.
+    if (!canvas || !at || !c || !top?.showPopover) return
+    const html = document.documentElement
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)')
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
     const mouse = { x: 0, y: 0 }
-    const b = { x: 0, y: 0, vx: 0, vy: 0, turn: 0, size: 0 }
+    // `size` and `ring` follow their targets on a spring, so a click makes the ball bounce.
+    const b = { turn: 0, spin: 0, size: 0, grow: 0, ring: 0 }
     let want = 0
+    let press = 0
+    let stale = false
+    let over: Element | null = null
     let trail: { x: number; y: number; t: number }[] = []
     let rings: { x: number; y: number; t: number }[] = []
     let bits: { x: number; y: number; vx: number; vy: number; t: number; ink: number }[] = []
-    let loose = 0
     let frame = 0
     let then = 0
 
@@ -45,19 +55,22 @@ export function Cursor() {
       const now = ms / 1000
       const dt = Math.min(0.033, Math.max(0.001, now - then))
       then = now
-      // The ball is on a soft lead. Just after a kick the lead is slack, and it flies.
-      const pull = now < loose ? 60 : 330
-      const drag = now < loose ? 5 : 25
-      b.vx += ((mouse.x + BESIDE.x - b.x) * pull - b.vx * drag) * dt
-      b.vy += ((mouse.y + BESIDE.y - b.y) * pull - b.vy * drag) * dt
-      b.x += b.vx * dt
-      b.y += b.vy * dt
-      b.turn += ((b.vx + b.vy * 0.35) * dt) / R
-      b.size += (want - b.size) * (1 - Math.exp(-16 * dt))
-      at.style.transform = `translate(${(b.x - R).toFixed(1)}px, ${(b.y - R).toFixed(1)}px) rotate(${b.turn.toFixed(3)}rad) scale(${b.size.toFixed(3)})`
+      if (stale) look(document.elementFromPoint(mouse.x, mouse.y))
+      stale = false
+      // An open dialog sits above the page. Showing the ball again puts it above the dialog.
+      const dialog = document.querySelector('dialog[open]')
+      if (dialog !== over) {
+        over = dialog
+        top.hidePopover()
+        top.showPopover()
+      }
+      b.grow += ((want - b.size) * 420 - b.grow * 24) * dt
+      b.size = Math.max(0, b.size + b.grow * dt)
+      b.ring += (press - b.ring) * (1 - Math.exp(-18 * dt))
+      b.spin *= Math.exp(-5 * dt)
+      b.turn += b.spin * dt
+      place()
 
-      const speed = Math.hypot(b.vx, b.vy)
-      if (speed > 40 && b.size > 0.3) trail.push({ x: b.x, y: b.y, t: now })
       trail = trail.filter((p) => now - p.t < LAST)
       rings = rings.filter((p) => now - p.t < 0.55)
       bits = bits.filter((p) => now - p.t < 0.6)
@@ -98,8 +111,15 @@ export function Cursor() {
         c.fill()
       }
 
-      const near = Math.hypot(mouse.x + BESIDE.x - b.x, mouse.y + BESIDE.y - b.y) < 0.4 && speed < 4
-      const rest = near && Math.abs(want - b.size) < 0.01 && !trail.length && !rings.length && !bits.length
+      if (b.ring > 0.02) {
+        c.strokeStyle = `rgb(${blue} / ${(b.ring * 0.95).toFixed(3)})`
+        c.lineWidth = 2
+        c.beginPath()
+        c.arc(mouse.x, mouse.y, R + 6 + 12 * (1 - b.ring), 0, Math.PI * 2)
+        c.stroke()
+      }
+
+      const rest = Math.abs(want - b.size) < 0.01 && Math.abs(b.grow) < 0.05 && Math.abs(press - b.ring) < 0.01 && Math.abs(b.spin) < 0.1 && !trail.length && !rings.length && !bits.length
       frame = rest ? 0 : requestAnimationFrame(run)
     }
     const wake = () => {
@@ -108,18 +128,36 @@ export function Cursor() {
       frame = requestAnimationFrame(run)
     }
     const off = () => calm.matches || !fine.matches
+    const place = () => {
+      at.style.transform = `translate(${mouse.x - R}px, ${mouse.y - R}px) rotate(${b.turn.toFixed(3)}rad) scale(${b.size.toFixed(3)})`
+    }
+    const look = (e: Element | null) => {
+      want = e?.closest(OWN) ? 0 : 1
+      press = want && e?.closest(PRESS) ? 1 : 0
+    }
+    const show = (on: boolean) => {
+      if (on) html.dataset.ball = ''
+      else delete html.dataset.ball
+      if (!on) want = press = 0
+    }
     const move = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse' || off()) return
+      if (e.pointerType !== 'mouse' || off()) return show(false)
+      const [dx, dy] = [e.clientX - mouse.x, e.clientY - mouse.y]
+      if (!('ball' in html.dataset)) {
+        show(true)
+        trail = []
+      } else {
+        b.turn += (dx + dy * 0.35) / R
+        if (Math.hypot(dx, dy) > 1.5 && want) trail.push({ x: e.clientX, y: e.clientY, t: performance.now() / 1000 })
+      }
       mouse.x = e.clientX
       mouse.y = e.clientY
-      if (b.size < 0.02) Object.assign(b, { x: mouse.x + BESIDE.x, y: mouse.y + BESIDE.y, vx: 0, vy: 0 })
-      const over = e.target instanceof Element ? e.target : null
-      // Out of the way of typing and of the ball on the rope. Bigger over anything that can be pressed.
-      want = over?.closest('input, textarea, .cord-ball') ? 0 : over?.closest('a, button, [role="switch"], summary') ? 1.5 : 1
+      look(e.target instanceof Element ? e.target : null)
+      place()
       wake()
     }
-    const press = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse' || off()) return
+    const kick = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || off()) return leave()
       const now = performance.now() / 1000
       rings.push({ x: e.clientX, y: e.clientY, t: now })
       for (let i = 0; i < 12; i++) {
@@ -127,31 +165,42 @@ export function Cursor() {
         const v = 90 + Math.random() * 170
         bits.push({ x: e.clientX, y: e.clientY, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90, t: now, ink: i % 3 })
       }
-      b.vx += 520
-      b.vy -= 760
-      loose = now + 0.22
+      b.grow -= 11
+      b.spin = 26
+      wake()
+    }
+    // The page can move, or change, under a mouse that is still.
+    const shift = () => {
+      if (!('ball' in html.dataset)) return
+      stale = true
       wake()
     }
     const leave = () => {
-      want = 0
+      show(false)
       wake()
     }
+    top.showPopover()
     fit()
     window.addEventListener('resize', fit)
     window.addEventListener('pointermove', move, { passive: true })
-    window.addEventListener('pointerdown', press, { passive: true })
-    document.documentElement.addEventListener('pointerleave', leave)
+    window.addEventListener('pointerdown', kick, { passive: true })
+    window.addEventListener('click', shift)
+    window.addEventListener('scroll', shift, { passive: true, capture: true })
+    html.addEventListener('pointerleave', leave)
     return () => {
       cancelAnimationFrame(frame)
+      show(false)
       window.removeEventListener('resize', fit)
       window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerdown', press)
-      document.documentElement.removeEventListener('pointerleave', leave)
+      window.removeEventListener('pointerdown', kick)
+      window.removeEventListener('click', shift)
+      window.removeEventListener('scroll', shift, { capture: true })
+      html.removeEventListener('pointerleave', leave)
     }
   }, [])
 
   return (
-    <div className="cursor" aria-hidden="true">
+    <div ref={box} popover="manual" className="cursor" aria-hidden="true">
       <canvas ref={sheet} />
       <div ref={ball}><Football /></div>
     </div>

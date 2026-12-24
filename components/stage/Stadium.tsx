@@ -15,7 +15,7 @@ import { GOAL, LOOP, NET, RIVALS, TEAM, ballAt, holder, pace, rival, spotKick, s
 import { confetti, corners, dust, flags } from './props'
 import { BOARD, roof, scoreboard } from './roof'
 import { sky } from './sky'
-import { frame, inSteps } from './steps'
+import { SHARE, frame, inSteps } from './steps'
 import { trophies } from './trophies'
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
@@ -110,8 +110,9 @@ async function finished(gl: WebGL2RenderingContext) {
   const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
   gl.flush()
   if (!done) return frame()
-  for (let i = 0; i < 60; i++) {
-    await frame()
+  for (let i = 0; i < 250; i++) {
+    // Not a whole frame: a fast card is done in a moment, and there are many parts.
+    await new Promise((r) => setTimeout(r))
     if (gl.clientWaitSync(done, 0, 0) !== gl.TIMEOUT_EXPIRED) break
   }
   gl.deleteSync(done)
@@ -122,7 +123,7 @@ async function finished(gl: WebGL2RenderingContext) {
  * yet compiled, would freeze the page for a second. So they compile in the background, and then each part is
  * drawn once by itself, out of sight, which sends its shapes and pictures over a few at a time.
  */
-async function rehearse(kit: Kit, gl: THREE.WebGLRenderer, wanted: () => boolean) {
+async function rehearse(kit: Kit, gl: THREE.WebGLRenderer, wanted: () => boolean, onPart: (share: number) => void) {
   const room = new THREE.Scene().add(kit.scene)
   // From the landing shot, and for the tunnel from inside it.
   const size = gl.getSize(new THREE.Vector2())
@@ -138,16 +139,21 @@ async function rehearse(kit: Kit, gl: THREE.WebGLRenderer, wanted: () => boolean
   parts.forEach(({ o }) => (o.visible = o.frustumCulled = false))
   const seen = new Set<unknown>()
   const compiled: Promise<unknown>[] = []
-  for (const { o } of parts) {
+  let until = 0
+  for (const [i, { o }] of parts.entries()) {
     if (seen.has(o.material)) continue
     seen.add(o.material)
-    await frame()
-    if (!wanted()) return
+    if (performance.now() > until) {
+      await frame()
+      if (!wanted()) return
+      until = performance.now() + SHARE
+    }
     compiled.push(gl.compileAsync(o, camera, room))
+    onPart((i / parts.length) * 0.4)
   }
   await Promise.all(compiled)
   const card = gl.getContext() as WebGL2RenderingContext
-  for (const { o } of parts) {
+  for (const [i, { o }] of parts.entries()) {
     if (!wanted()) return
     const inside = o.parent === kit.walls
     camera.position.set(gate.x, 1.9, inside ? gate.z + 15 : 37)
@@ -157,6 +163,7 @@ async function rehearse(kit: Kit, gl: THREE.WebGLRenderer, wanted: () => boolean
     o.visible = false
     // One at a time, or a slow card falls behind and the page has to wait for it.
     await finished(card)
+    onPart(0.4 + ((i + 1) / parts.length) * 0.6)
   }
   parts.forEach(({ o, shown, culled }) => {
     o.visible = shown
@@ -192,6 +199,9 @@ function readAnchors(): Anchor[] {
 
 type Props = { lite: boolean; calm: boolean; path: string; onReady: () => void; onRest: (rest: boolean) => void }
 
+/** About how many steps `build` takes. Only the loading screen uses it. */
+const STEPS = 430
+
 /** Builds the ground a little at a time, then puts it on the page. */
 export default function Stadium(props: Props) {
   const gl = useThree((s) => s.gl)
@@ -201,8 +211,10 @@ export default function Stadium(props: Props) {
     let wanted = true
     let made: Kit | null = null
     void (async () => {
-      made = await inSteps(build(lite), () => wanted)
-      if (made) await rehearse(made, gl, () => wanted)
+      // The loading screen's number: a little under half is building, the rest is the rehearsal.
+      let steps = 0
+      made = await inSteps(build(lite), () => wanted, () => (stage.built = Math.min(1, ++steps / STEPS) * 0.45))
+      if (made) await rehearse(made, gl, () => wanted, (share) => (stage.built = 0.45 + share * 0.55))
       if (wanted) setKit(made)
       else if (made) discard(made)
     })()

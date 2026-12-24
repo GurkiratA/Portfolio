@@ -151,6 +151,8 @@ export const stage = {
   used: [] as string[],
   /** The intro is still up. The walk out of the tunnel waits for it. */
   waiting: false,
+  /** How much of the stadium is built, from 0 to 1. The intro counts with it. */
+  built: 0,
   /** Called once, as the visitor comes out of the tunnel. */
   out: null as (() => void) | null,
   /** Set to 1 to send a wave round the crowd. The crowd also starts one itself now and then. */
