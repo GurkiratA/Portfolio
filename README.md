@@ -1,6 +1,6 @@
 # Gurkirat Singh Ater, portfolio
 
-A static Next.js site set in a football stadium at night. You walk out as the floodlights come on, see the seven projects play a match from above, and meet each one as a player with a shirt number. How a project works is drawn as a passing move.
+A static Next.js site set in a football stadium at night. You walk out as the floodlights come on, see the seven projects play a match from above, and pick one to meet it as a player and read everything about it. How a project works is drawn as a passing move.
 
 ## Run it
 
@@ -29,6 +29,7 @@ npm run dev
 | Portrait | Replace `public/images/profile/gurkirat-singh-ater-cutout.webp`, a cut-out with a transparent background, 792 by 1400 |
 | Ability card | `card` in `lib/profile.ts`. The model is `components/card/model.ts`, the crest and diamond are in `jewels.ts` |
 | Walkout before the card | `components/card/walkout.ts`, with its length in `timing.ts` |
+| How a project is laid out | `components/case/Study.tsx`, used on the landing page and on each project's own page |
 | Shirt numbers | `shirt` in `lib/projects.ts` |
 | Places in the line-up | `lineup` in `lib/stage.ts` |
 | Screenshots | `public/images/projects/<project>/`. Each has a full size and a `-900.webp` version |
@@ -41,7 +42,10 @@ npm run dev
 - `components/stage/match.ts` is the match: every pass, run and shot, worked out from the time alone, so it repeats exactly. The other team are the Bugs. `figure.ts` models the players and moves their limbs.
 - `lib/stage.ts` lists the camera shots, in metres. An element with `data-cue="above"` asks for that shot when it reaches the middle of the screen, and the camera travels between neighbouring cues as you scroll.
 - `components/stage/props.ts` holds the flags, dust and confetti. `trophies.ts` holds the two trophies.
-- `components/stage/Stadium.tsx` is the frame loop. It also plays the penalty in the contact section, which repeats, and starts again when Take a Shot is pressed.
+- `components/stage/Stadium.tsx` is the frame loop. Each shot in `lib/stage.ts` names an act, and the loop moves the players for it: the match, one player and their tricks, a ball or a runner that keeps pace with the scroll, the team photograph, or the penalty.
+- The penalty repeats until a visitor shoots. From then the keeper guesses a side, so some shots are saved.
+- `lib/sound.ts` makes the crowd noise with Web Audio. It is off until the speaker button is pressed.
+- `public/images/stage/stand.webp` is a frame of the same scene, used behind the awards.
 - The ability card has a 3D scene of its own, loaded the first time it is opened. The stadium stops drawing while it is up. `public/images/card/` holds the pictures used where there is no WebGL; retake them if the card changes.
 
 The page is complete without it. The scene loads after the content, lowers its own resolution if frames are slow, and stops rendering while hidden. With reduced motion it holds still. If that is not enough, it draws fewer fans. Without WebGL or a working graphics card, or with data saving on, a still picture takes its place. To see the 3D on such a machine, run `sessionStorage.stage = 'on'` in the browser console and reload.

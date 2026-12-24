@@ -295,15 +295,26 @@ export function team(shared: Uniforms, blues: { no: number; name: string }[], re
           /* Hair above a line that runs from the forehead down to the nape. */
           float line = p.y - 1.655 - p.z * 0.62 - 0.012 * noise(p.xz * 70.0);
           c = mix(c, vec3(vLook.z) * vec3(1.0, 0.74, 0.6) + 0.004, smoothstep(-0.004, 0.006, line));
+          /* A plain face: brows, eyes and a mouth. */
+          if (p.z > 0.04) {
+            vec2 e = vec2(abs(p.x) - 0.031, p.y - 1.694);
+            float w = max(fwidth(p.y), 0.0006);
+            float white = smoothstep(w, -w, length(e * vec2(1.0, 1.75)) - 0.0145);
+            c = mix(c, vec3(0.62, 0.64, 0.66), white);
+            c = mix(c, vec3(0.012, 0.008, 0.006), smoothstep(w, -w, length(e) - 0.0072) * white);
+            c = mix(c, vec3(vLook.z) + 0.004, smoothstep(w, -w, length(vec2(max(abs(e.x) - 0.014, 0.0), e.y - 0.021 + e.x * e.x * 9.0)) - 0.0034));
+            c = mix(c, c * vec3(0.5, 0.3, 0.28), smoothstep(w, -w, length(vec2(max(abs(p.x) - 0.018, 0.0), p.y - 1.634 - p.x * p.x * 9.0)) - 0.0034));
+          }
         } else if (p.y > 0.855) {
           float stripe = smoothstep(0.46, 0.54, fract(p.x * 9.0 + 0.25)) - smoothstep(0.96, 1.0, fract(p.x * 9.0 + 0.25));
           c = mix(shirt, dark, stripe); cloth = 1.0;
           c = mix(c, trim, max(step(p.y, 0.872), step(1.42, p.y) * step(collar, 0.094)));
           bool behind = p.z < 0.0;
-          vec2 uv = behind ? vec2(0.5 - p.x / 0.36, (p.y - 1.0) / 0.40) : vec2(0.5 + (p.x - 0.0) / 0.2, (p.y - 1.13) / 0.22);
+          vec2 uv = behind ? vec2(0.5 - p.x / 0.36, (p.y - 1.0) / 0.40) : vec2(0.5 + p.x / 0.2, (p.y - 1.15) / 0.26);
           if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) {
-            vec2 cell = vec2(mod(vLook.x, 4.0), 3.0 - floor(vLook.x / 4.0));
-            c = mix(c, vec3(0.86, 0.91, 1.0), texture2D(uMap, (cell + uv) / 4.0).a);
+            vec2 cell = vec2(mod(floor(vLook.x + 0.5), 4.0), 3.0 - floor((vLook.x + 0.5) / 4.0));
+            /* The name is only on the back. */
+            c = mix(c, vec3(0.86, 0.91, 1.0), texture2D(uMap, (cell + uv) / 4.0).a * (behind ? 1.0 : step(uv.y, 0.75)));
           }
         } else if (p.y > 0.594) { c = mix(shorts, trim, step(0.205, abs(p.x)) * 0.9); cloth = 1.0; }
         else if (p.y < 0.088) { c = red ? vec3(0.03) : vec3(0.72, 0.78, 0.9); gloss = 0.5; if (p.y < 0.016) c = vec3(0.02); }

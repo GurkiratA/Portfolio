@@ -144,11 +144,43 @@ async function controls(browser) {
     const top = await page.evaluate((x) => document.getElementById(x).getBoundingClientRect().top, id)
     check(`Navigation: ${name}`, top > -5 && top < 120, `top ${Math.round(top)}`)
   }
-  await page.goto(`${base}/#vela`)
-  await page.locator('#vela').getByRole('link', { name: /^View Project.*Vela/ }).click()
-  await page.waitForURL('**/work/vela/')
+  await page.getByRole('button', { name: 'Back to top' }).click()
   await page.waitForTimeout(400)
-  check('Opens a case study at the top', (await page.textContent('h1')) === 'Vela' && (await page.evaluate(() => scrollY)) === 0)
+  check('Back to top', (await page.evaluate(() => scrollY)) === 0)
+
+  // The line-up opens every project on this page, in full, and the page goes on to About after it.
+  const profile = () => page.evaluate(() => ({
+    top: Math.round(document.getElementById('player').getBoundingClientRect().top),
+    name: document.getElementById('player-name').textContent,
+    focus: document.activeElement.id,
+    text: document.getElementById('player-details').innerText,
+    next: document.getElementById('player').nextElementSibling.id,
+  }))
+  const shut = await profile()
+  check('Unpicked: a summary, then About', shut.name === 'Vela' && !shut.text && shut.next === 'about', JSON.stringify(shut))
+  const wrong = []
+  for (const slug of ['vela', 'mediq', 'holohand', 'jarvis', 'vital', 'genomic-parser', 'checkers']) {
+    await page.evaluate(() => document.getElementById('work').scrollIntoView({ behavior: 'instant' }))
+    const link = page.locator(`a.player[href="/work/${slug}/"]`)
+    const name = (await link.locator('.semi, .font-semibold').first().textContent()).trim()
+    await link.press('Enter')
+    await page.waitForTimeout(250)
+    const now = await profile()
+    const whole = ['Overview', 'The problem', 'What I did', 'Built with', 'The solution', 'How it works', 'Results'].filter((h) => !now.text.includes(h))
+    if (Math.abs(now.top) > 5 || now.focus !== 'player-name' || !name.includes(now.name) || whole.length || new URL(page.url()).hash !== `#${slug}`) wrong.push(`${slug} "${name}" ${JSON.stringify({ ...now, text: whole })}`)
+  }
+  check('Each player opens all of its project here', !wrong.length, wrong.join('; '))
+  await page.getByRole('group', { name: 'Choose a player' }).getByRole('button', { name: 'HoloHand' }).click()
+  check('The row of numbers changes player', (await profile()).name === 'HoloHand')
+  await page.goto('about:blank')
+  await page.goto(`${base}/#mediq`)
+  await page.waitForTimeout(600)
+  const linked = await profile()
+  check('A link to a project opens it', linked.name === 'M.E.D.I.Q.' && Math.abs(linked.top) < 5 && linked.text.includes('Results'), `${linked.name} ${linked.top}`)
+  await page.getByRole('link', { name: 'on its own page' }).click()
+  await page.waitForURL('**/work/mediq/')
+  await page.waitForTimeout(400)
+  check('Opens a case study at the top', (await page.textContent('h1')) === 'M.E.D.I.Q.' && (await page.evaluate(() => scrollY)) === 0)
 
   await page.getByRole('button', { name: /^Enlarge/ }).nth(1).click()
   const count = page.locator('dialog[open] p[aria-live]')
@@ -197,9 +229,16 @@ async function scene(browser, plain) {
   check('Line-up: the match is being played', spots.filter((p, i) => String(p) !== String(later[i])).length >= 4)
   await page.evaluate(() => document.getElementById('contact').scrollIntoView({ behavior: 'instant' }))
   await page.waitForTimeout(3000)
-  check('The repeating shot is not read out', (await page.getByText('Goal!').count()) === 0)
-  await page.getByRole('button', { name: 'Take a Shot' }).click()
-  check('A shot ends in a goal', await page.getByText('Goal!').waitFor({ timeout: 15000 }).then(() => true, () => false))
+  check('The repeating shot is not read out', (await page.getByText(/^(Goal!|Saved\.)/).count()) === 0)
+  // The corner and the keeper's guess are random. Fix them to see each result once.
+  const shot = async (luck, text) => {
+    await page.evaluate((n) => (Math.random = () => n), luck)
+    await page.getByRole('button', { name: 'Take a Shot' }).click()
+    return page.getByText(text).waitFor({ timeout: 20000 }).then(() => true, () => false)
+  }
+  check('A shot can go in', await shot(0.9, 'Goal! 1 from 1.'))
+  await page.waitForTimeout(5000)
+  check('A shot can be saved', await shot(0, 'Saved. 1 from 2.'))
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   await page.getByRole('button', { name: 'My ability card' }).click()
   check('A walkout leads to the card', await page.waitForSelector('.card-stage[data-phase=walkout]', { timeout: 20000 }).then(() => true, () => false))
@@ -215,7 +254,7 @@ async function scene(browser, plain) {
   await page.keyboard.press('Enter')
   check('Enter skips the walkout, and does not flip the card', await page.waitForSelector('.tcg[data-live=true]', { timeout: 6000 }).then(() => page.waitForTimeout(2500)).then(() => page.$eval('.tcg', (e) => Math.abs(parseFloat(e.style.getPropertyValue('--turn'))) < 20), () => false), await page.$eval('.tcg', (e) => e.style.getPropertyValue('--turn')))
   await page.keyboard.press('Escape')
-  await page.evaluate(() => document.getElementById('experience').scrollIntoView({ behavior: 'instant' }))
+  await page.evaluate(() => document.querySelector('.ground-stand').scrollIntoView({ behavior: 'instant', block: 'center' }))
   await page.waitForTimeout(4000)
   check('3D rests while reading', (await page.getAttribute('.stage', 'data-resting')) === 'true')
   check('No errors with 3D running', !noise.length, noise.join('; '))
@@ -228,7 +267,7 @@ async function scene(browser, plain) {
   await flat.getByRole('button', { name: 'My ability card' }).click()
   await flat.waitForTimeout(400)
   check('Without WebGL: the card is a picture', (await flat.locator('.card-stage canvas').count()) === 0 && (await flat.$$eval('.tcg-in img', (els) => els.length === 2 && els.every((i) => i.naturalWidth > 0))))
-  check('Without WebGL: no button for the ball', !(await flat.getByRole('button', { name: 'Take a Shot' }).count()))
+  check('Without WebGL: no buttons that need the 3D', !(await flat.getByRole('button', { name: /Take a Shot|Show me a trick|Start a wave|Crowd sound/ }).count()))
 
   const context = await plain.newContext({ javaScriptEnabled: false })
   const bare = await context.newPage()

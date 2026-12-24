@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { asset, nav, site } from '@/lib/site'
 import { Outbound } from './Outbound'
+import { Sound } from './Sound'
 
 export function Header() {
   const path = usePathname()
@@ -44,7 +45,7 @@ export function Header() {
           <Link href="/" className="semi whitespace-nowrap text-white" translate="no">{site.name}</Link>
           <span ref={clock} aria-hidden="true" className="clock">0′</span>
         </p>
-        <nav aria-label="Main" className="hidden items-center gap-7 text-[0.9375rem] lg:flex">
+        <nav aria-label="Main" className="hidden items-center gap-5 text-[0.9375rem] lg:flex xl:gap-7">
           {nav.map((n) => (
             <Link
               key={n.href}
@@ -55,6 +56,7 @@ export function Header() {
               {n.label}
             </Link>
           ))}
+          <Sound className="needs-stage -mx-2 h-11 w-11 items-center justify-center text-steel transition-colors hover:text-white aria-pressed:text-electric" />
           <a href={asset(site.resume)} download className="btn min-h-10 px-4 py-1.5">
             Resume
           </a>
@@ -84,6 +86,7 @@ export function Header() {
             <a href={asset(site.resume)} download className="btn btn-main">Download Resume</a>
             <Outbound href={site.github}>GitHub</Outbound>
             <Outbound href={site.linkedin}>LinkedIn</Outbound>
+            <Sound words className="needs-stage min-h-11 items-center gap-2 text-white" />
           </div>
         </div>
       </dialog>

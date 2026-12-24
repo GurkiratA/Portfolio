@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { asset, site } from '@/lib/site'
 import { Outbound } from '../ui/Outbound'
-import { Shoot } from './Shoot'
+import { GoalPad, Shoot } from './Shoot'
 
 export function Contact() {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
@@ -21,8 +21,9 @@ export function Contact() {
     <section id="contact" data-cue="contact" data-cue-at="0.33" aria-labelledby="contact-title" className="relative flex min-h-svh flex-col justify-end lg:justify-center">
       <div aria-hidden="true" className="profile-shade" />
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-40 bg-linear-to-b from-midnight to-transparent" />
-      <div className="frame relative grid pt-[46svh] pb-16 lg:grid-cols-12 lg:py-32">
-        <div className="flex flex-col items-start lg:col-span-7">
+      <GoalPad />
+      <div className="frame pointer-events-none relative grid pt-[46svh] pb-16 lg:grid-cols-12 lg:py-32">
+        <div className="flex flex-col items-start *:pointer-events-auto lg:col-span-7">
           <h2 id="contact-title" className="kit text-display">Bring me something that doesn’t work yet.</h2>
           <p className="mt-6 max-w-[34rem] lg:max-xl:max-w-[26rem] text-lead">
             I’m always up for a good hackathon team or a hard problem to work on. Email is the quickest way to reach me.

@@ -5,7 +5,7 @@ import type { Shot } from '@/lib/projects'
 import { asset } from '@/lib/site'
 import { fit, Picture } from '../ui/Picture'
 
-export function Gallery({ shots, name }: { shots: Shot[]; name: string }) {
+export function Gallery({ shots, name, compact = false }: { shots: Shot[]; name: string; compact?: boolean }) {
   const box = useRef<HTMLDialogElement>(null)
   const swipe = useRef<number | null>(null)
   const [at, setAt] = useState<number | null>(null)
@@ -19,6 +19,8 @@ export function Gallery({ shots, name }: { shots: Shot[]; name: string }) {
   const wide = shots.filter((s) => s.width >= s.height)
   const tall = shots.filter((s) => s.width < s.height)
   const [lead, ...others] = wide
+  // Seen among other text, the pictures stay small and share rows.
+  const across = wide.length % 3 === 0 ? 'lg:col-span-2' : wide.length === 1 ? 'lg:col-span-4' : 'lg:col-span-3'
 
   const thumb = (shot: Shot, className: string, sizes: string, eager = false) => (
     <figure key={shot.src} className={className}>
@@ -37,13 +39,14 @@ export function Gallery({ shots, name }: { shots: Shot[]; name: string }) {
   return (
     <section aria-label={`${name} screenshots`}>
       <div className="grid gap-x-6 gap-y-10 lg:grid-cols-6">
-        {lead && thumb(lead, 'lg:col-span-6', '(min-width: 1408px) 1280px, 92vw', true)}
+        {compact && wide.map((s) => thumb(s, across, '(min-width: 1024px) 45vw, 92vw'))}
+        {!compact && lead && thumb(lead, 'lg:col-span-6', '(min-width: 1408px) 1280px, 92vw', true)}
         {tall.length > 0 && (
-          <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:col-span-6">
+          <div className={`grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:col-span-6 ${compact ? 'lg:grid-cols-5' : ''}`}>
             {tall.map((s) => thumb(s, '', '(min-width: 768px) 30vw, 45vw'))}
           </div>
         )}
-        {others.map((s, i) => thumb(s, others.length % 2 && i === 0 && others.length > 1 ? 'lg:col-span-6' : 'lg:col-span-3', '(min-width: 1024px) 45vw, 92vw'))}
+        {!compact && others.map((s, i) => thumb(s, others.length % 2 && i === 0 && others.length > 1 ? 'lg:col-span-6' : 'lg:col-span-3', '(min-width: 1024px) 45vw, 92vw'))}
       </div>
 
       <dialog

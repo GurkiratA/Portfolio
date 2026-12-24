@@ -42,17 +42,19 @@ export function crowd(shared: Uniforms, lite: boolean) {
   const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     alphaToCoverage: true,
-    uniforms: { ...shared, uCheer: { value: 0 }, uWide: { value: lite ? 1.4 : 1 }, uFull: { value: 1 } },
+    uniforms: { ...shared, uCheer: { value: 0 }, uWide: { value: lite ? 1.4 : 1 }, uFull: { value: 1 }, uSurge: { value: -1 } },
     vertexShader: `
-      attribute vec3 at; attribute vec4 seed; uniform float uTime, uCheer, uWide, uFull;
+      attribute vec3 at; attribute vec4 seed; uniform float uTime, uCheer, uWide, uFull, uSurge;
       varying vec2 vQ; varying vec3 vPos; varying vec4 vSeed; varying float vUp;
       void main() {
         vSeed = seed;
         /* A wave goes round, a few are always on their feet, and everyone jumps for a goal. */
         float round_ = fract(atan(at.z, at.x) / 6.28318 - uTime * 0.03);
         float wave = smoothstep(0.05, 0.0, abs(round_ - 0.5));
+        /* The visitor's own wave: one tall lap that starts in front of them. */
+        if (uSurge >= 0.0) wave = max(wave, 1.35 * smoothstep(0.075, 0.0, abs(fract(0.18 - atan(at.z, at.x) / 6.28318) + 0.0 - (uSurge * 1.15 - 0.075))));
         float keen = step(0.90, seed.w) * (0.5 + 0.5 * sin(uTime * (1.5 + seed.x * 2.0) + seed.y * 40.0));
-        vUp = clamp(max(max(wave, keen * 0.8), uCheer * step(0.3, seed.z)), 0.0, 1.0);
+        vUp = clamp(max(max(wave, keen * 0.8), uCheer * step(0.3, seed.z)), 0.0, 1.35);
         float hop = abs(sin(uTime * (6.0 + seed.x * 3.0) + seed.y * 6.28)) * uCheer * 0.28 + vUp * 0.22 + sin(uTime * (0.8 + seed.x) + seed.y * 30.0) * 0.015;
         vec3 to = cameraPosition - at; float d = length(to);
         vec3 right = normalize(vec3(to.z, 0.0, -to.x));

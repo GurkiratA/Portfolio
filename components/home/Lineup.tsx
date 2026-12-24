@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { archive } from '@/lib/projects'
 import { lineup, stage } from '@/lib/stage'
+import { Outbound } from '../ui/Outbound'
 
-type Player = { slug: string; name: string; href: string; no: number; does: string }
+type Player = { slug: string; name: string; no: number; does: string }
 
 /** Where a place on the pitch falls on the flat drawing, in percent. Used until the 3D is ready, and without it. */
 const flat = (slug: string) => {
@@ -12,7 +14,7 @@ const flat = (slug: string) => {
 }
 
 /** The pitch from above, with a project in every position. */
-export function Lineup({ players }: { players: Player[] }) {
+export function Lineup({ players, onPick }: { players: Player[]; onPick: (slug: string) => void }) {
   const box = useRef<HTMLDivElement>(null)
   const pins = useRef<Record<string, HTMLElement | null>>({})
 
@@ -57,7 +59,7 @@ export function Lineup({ players }: { players: Player[] }) {
       <div ref={box} className="lineup sticky top-0 flex h-svh flex-col overflow-clip">
         <div className="frame pt-20 lg:pt-24">
           <h2 id="work-title" className="kit text-title">The line-up</h2>
-          <p className="mt-2 text-lead text-white">Seven projects. Pick a player.</p>
+          <p className="mt-2 text-lead text-white">Seven projects. Pick a player to see everything about it.</p>
         </div>
         <Pitch />
         <nav aria-label="Projects" className="max-lg:relative max-lg:mt-auto">
@@ -65,7 +67,13 @@ export function Lineup({ players }: { players: Player[] }) {
             {players.map((p) => (
               <li key={p.slug} className="max-lg:border-t max-lg:border-line">
                 <a
-                  href={p.href}
+                  href={`/work/${p.slug}/`}
+                  onClick={(e) => {
+                    // Opens on this page. A new tab, or no script, gets the project's own page.
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return
+                    e.preventDefault()
+                    onPick(p.slug)
+                  }}
                   onPointerEnter={point(p.slug)}
                   onPointerLeave={point(null)}
                   onFocus={point(p.slug)}
@@ -84,6 +92,10 @@ export function Lineup({ players }: { players: Player[] }) {
                 </a>
               </li>
             ))}
+            <li className="bench max-lg:border-t max-lg:border-line">
+              <p className="font-semibold text-white">On the bench</p>
+              {archive.map((b) => <p key={b.name}><Outbound href={b.href}>{b.name}</Outbound><span className="max-lg:sr-only"> {b.summary}</span></p>)}
+            </li>
           </ul>
         </nav>
       </div>

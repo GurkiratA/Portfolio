@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { certifications, honours } from '@/lib/profile'
 import type { Shot } from '@/lib/projects'
+import { asset } from '@/lib/site'
 import { Picture } from '../ui/Picture'
 
 const stagePhoto: Shot = {
@@ -16,7 +17,6 @@ export function Recognition() {
     <section id="recognition" aria-labelledby="recognition-title" className="relative">
       {/* The trophies are in the stadium behind the page, so this part is open to it. */}
       <div className="relative">
-        <span data-cue="cups-out" data-cue-at="0" className="absolute -top-[45svh] h-px w-px" />
         <div data-cue="cups" data-cue-at="0.5" className="relative flex min-h-[92svh] flex-col justify-start lg:justify-center">
           <div aria-hidden="true" className="cups-shade" />
           <div className="frame relative pt-24 pb-16">
@@ -26,7 +26,7 @@ export function Recognition() {
         </div>
         <span data-cue="cups-out" data-cue-at="0" className="absolute bottom-[-40svh] h-px w-px" />
       </div>
-      <div className="ground"><div className="frame py-24 lg:py-28">
+      <div className="ground ground-stand" style={{ '--stand': `url(${asset('/images/stage/stand.webp')})` } as React.CSSProperties}><div className="frame py-24 lg:py-28">
         <div className="grid gap-x-10 gap-y-10 lg:grid-cols-12">
           <figure className="lg:col-span-8">
             <Picture shot={stagePhoto} sizes="(min-width: 1024px) 62vw, 92vw" className="h-auto w-full rounded-md" />

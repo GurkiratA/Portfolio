@@ -111,7 +111,17 @@ export function Hero({ projects }: { projects: number }) {
             >
               {paused ? 'Resume motion' : 'Pause motion'}
             </button>
-            <span className="max-xl:hidden">Drag to look around.</span>
+            <button
+              type="button"
+              onClick={() => {
+                stage.wave = 1
+                stage.wake()
+              }}
+              className="needs-stage link items-center"
+            >
+              Start a wave
+            </button>
+            <span className="max-2xl:hidden">Drag to look around.</span>
           </p>
         </div>
       </div>

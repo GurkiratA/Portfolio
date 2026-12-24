@@ -439,9 +439,6 @@ Start (e.g., B6):`,
   },
 ]
 
-export const featured = projects.slice(0, 4)
-export const more = projects.slice(4)
-
 /** Smaller projects that link straight to their repositories. */
 export const archive = [
   {
