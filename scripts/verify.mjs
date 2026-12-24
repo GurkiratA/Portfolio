@@ -118,7 +118,7 @@ async function controls(browser) {
   check('No resume to download', (await page.locator('a[download], a[href$=".pdf"]').count()) === 0)
   const now = () => page.evaluate(() => { const d = new Date(); return `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}${d.getHours() < 12 ? 'am' : 'pm'} ${d.getDate()} ${d.toLocaleDateString('en-CA', { month: 'long' })}, ${d.getFullYear()}` })
   // Read before and after, in case the minute turns in between.
-  await page.locator('header > div .local-time').waitFor()
+  await page.waitForFunction(() => document.querySelector('header > div .local-time').innerText.trim())
   const early = await now()
   const clock = (await page.locator('header > div .local-time').innerText()).replace(/\s+/g, ' ').trim()
   check('The header tells the visitor their own time and date', [early, await now()].some((x) => clock === `Local time ${x}`), `${clock}; ${early}`)
