@@ -1,0 +1,84 @@
+'use client'
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
+import { asset, nav, site } from '@/lib/site'
+import { Outbound } from './Outbound'
+
+export function Header() {
+  const path = usePathname()
+  const menu = useRef<HTMLDialogElement>(null)
+  const [solid, setSolid] = useState(false)
+  const [here, setHere] = useState('')
+
+  useEffect(() => {
+    const ids = nav.map((n) => n.href.slice(2))
+    const read = () => {
+      setSolid(window.scrollY > 40)
+      const line = window.innerHeight * 0.4
+      let found = ''
+      for (const id of ids) {
+        const el = document.getElementById(id)
+        if (el && el.getBoundingClientRect().top <= line) found = id
+      }
+      setHere(found)
+    }
+    read()
+    window.addEventListener('scroll', read, { passive: true })
+    return () => window.removeEventListener('scroll', read)
+  }, [path])
+
+  const current = (href: string) => (path === '/' && href === `/#${here}`) || (path.startsWith('/work') && href === '/#work')
+
+  return (
+    <header className={`fixed inset-x-0 top-0 z-30 border-b transition-colors duration-300 ${solid ? 'border-line/70 bg-midnight' : 'border-transparent'}`}>
+      <div className="frame flex h-16 items-center justify-between gap-6">
+        <Link href="/" className="semi whitespace-nowrap text-white" translate="no">
+          {site.name}
+        </Link>
+        <nav aria-label="Main" className="hidden items-center gap-7 text-[0.9375rem] lg:flex">
+          {nav.map((n) => (
+            <Link
+              key={n.href}
+              href={n.href}
+              aria-current={current(n.href) ? 'true' : undefined}
+              className="border-b border-transparent py-1 transition-colors hover:text-white aria-[current]:border-electric aria-[current]:text-white"
+            >
+              {n.label}
+            </Link>
+          ))}
+          <a href={asset(site.resume)} download className="btn min-h-10 px-4 py-1.5">
+            Resume
+          </a>
+        </nav>
+        <button type="button" className="btn min-h-11 px-4 py-1.5 lg:hidden" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
+          Menu
+        </button>
+      </div>
+
+      <dialog ref={menu} aria-label="Menu" className="m-0 h-dvh w-screen overflow-y-auto overscroll-contain bg-midnight open:enter">
+        <div className="frame flex min-h-full flex-col pb-10">
+          <div className="flex h-16 shrink-0 items-center justify-between">
+            <span className="semi text-white" translate="no">{site.name}</span>
+            <button type="button" className="btn min-h-11 px-4 py-1.5" onClick={() => menu.current?.close()}>
+              Close
+            </button>
+          </div>
+          <nav aria-label="Main" className="mt-8 flex flex-col">
+            {nav.map((n) => (
+              <Link key={n.href} href={n.href} onClick={() => menu.current?.close()} className="wide border-b border-line/60 py-4 text-3xl text-white active:text-electric">
+                {n.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-4 pt-10">
+            <a href={asset(site.resume)} download className="btn btn-main">Download Resume</a>
+            <Outbound href={site.github}>GitHub</Outbound>
+            <Outbound href={site.linkedin}>LinkedIn</Outbound>
+          </div>
+        </div>
+      </dialog>
+    </header>
+  )
+}

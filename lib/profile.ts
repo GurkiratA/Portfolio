@@ -1,0 +1,183 @@
+/** Experience, skills and recognition. Sources are listed in docs/CONTENT.md. */
+
+export type Kind = 'Work' | 'Hackathons' | 'Community' | 'Sport'
+
+export type Entry = {
+  year: number
+  when: string
+  title: string
+  org: string
+  kind: Kind
+  points: string[]
+  skills?: string[]
+  href?: string
+}
+
+/** Newest first. */
+export const timeline: Entry[] = [
+  {
+    year: 2027,
+    when: 'From 2027',
+    title: 'Junior Technical Analyst (Co-op)',
+    org: 'Ontario Public Service, Ministry of Public and Business Service Delivery and Procurement',
+    kind: 'Work',
+    points: [
+      'A co-op role in the Digital Solutions Branch, supporting web and mainframe business applications: analyzing incidents, reproducing them and seeing them through to a fix.',
+      'It also covers preparing change requests to provincial standards and gathering business requirements.',
+    ],
+    skills: ['Incident analysis', 'Requirements', 'Change management'],
+  },
+  {
+    year: 2026,
+    when: 'November 2026',
+    title: 'Winner, with Vela',
+    org: 'Experience Ventures Hackathon, Conestoga College',
+    kind: 'Hackathons',
+    points: ['Built a postpartum check-in app and printed measuring card in a team of four. The win qualified us for the national event in Calgary.'],
+    skills: ['React', 'TypeScript', 'Healthcare design'],
+    href: '/work/vela/',
+  },
+  {
+    year: 2026,
+    when: 'October 2026',
+    title: 'Second place, with M.E.D.I.Q.',
+    org: 'Hacktoberfest Hack Day, Hacktoberfest Guelph and GDG on Campus Guelph',
+    kind: 'Hackathons',
+    points: ['Co-built a voice-first clinical assistant in a team of four, and designed the safeguards that keep a person in charge of every change.'],
+    skills: ['AI safety design', 'Access control', 'Voice interfaces'],
+    href: '/work/mediq/',
+  },
+  {
+    year: 2026,
+    when: '2026',
+    title: 'Member',
+    org: 'Guelph Cricket Team, Punjabi Sikh Association and Guelph Punjabi Association',
+    kind: 'Community',
+    points: ['Part of student cricket and two cultural associations at the University of Guelph.'],
+  },
+  {
+    year: 2025,
+    when: '2025',
+    title: 'Lead Volunteer',
+    org: 'DECA',
+    kind: 'Community',
+    points: ['Led volunteers, a year after earning a regional top-ten finish as a competitor.'],
+    skills: ['Leadership', 'Coordination'],
+  },
+  {
+    year: 2024,
+    when: '2024 to 2026',
+    title: 'Associate',
+    org: 'Canadian Tire',
+    kind: 'Work',
+    points: ['Worked in a team of more than 20 to meet daily service targets.', 'Helped cut checkout wait times by about 15%.'],
+    skills: ['Teamwork', 'Customer service', 'Working under pressure'],
+  },
+  {
+    year: 2024,
+    when: '2024',
+    title: 'Varsity Tennis MVP',
+    org: 'High school varsity',
+    kind: 'Sport',
+    points: ['Named most valuable player in the same year as a DECA regional top-ten finish.'],
+  },
+  {
+    year: 2023,
+    when: '2023',
+    title: 'Team Lead Volunteer',
+    org: 'Cyril Clark Library',
+    kind: 'Community',
+    points: ['Led a volunteer team at the library.'],
+    skills: ['Leadership', 'Community service'],
+  },
+  {
+    year: 2022,
+    when: '2022 to 2024',
+    title: 'Tutor',
+    org: 'Top Tutors',
+    kind: 'Work',
+    points: ['Gave students specific written and spoken feedback, so they could find their weak areas and see themselves improve.'],
+    skills: ['Teaching', 'Clear feedback'],
+  },
+  {
+    year: 2022,
+    when: '2022 and 2023',
+    title: 'ROPSSAA cricket gold medallist, twice',
+    org: 'Region of Peel Secondary School Athletic Association',
+    kind: 'Sport',
+    points: ['Won regional gold in back-to-back seasons.'],
+  },
+]
+
+export type Skill = { name: string; used: string[]; note?: string }
+
+/** `used` holds project slugs. Every skill names a project or a credential. */
+export const skills: { group: string; items: Skill[] }[] = [
+  {
+    group: 'Languages',
+    items: [
+      { name: 'TypeScript', used: ['vela', 'mediq', 'holohand', 'jarvis', 'vital'] },
+      { name: 'JavaScript', used: ['mediq', 'jarvis'] },
+      { name: 'Python', used: [], note: 'Pong and Snake games, and Harvard’s CS50 AI course' },
+      { name: 'C', used: ['genomic-parser'] },
+      { name: 'Java', used: ['checkers'] },
+      { name: 'HTML and CSS', used: ['vela', 'mediq', 'holohand', 'jarvis', 'vital'] },
+      { name: 'GLSL', used: ['holohand', 'mediq', 'jarvis'] },
+      { name: 'SQL', used: [], note: 'Google Data Analytics certificate' },
+    ],
+  },
+  {
+    group: 'AI and computer vision',
+    items: [
+      { name: 'Claude Agent SDK', used: ['mediq', 'jarvis'] },
+      { name: 'Model Context Protocol', used: ['mediq', 'jarvis'] },
+      { name: 'MediaPipe', used: ['holohand', 'mediq'] },
+      { name: 'Object recognition', used: ['holohand'] },
+      { name: 'Speaker verification', used: ['jarvis', 'mediq'] },
+      { name: 'Human-in-the-loop design', used: ['mediq', 'vela', 'jarvis'] },
+    ],
+  },
+  {
+    group: 'Web and 3D',
+    items: [
+      { name: 'React', used: ['vela', 'mediq', 'holohand', 'jarvis', 'vital'] },
+      { name: 'Next.js', used: ['vital'], note: 'This site' },
+      { name: 'Three.js', used: ['holohand', 'mediq', 'jarvis'], note: 'This site' },
+      { name: 'React Three Fiber', used: ['holohand'], note: 'This site' },
+      { name: 'Tailwind CSS', used: ['vela', 'vital'], note: 'This site' },
+      { name: 'Node.js', used: ['mediq', 'jarvis', 'holohand'] },
+      { name: 'Express', used: ['holohand'] },
+    ],
+  },
+  {
+    group: 'Tools and practice',
+    items: [
+      { name: 'Git and GitHub', used: ['vela', 'mediq', 'holohand', 'jarvis', 'genomic-parser', 'checkers'] },
+      { name: 'Automated testing', used: ['vela', 'holohand'] },
+      { name: 'Linux', used: ['genomic-parser'] },
+      { name: 'Object-oriented design', used: ['checkers'] },
+      { name: 'Excel and data cleaning', used: [], note: 'Google Data Analytics certificate' },
+    ],
+  },
+]
+
+export const honours = [
+  { title: 'Magna Don Walker Scholarship', detail: 'Awarded twice', year: '2025 and 2026' },
+  { title: 'DECA regional top ten', detail: 'Business role-plays', year: '2024' },
+  { title: 'Varsity Tennis MVP', detail: 'High school varsity', year: '2024' },
+  { title: 'ROPSSAA cricket gold', detail: 'Two regional titles', year: '2022 and 2023' },
+]
+
+export const certifications = [
+  { from: 'Anthropic', year: '2026', items: ['Build an MCP Server', 'MCP: Advanced Topics', 'Tool Use with the Messages API', 'Claude Code in Action'] },
+  { from: 'OpenAI', year: '2026', items: ['Agents and Workflows', 'Applied AI Foundations'] },
+  { from: 'Harvard CS50', year: '2026', items: ['Introduction to Artificial Intelligence with Python', 'Introduction to Data Science'] },
+  { from: 'Google', year: '2024', items: ['Data Analytics'] },
+]
+
+export const education = {
+  degree: 'Bachelor of Computing, Computer Science (Honours, Co-op)',
+  school: 'University of Guelph',
+  detail: 'Specializing in artificial intelligence',
+  years: '2025 to 2030',
+}
