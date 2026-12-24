@@ -31,7 +31,8 @@ function reading() {
   if (window.scrollY < 1) return null
   for (const el of document.querySelectorAll('main :is(h2, h3, p, li, figure, label, a, button), footer a')) {
     const box = el.getBoundingClientRect()
-    if (box.height && box.top > window.innerHeight * 0.35 && box.top < window.innerHeight && !pinned(el)) return { el, top: box.top }
+    // The certificates that are folded away have a place too, but nobody is reading them.
+    if (box.height && box.top > window.innerHeight * 0.35 && box.top < window.innerHeight && el.checkVisibility?.() !== false && !pinned(el)) return { el, top: box.top }
   }
   return null
 }

@@ -161,47 +161,47 @@ export const skills: { group: string; items: Skill[] }[] = [
   },
 ]
 
+/** Oldest first, the way they are drawn on the board. `mark` is the chalk drawing beside it. */
 export const honours = [
-  { title: 'Magna Don Walker Scholarship', detail: 'Awarded twice', year: '2025 and 2026' },
-  { title: 'DECA regional top ten', detail: 'Business role-plays', year: '2024' },
-  { title: 'Varsity Tennis MVP', detail: 'High school varsity', year: '2024' },
-  { title: 'ROPSSAA cricket gold', detail: 'Two regional titles', year: '2022 and 2023' },
+  { title: 'ROPSSAA cricket gold', detail: 'Two regional titles', year: '2022 and 2023', mark: 'bat' },
+  { title: 'DECA regional top ten', detail: 'Business role-plays', year: '2024', mark: 'talk' },
+  { title: 'Varsity Tennis MVP', detail: 'High school varsity', year: '2024', mark: 'racket' },
+  { title: 'Magna Don Walker Scholarship', detail: 'Awarded twice', year: '2025 and 2026', mark: 'cap' },
 ]
 
-type Certificate = { name: string; date: string; href?: string; top?: true }
+type Certificate = { name: string; date: string; href?: string; picture?: string; top?: true }
 
-/** `href` is the issuer's own page for the certificate. The `top` ones, one from each issuer, are always on show. */
-export const certifications: { from: string; note?: string; items: Certificate[] }[] = [
+/** `href` is the issuer's own page for the certificate, and `picture` its picture from there, in public/images/certificates. The `top` ones, one from each issuer, are always on show. */
+export const certifications: { from: string; code?: string; until?: string; items: Certificate[] }[] = [
   {
     from: 'Anthropic',
-    note: 'Claude Academy',
     items: [
-      { name: 'Build an MCP server', date: 'Dec 2026', top: true, href: 'https://academy.claude.com/verify/5b595324b7f657d0e6b5a196bf2d6a62' },
-      { name: 'Model Context Protocol: Advanced topics', date: 'Dec 2026', href: 'https://academy.claude.com/verify/62ca23bb6ef8d897e31f58fcc9510bea' },
-      { name: 'Introduction to Model Context Protocol', date: 'Dec 2026', href: 'https://academy.claude.com/verify/da56f5466c68eafbf11d01d2943db96f' },
-      { name: 'Tool use with the Messages API', date: 'Dec 2026', href: 'https://academy.claude.com/verify/8476f00ffd53e2bf69bba02ef2820a39' },
-      { name: 'Claude Code in action', date: 'Dec 2026', href: 'https://academy.claude.com/verify/ef786fc70a338bc50cc3820d8c21a29d' },
-      { name: 'Claude 101', date: 'Dec 2026', href: 'https://academy.claude.com/verify/532f924b69b13b14d547a2555a8fed4a' },
-      { name: 'AI Fluency: Framework and foundations', date: 'Dec 2026', href: 'https://academy.claude.com/verify/a5ce12adcc472c2bf4395073173b749a' },
-      { name: 'Introduction to subagents', date: 'May 2026', href: 'https://academy.claude.com/verify/c3d10ba9c56617a05adf42242fa8b232' },
-      { name: 'Introduction to agent skills', date: 'May 2026', href: 'https://academy.claude.com/verify/00f55e5ff94cb5c612e8cedeeedaa952' },
-      { name: 'Claude Code 101', date: 'May 2026', href: 'https://academy.claude.com/verify/a1c9f6c05cc3a4e6c23478cd1b7ee27f' },
-      { name: 'AI capabilities and limitations', date: 'May 2026', href: 'https://academy.claude.com/verify/a894c542c549ee0f198ad7e99141bdca' },
-      { name: 'AI Fluency for Students', date: 'May 2026', href: 'https://academy.claude.com/verify/9423b5ac651f099824ea984ab0f2a477' },
+      { name: 'Build an MCP server', date: 'Dec 2026', top: true, picture: 'build-an-mcp-server', href: 'https://academy.claude.com/verify/5b595324b7f657d0e6b5a196bf2d6a62' },
+      { name: 'Model Context Protocol: Advanced topics', date: 'Dec 2026', picture: 'model-context-protocol-advanced-topics', href: 'https://academy.claude.com/verify/62ca23bb6ef8d897e31f58fcc9510bea' },
+      { name: 'Introduction to Model Context Protocol', date: 'Dec 2026', picture: 'introduction-to-model-context-protocol', href: 'https://academy.claude.com/verify/da56f5466c68eafbf11d01d2943db96f' },
+      { name: 'Tool use with the Messages API', date: 'Dec 2026', picture: 'tool-use-with-the-messages-api', href: 'https://academy.claude.com/verify/8476f00ffd53e2bf69bba02ef2820a39' },
+      { name: 'Claude Code in action', date: 'Dec 2026', picture: 'claude-code-in-action', href: 'https://academy.claude.com/verify/ef786fc70a338bc50cc3820d8c21a29d' },
+      { name: 'Claude 101', date: 'Dec 2026', picture: 'claude-101', href: 'https://academy.claude.com/verify/532f924b69b13b14d547a2555a8fed4a' },
+      { name: 'AI Fluency: Framework and foundations', date: 'Dec 2026', picture: 'ai-fluency-framework-and-foundations', href: 'https://academy.claude.com/verify/a5ce12adcc472c2bf4395073173b749a' },
+      { name: 'Introduction to subagents', date: 'May 2026', picture: 'introduction-to-subagents', href: 'https://academy.claude.com/verify/c3d10ba9c56617a05adf42242fa8b232' },
+      { name: 'Introduction to agent skills', date: 'May 2026', picture: 'introduction-to-agent-skills', href: 'https://academy.claude.com/verify/00f55e5ff94cb5c612e8cedeeedaa952' },
+      { name: 'Claude Code 101', date: 'May 2026', picture: 'claude-code-101', href: 'https://academy.claude.com/verify/a1c9f6c05cc3a4e6c23478cd1b7ee27f' },
+      { name: 'AI capabilities and limitations', date: 'May 2026', picture: 'ai-capabilities-and-limitations', href: 'https://academy.claude.com/verify/a894c542c549ee0f198ad7e99141bdca' },
+      { name: 'AI Fluency for Students', date: 'May 2026', picture: 'ai-fluency-for-students', href: 'https://academy.claude.com/verify/9423b5ac651f099824ea984ab0f2a477' },
     ],
   },
   {
     from: 'OpenAI',
-    note: 'Valid until June 2027',
+    until: 'June 2027',
     items: [
-      { name: 'Agents and Workflows', date: 'Dec 2026', top: true, href: 'https://oaiacademy.credential.net/dcc8c816-9a15-4ed8-8291-ca18d88fe867' },
-      { name: 'Applied AI Foundations', date: 'Dec 2026', href: 'https://oaiacademy.credential.net/2b1030ec-a218-420c-b6d3-1e2af28a10bb' },
-      { name: 'AI Foundations', date: 'Dec 2026', href: 'https://oaiacademy.credential.net/137f15e6-f3e2-4742-9282-bd9a811051bf' },
+      { name: 'Agents and Workflows', date: 'Dec 2026', top: true, picture: 'agents-and-workflows', href: 'https://oaiacademy.credential.net/dcc8c816-9a15-4ed8-8291-ca18d88fe867' },
+      { name: 'Applied AI Foundations', date: 'Dec 2026', picture: 'applied-ai-foundations', href: 'https://oaiacademy.credential.net/2b1030ec-a218-420c-b6d3-1e2af28a10bb' },
+      { name: 'AI Foundations', date: 'Dec 2026', picture: 'ai-foundations', href: 'https://oaiacademy.credential.net/137f15e6-f3e2-4742-9282-bd9a811051bf' },
     ],
   },
   {
     from: 'Harvard University',
-    note: 'CS50',
+    code: 'CS50',
     items: [
       { name: 'Introduction to Artificial Intelligence with Python', date: 'Apr 2026', top: true },
       { name: 'Introduction to Data Science', date: 'Apr 2026' },

@@ -31,6 +31,8 @@ The photo of the M.E.D.I.Q. team with their prizes at Hacktoberfest Hack Day was
 
 The resume is `docs/resume.html`. It follows the one Gurkirat supplied, with three changes made in December 2026: VITAL OS was added, the city was taken out, and J.A.R.V.I.S. now says what was added to the open-source project, as the site does.
 
+The pictures of 15 certificates in `public/images/certificates` were taken from those pages on 24 December 2026: Claude Academy's show the name on the certificate, OpenAI's are the badges. Harvard's two and Google's have no public page here, so they are written on the board until Gurkirat sends the pictures.
+
 The 18 certificates, their dates and their links are from the list Gurkirat sent in December 2026. The 15 links were opened on 24 December 2026, and the course and date matched on each. Harvard's two and Google's came without a link, so they are not checked. OpenAI's three expire in June 2027, so update them then.
 
 ## Left out on purpose

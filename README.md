@@ -25,7 +25,7 @@ npm run dev
 | --- | --- |
 | Name, headline, email, links | `lib/site.ts` |
 | Projects and case studies | `lib/projects.ts` |
-| Experience, skills, awards, certificates | `lib/profile.ts` |
+| Experience, skills, awards, certificates | `lib/profile.ts`. A certificate's picture goes in `public/images/certificates` as WebP, and its file name in `picture` |
 | Resume | `docs/resume.html`, then `npm run resume`. Keep the phone number and address out of it |
 | Privacy and credits | `app/privacy/page.tsx`. Update it whenever the site starts to keep, send or count something new, and `public/licenses.txt` when a library is added |
 | Portrait | Replace `public/images/profile/gurkirat-singh-ater-cutout.webp`, a cut-out with a transparent background, 792 by 1400 |

@@ -120,9 +120,32 @@ async function controls(browser) {
   for await (const c of await file.createReadStream()) { head ||= c.subarray(0, 5).toString(); bytes += c.length }
   check('The resume downloads as a PDF', head === '%PDF-' && bytes > 20000 && file.suggestedFilename() === 'Gurkirat-Singh-Ater-Resume.pdf', `${file.suggestedFilename()} ${bytes} bytes`)
   const certs = page.locator('#recognition .cert')
+  const links = page.locator('#recognition a.cert-name')
   const few = await certs.filter({ visible: true }).count()
   await page.getByText('14 more certificates').click()
-  check('Four certificates show, and the rest open on a press', few === 2 && (await certs.filter({ visible: true }).count()) === 15 && (await page.getByText('Data Analytics', { exact: true }).isVisible()), `${few}`)
+  check('Four certificates show, and the rest open on a press', few === 4 && (await certs.filter({ visible: true }).count()) === 18 && (await links.filter({ visible: true }).count()) === 15, `${few}`)
+  await links.last().scrollIntoViewIfNeeded()
+  const blank = await page.evaluate(async () => {
+    const all = [...document.querySelectorAll('.cert img')]
+    all.forEach((x) => (x.loading = 'eager'))
+    await Promise.all(all.map((x) => x.decode().catch(() => {})))
+    return all.length === 15 ? all.filter((x) => !x.naturalWidth).length : -1
+  })
+  check('Every certificate with a page of its own shows its picture', blank === 0, `${blank}`)
+  // The first board waits under the header while the second slides over it. Reaching its link by keyboard brings it back.
+  const [one, two] = [page.locator('.boards-slot').nth(0), page.locator('.boards-slot').nth(1)]
+  const top = async (x) => Math.round((await x.boundingBox()).y)
+  const scrollBoard = (by) => page.evaluate((y) => { const s = document.querySelector('.boards'); scrollTo({ top: s.getBoundingClientRect().top + scrollY + y, behavior: 'instant' }) }, by)
+  await scrollBoard(200)
+  const held = await top(one)
+  await scrollBoard(600)
+  await page.waitForTimeout(100)
+  const stacked = (await top(one)) === held && (await top(two)) > held && (await top(two)) < held + 300
+  await one.getByRole('link', { name: 'Read about Vela' }).focus()
+  await page.waitForTimeout(100)
+  const clear = await page.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return document.activeElement.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) })
+  check('The boards stack, and a covered one comes back for the keyboard', stacked && clear, `${held}, ${await top(two)}, ${clear}`)
+
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   const now = () => page.evaluate(() => { const d = new Date(); return `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}${d.getHours() < 12 ? 'am' : 'pm'} ${d.getDate()} ${d.toLocaleDateString('en-CA', { month: 'long' })}, ${d.getFullYear()}` })
   // Read before and after, in case the minute turns in between.
