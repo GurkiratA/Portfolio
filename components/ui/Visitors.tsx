@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { useVisits } from '@/lib/visits'
 import { Board } from '../home/Board'
 
@@ -20,15 +21,22 @@ export function Visitors() {
   )
 }
 
-/** The same count in the bar at the top. On a phone it takes the match clock's place. */
-export function VisitorsBar() {
+/** The same count, small, in the corner of every page. It steps aside for the footer, which has the big one. */
+export function VisitorsPill() {
   const count = useVisits()
+  const [away, setAway] = useState(false)
+  useEffect(() => {
+    const foot = document.querySelector('footer')
+    if (!foot) return
+    const watch = new IntersectionObserver(([e]) => setAway(!!e?.isIntersecting))
+    watch.observe(foot)
+    return () => watch.disconnect()
+  }, [])
   if (!count) return null
   return (
-    <span className="visits" title={`${count.toLocaleString('en-CA')} ${people(count)} so far`}>
-      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="4.6" r="3.1" /><path d="M1.8 15c.3-3.7 2.8-5.6 6.2-5.6s5.9 1.9 6.2 5.6z" /></svg>
-      <span className="tabular-nums">{count.toLocaleString('en-CA')}</span>
-      <span className="visits-word">{people(count)}</span>
-    </span>
+    <p className="visits" data-away={away || undefined}>
+      <i aria-hidden="true" />
+      <b>{count.toLocaleString('en-CA')}</b> {people(count)}
+    </p>
   )
 }

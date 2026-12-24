@@ -65,10 +65,20 @@ On Vercel, import the repository and leave every setting as it is. The address i
 
 ### Visitor count
 
-On Vercel the bar at the top and the footer can show how many different people have visited. It needs a Redis store to keep the number in:
+On Vercel the corner of every page and the footer can show how many different people have visited. It needs a Redis store to keep the number in:
 
 1. In the Vercel project, open Storage and create an Upstash Redis database.
 2. Connect it to this project for the Production environment. Vercel adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` itself.
 3. Redeploy.
 
 Until then, and on other hosts, both leave the count out. Only the production site counts, and robots are skipped. A person is counted once: their browser remembers it, and the server keeps a keyed hash of their address and browser in a form that can be counted but not read back. Two people on the same network with identical browsers count as one. No cookies are set. The code is in `app/api/visits/route.server.ts`.
+
+### Contact form
+
+On Vercel the form can send messages straight to the address in `lib/site.ts`, through [Resend](https://resend.com):
+
+1. Sign up at Resend **with that same address**. Without a domain of your own, Resend only delivers to the address you signed up with.
+2. Create an API key there, with sending access only.
+3. In the Vercel project, open Settings, then Environment Variables. Add `RESEND_API_KEY` with the key, for Production, and redeploy.
+
+Until then, and on other hosts, the form opens the visitor's own email app with the message written. Messages are not stored. With the Redis store connected, one visitor can send five an hour and everyone together sixty a day. The code is in `app/api/message/route.server.ts`.

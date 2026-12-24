@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { asset, site } from '@/lib/site'
 import { Outbound } from '../ui/Outbound'
+import { Message } from './Message'
 import { GoalPad, Shoot } from './Shoot'
 
 export function Contact() {
@@ -26,8 +27,9 @@ export function Contact() {
         <div className="flex flex-col items-start *:pointer-events-auto lg:col-span-7">
           <h2 id="contact-title" className="kit text-display">Bring me something that doesn’t work yet.</h2>
           <p className="mt-6 max-w-[34rem] lg:max-xl:max-w-[26rem] text-lead">
-            I’m always up for a good hackathon team or a hard problem to work on. Email is the quickest way to reach me.
+            I’m always up for a good hackathon team or a hard problem to work on. Write to me here or by email.
           </p>
+          <Message />
           <p className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
             <a href={`mailto:${site.email}`} className="link semi text-[clamp(1.25rem,5.4vw,2rem)]" translate="no">{site.email}</a>
             <button type="button" onClick={copy} className="btn min-h-11 px-4 py-1.5 text-[0.9375rem]">

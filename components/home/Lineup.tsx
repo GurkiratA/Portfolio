@@ -94,7 +94,7 @@ export function Lineup({ players, onPick }: { players: Player[]; onPick: (slug: 
             ))}
             <li className="bench max-lg:border-t max-lg:border-line">
               <p className="font-semibold text-white">On the bench</p>
-              {archive.map((b) => <p key={b.name}><Outbound href={b.href}>{b.name}</Outbound><span className="max-lg:sr-only"> {b.summary}</span></p>)}
+              {archive.map((b) => <p key={b.name}><Outbound href={b.href}>{b.name}</Outbound><span className="max-xl:sr-only"> {b.summary}</span></p>)}
             </li>
           </ul>
         </nav>

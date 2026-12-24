@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto'
+import { redis, token } from '@/lib/redis'
 
 /**
  * How many different people have opened the site.
@@ -10,31 +11,9 @@ import { createHmac } from 'node:crypto'
 export const dynamic = 'force-dynamic'
 
 const KEY = 'visitors'
-const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL
-const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN
 const bots = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|wget|python|axios|node/i
 
 const reply = (count: number | null, counted = false) => Response.json({ count, counted }, { headers: { 'cache-control': 'no-store' } })
-
-async function redis(commands: string[][]) {
-  if (!url || !token) return null
-  try {
-    const res = await fetch(`${url}/pipeline`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify(commands),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(3000),
-    })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const last = ((await res.json()) as { result?: unknown; error?: string }[]).at(-1)
-    if (typeof last?.result !== 'number') throw new Error(last?.error || 'no number')
-    return last.result
-  } catch (e) {
-    console.error('Visitor count failed:', e instanceof Error ? e.message : e)
-    return null
-  }
-}
 
 /** The number alone, for someone already counted. */
 export async function GET() {

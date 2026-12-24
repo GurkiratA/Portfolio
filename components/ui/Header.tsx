@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from 'react'
 import { asset, nav, site } from '@/lib/site'
 import { useMatch } from '@/lib/match'
 import { Outbound } from './Outbound'
-import { VisitorsBar } from './Visitors'
 
 export function Header() {
   const path = usePathname()
@@ -43,10 +42,9 @@ export function Header() {
   return (
     <header className={`fixed inset-x-0 top-0 z-30 border-b transition-colors duration-300 ${solid ? 'border-line/70 bg-midnight/95 backdrop-blur-md' : 'border-transparent'}`}>
       <div className="frame flex h-16 items-center justify-between gap-6">
-        <p className="flex items-center gap-3">
+        <p className="flex items-center gap-4">
           <Link href="/" className="semi whitespace-nowrap text-white" translate="no">{site.name}</Link>
           <span ref={clock} aria-hidden="true" className="clock">0′</span>
-          <VisitorsBar />
         </p>
         <nav aria-label="Main" className="hidden items-center gap-5 text-[0.9375rem] lg:flex xl:gap-7">
           {nav.map((n) => (

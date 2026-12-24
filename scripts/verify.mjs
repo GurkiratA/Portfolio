@@ -146,6 +146,16 @@ async function controls(browser) {
   await page.getByRole('button', { name: 'GLSL' }).click()
   const used = await page.locator('#skills [aria-live] a').allTextContents()
   check('Skill shows its projects', used.join() === 'M.E.D.I.Q.,HoloHand,J.A.R.V.I.S.', used.join())
+  // The static build has no server to send from, so the form hands over to the visitor's email app.
+  const form = page.locator('form.message')
+  await form.getByRole('button', { name: 'Send Message' }).click()
+  const stopped = (await form.locator('[role=status]').textContent()) === ''
+  await form.getByLabel('Your name').fill('Test Person')
+  await form.getByLabel('Your email').fill('test@example.com')
+  await form.getByLabel('Message', { exact: true }).fill('Hello')
+  await form.getByRole('button', { name: 'Send Message' }).click()
+  await page.waitForTimeout(500)
+  check('The message form needs every field, then opens the email app', stopped && (await form.locator('[role=status]').textContent()).includes('your email app') && (await form.getByLabel('Message', { exact: true }).inputValue()) === 'Hello')
   await page.getByRole('button', { name: /^Copy/ }).click()
   check('Copy email', (await page.evaluate(() => navigator.clipboard.readText())) === 'Gurkiratater19@gmail.com')
   for (const [name, id] of [['Work', 'work'], ['About', 'about'], ['Experience', 'experience'], ['Skills', 'skills'], ['Recognition', 'recognition'], ['Contact', 'contact']]) {

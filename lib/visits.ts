@@ -7,7 +7,7 @@ let count: number | null = null
 let asked = false
 
 function ask() {
-  if (asked || !process.env.NEXT_PUBLIC_VISITS) return
+  if (asked || !process.env.NEXT_PUBLIC_API) return
   asked = true
   // This browser remembers that it was counted. The server also checks, for when the note is gone.
   let seen = false

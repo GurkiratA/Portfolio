@@ -6,6 +6,7 @@ import { Cord } from '@/components/ui/Cord'
 import { Footer } from '@/components/ui/Footer'
 import { Header } from '@/components/ui/Header'
 import { Intro } from '@/components/ui/Intro'
+import { VisitorsPill } from '@/components/ui/Visitors'
 import { asset, site } from '@/lib/site'
 import './globals.css'
 
@@ -62,6 +63,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <Cord />
         {children}
         <Footer />
+        <VisitorsPill />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }} />
       </body>
     </html>
