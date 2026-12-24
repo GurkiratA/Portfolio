@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { Study } from '@/components/case/Study'
 import { Outbound } from '@/components/ui/Outbound'
 import { projects } from '@/lib/projects'
-import { asset } from '@/lib/site'
+import { asset, site } from '@/lib/site'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -19,9 +19,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: project.name,
     description: project.summary,
     openGraph: {
+      type: 'article',
+      siteName: site.name,
+      locale: 'en_CA',
+      ...(site.url && { url: './' }),
       title: `${project.name} by Gurkirat Singh Ater`,
       description: project.summary,
-      images: project.cover ? [{ url: asset(project.cover.src), width: project.cover.width, height: project.cover.height, alt: project.cover.alt }] : [asset('/images/og.jpg')],
+      // A JPEG in the shape link previews use. Several sites can't show WebP there.
+      images: project.cover ? [{ url: asset(`/images/og/${slug}.jpg`), width: 1200, height: 630, alt: project.cover.alt }] : [asset('/images/og.jpg')],
     },
   }
 }

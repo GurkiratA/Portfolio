@@ -257,6 +257,7 @@ dialog::backdrop { background: color-mix(in srgb, var(--color-black) 98%, transp
 .visits i { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--color-electric); animation: beat 2.4s ease-in-out infinite; }
 @keyframes beat { 50% { box-shadow: 0 0 0 0.28rem color-mix(in srgb, var(--color-electric) 28%, transparent); } }
 @media (max-width: 63.99rem) { .visits { right: 0.75rem; bottom: 0.75rem; font-size: 0.8125rem; } }
+@media (max-width: 47.99rem) { .visits[data-reading] { opacity: 0; translate: 0 0.75rem; } }
 @media print { .visits { display: none; } }
 
 /* ---------- the message form ---------- */

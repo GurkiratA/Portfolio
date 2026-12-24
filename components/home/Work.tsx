@@ -7,7 +7,7 @@ import { projects } from '@/lib/projects'
 import { lineup, stage } from '@/lib/stage'
 import { Study } from '../case/Study'
 import { Outbound } from '../ui/Outbound'
-import { fit, Picture } from '../ui/Picture'
+import { backing, fit, Picture } from '../ui/Picture'
 import { Tilt } from '../ui/Tilt'
 import { Lineup } from './Lineup'
 
@@ -69,7 +69,7 @@ export function Work() {
           <div key={slug} className="enter frame pointer-events-none relative flex flex-col gap-8 pt-[46svh] pb-8 *:pointer-events-auto lg:grid lg:grid-cols-12 lg:items-center lg:pt-24 lg:pb-32">
             <figure className="lg:order-2 lg:col-span-5 lg:col-start-8">
               <Tilt>
-                <button type="button" onClick={() => reveal()} aria-label={`Everything about ${p.name}`} className="block aspect-[16/10] w-full overflow-hidden rounded-md border border-line bg-black text-left shadow-[0_2.5rem_5rem_rgb(1_3_10/0.7)] transition-colors hover:border-steel">
+                <button type="button" onClick={() => reveal()} aria-label={`Everything about ${p.name}`} className={`block aspect-[16/10] w-full overflow-hidden rounded-md border border-line text-left shadow-[0_2.5rem_5rem_rgb(1_3_10/0.7)] transition-colors hover:border-steel ${p.cover ? backing(p.cover) : 'bg-black'}`}>
                   {p.cover
                     ? <Picture shot={p.cover} sizes="(min-width: 1024px) 46vw, 92vw" className={`h-full w-full ${fit(p.cover)}`} />
                     : <pre aria-hidden="true" className="h-full p-5 font-mono text-[clamp(0.625rem,0.9vw,0.875rem)] leading-relaxed text-steel">{p.study.terminal?.text}</pre>}

@@ -6,7 +6,7 @@
 import { lineup } from '@/lib/stage'
 
 type Key = readonly [t: number, x: number, z: number]
-export type Spot = { x: number; z: number }
+type Spot = { x: number; z: number }
 
 export const TEAM = Object.keys(lineup)
 export const LOOP = 27.5
@@ -23,7 +23,7 @@ const runs: Record<string, Key[]> = {
 }
 
 /** Passes in order: who plays it, when, who takes it, when, and how high it goes. */
-export const passes = [
+const passes = [
   { from: 'mediq', at: 1.2, to: 'genomic-parser', by: 2.3, high: 0 },
   { from: 'genomic-parser', at: 3.6, to: 'jarvis', by: 4.7, high: 0 },
   { from: 'jarvis', at: 5.9, to: 'checkers', by: 7, high: 0 },
@@ -31,7 +31,7 @@ export const passes = [
   { from: 'vital', at: 11.4, to: 'holohand', by: 13, high: 8 },
   { from: 'holohand', at: 14.6, to: 'vela', by: 15.8, high: 0 },
 ] as const
-export const SHOT = 17.3
+const SHOT = 17.3
 export const GOAL = 18
 /** The ball is out of play from here until the keeper has it again. */
 const DEAD = 23

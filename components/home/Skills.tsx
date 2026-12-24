@@ -26,7 +26,7 @@ export function Skills({ groups, projects }: { groups: { group: string; items: S
       <div className="frame py-24 lg:py-28">
         <div className="max-lg:mb-[34svh]">
           <h2 id="skills-title" className="kit text-title">Skills, with receipts</h2>
-          <p className="mt-3 max-w-[26rem] text-lead">Choose a skill. The players who use it jump.</p>
+          <p className="mt-3 max-w-[32rem] text-lead">Choose a skill. The players who use it jump.</p>
         </div>
         <div className="mt-8 grid gap-x-10 gap-y-12 lg:grid-cols-12">
           <div className="lg:col-span-7">
@@ -50,7 +50,7 @@ export function Skills({ groups, projects }: { groups: { group: string; items: S
               </div>
             ))}
           </div>
-          <div aria-live="polite" className="self-start rounded-md bg-navy p-7 max-lg:sticky max-lg:bottom-3 max-lg:border max-lg:border-line max-lg:p-5 lg:sticky lg:top-[62svh] lg:col-span-5 lg:mt-[34svh] lg:min-h-44 lg:bg-navy/90">
+          <div aria-live="polite" className="self-start rounded-md bg-navy p-7 max-lg:sticky max-lg:bottom-3 max-lg:border max-lg:border-line max-lg:p-5 lg:sticky lg:top-[62svh] lg:col-span-5 lg:mt-[25svh] lg:min-h-44 lg:bg-navy/90">
             <p className="semi text-xl text-white">{picked.name}</p>
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 lg:mt-4">
               {used.map((p) => (

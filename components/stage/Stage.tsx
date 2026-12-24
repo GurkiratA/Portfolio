@@ -27,7 +27,11 @@ export function Stage() {
     const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
     // A browser without a working graphics card would draw this many people too slowly to scroll past.
     // The browser checks have none either, so they ask for the scene by name.
-    const forced = sessionStorage.getItem('stage') === 'on'
+    // With site data blocked, even asking for the storage throws.
+    let forced = false
+    try {
+      forced = sessionStorage.getItem('stage') === 'on'
+    } catch {}
     const probe = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !forced })
     // Chrome does not always admit to it, but the name of its software renderer gives it away.
     const named = probe?.getExtension('WEBGL_debug_renderer_info')

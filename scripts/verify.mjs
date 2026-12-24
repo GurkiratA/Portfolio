@@ -30,7 +30,7 @@ async function open(browser, { stage, ...options }, path, noise) {
 
 /** Every page at every size: nothing wider than the screen, no broken pictures, no errors. */
 async function layouts(browser) {
-  const sizes = [[320, 640], [390, 844], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]]
+  const sizes = [[320, 640], [375, 667], [390, 844], [768, 1024], [1024, 768], [1366, 768], [1440, 900], [1920, 1080]]
   await Promise.all(sizes.map(async ([width, height]) => {
     const noise = []
     const bad = []
@@ -92,6 +92,26 @@ async function links(browser) {
 /** The things people press. */
 async function controls(browser) {
   const noise = []
+  const tabs = await open(browser, { viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' }, '/', noise)
+  const [stops, lost] = [new Set(), []]
+  for (let i = 0; i < 160; i++) {
+    await tabs.keyboard.press('Tab')
+    const at = await tabs.evaluate(async () => {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const e = document.activeElement
+      if (!e || e === document.body) return null
+      const [s, b] = [getComputedStyle(e), e.getBoundingClientRect()]
+      const name = (e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.textContent).trim()
+      e.stop ??= Math.random()
+      return { id: e.stop, name, ok: !!name && s.outlineStyle !== 'none' && b.width > 0 && b.bottom > 0 && b.top < innerHeight }
+    })
+    if (!at || stops.has(at.id)) break
+    stops.add(at.id)
+    if (!at.ok) lost.push(at.name || 'no name')
+  }
+  check('Tab reaches everything, on screen and with a ring', stops.size > 60 && !lost.length, `${stops.size} stops; ${lost.join(', ')}`)
+  await tabs.context().close()
+
   const page = await open(browser, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }, '/', noise)
   await page.keyboard.press('Tab')
   check('Skip link comes first', (await page.evaluate(() => document.activeElement.textContent)) === 'Skip to content')
@@ -289,6 +309,20 @@ async function cursor(browser) {
   })
   check('The ring sits round the football beside a scrollbar', drift.bar > 5 && drift.off < 1.5, JSON.stringify(drift))
   await barred.close()
+  // Some visitors block site data, and then even asking for the storage throws.
+  const shut = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  await shut.addInitScript(() => {
+    for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get() { throw new DOMException('Access is denied', 'SecurityError') } })
+  })
+  const locked = await shut.newPage()
+  const upset = []
+  locked.on('pageerror', (e) => upset.push(e.message))
+  await locked.goto(base + '/')
+  await locked.waitForFunction(() => !('intro' in document.documentElement.dataset) && document.querySelector('.stage:not([data-mode=waiting])'))
+  await locked.getByRole('switch', { name: /^Day match/ }).press('Enter')
+  check('Works with site data blocked', !upset.length && (await locked.locator('#contact').count()) === 1 && (await locked.waitForFunction(() => document.documentElement.dataset.match === 'day', null, { timeout: 4000 }).then(() => true, () => false)), upset.join('; '))
+  await shut.close()
+
   const calm = await open(browser, { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, '/work/mediq/', noise)
   const touch = await open(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, '/work/mediq/', noise)
   check('No football with reduced motion or on a phone', !(await calm.locator('.cursor').isVisible()) && !(await touch.locator('.cursor').isVisible()) && (await calm.mouse.move(400, 300).then(() => calm.$eval('main', (e) => getComputedStyle(e).cursor))) !== 'none')

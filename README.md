@@ -15,7 +15,7 @@ npm run dev
 | --- | --- |
 | `npm run build` | Builds the static site into `out/` |
 | `npm run preview` | Serves `out/` at http://localhost:4173 |
-| `npm run verify` | Browser checks: every page at six sizes, links, downloads, gallery, menu, 3D and fallbacks. Needs Playwright with Chromium on the machine |
+| `npm run verify` | Browser checks: every page at eight sizes, links, keyboard, downloads, gallery, menu, 3D and fallbacks. Needs Playwright with Chromium on the machine |
 | `npm run check` | Typecheck, build and verify |
 
 ## Change the content
@@ -52,7 +52,7 @@ npm run dev
 - `components/ui/Cursor.tsx` is the football that stands in for the mouse pointer. Its centre is the point that clicks. Typing fields keep the text cursor, and touch screens and reduced motion keep the browser's own. It is a popover, so that it stays above open dialogs, and it draws nothing while the mouse is still.
 - The ability card has a 3D scene of its own, loaded the first time it is opened. The stadium stops drawing while it is up. `public/images/card/` holds the pictures used where there is no WebGL; retake them if the card changes.
 
-The page is complete without it. The scene loads after the content, lowers its own resolution if frames are slow, and stops rendering while hidden. With reduced motion it holds still. If that is not enough, it draws fewer fans. Without WebGL or a working graphics card, or with data saving on, a still picture takes its place. To see the 3D on such a machine, run `sessionStorage.stage = 'on'` in the browser console and reload.
+The page is complete without it. The scene loads after the content, lowers its own resolution if frames are slow, and stops rendering while hidden. With reduced motion it holds still. If that is not enough, it draws fewer fans. Players far from the camera use a lighter body, and those out of view are skipped (`commit` in `components/stage/figure.ts`). Without WebGL or a working graphics card, or with data saving on, a still picture takes its place. To see the 3D on such a machine, run `sessionStorage.stage = 'on'` in the browser console and reload.
 
 ## Deploy
 
@@ -84,3 +84,7 @@ On Vercel the form can send messages straight to the address in `lib/site.ts`, t
 3. In the Vercel project, open Settings, then Environment Variables. Add `RESEND_API_KEY` with the key, for Production, and redeploy.
 
 Until then, and on other hosts, the form opens the visitor's own email app with the message written. Messages are not stored. With the Redis store connected, one visitor can send five an hour and everyone together sixty a day. The code is in `app/api/message/route.server.ts`.
+
+## Link previews
+
+A project with a cover picture needs a 1200 by 630 JPEG at `public/images/og/<slug>.jpg`. Several sites don't show WebP in link previews.

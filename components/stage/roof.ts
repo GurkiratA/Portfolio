@@ -5,7 +5,7 @@ import { NIGHT, perimeter, type Uniforms } from './ground'
 const EDGE = 47
 const TOP = 60
 /** Height at `r`, which is 0 at the hub and 1 at the outer wall. */
-export const roofAt = (r: number) => TOP - (TOP - EDGE) * r ** 1.8
+const roofAt = (r: number) => TOP - (TOP - EDGE) * r ** 1.8
 
 export function roof(shared: Uniforms) {
   const ring = perimeter(20)

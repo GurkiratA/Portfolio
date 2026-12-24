@@ -25,7 +25,7 @@ const egg = (x: number, y: number, z: number, c: V, r: V) => {
   return k < 1e-4 ? -Math.min(...r) : (k * (k - 1)) / g
 }
 
-export const JOINT = { hip: [0.095, 0.93, 0], knee: [0.105, 0.5, 0.01], shoulder: [0.18, 1.42, -0.005], elbow: [0.38, 1.22, -0.012], wrist: [0.55, 1.05, 0.004] } as const
+const JOINT = { hip: [0.095, 0.93, 0], knee: [0.105, 0.5, 0.01], shoulder: [0.18, 1.42, -0.005], elbow: [0.38, 1.22, -0.012], wrist: [0.55, 1.05, 0.004] } as const
 /** The body is modelled with its arms held out, so they come away from the shirt cleanly. This lowers them. */
 const LOWER = 0.56
 const spread = (p: readonly number[], a: number) => {
@@ -78,7 +78,7 @@ const person = (x: number, y: number, z: number) => {
 }
 
 /** Turn a solid described by distances into triangles, `step` metres apart. */
-export function* solidify(f: (x: number, y: number, z: number) => number, from: V, to: V, step: number, mirrored: boolean): Steps<{ position: number[]; normal: number[]; index: number[] }> {
+function* solidify(f: (x: number, y: number, z: number) => number, from: V, to: V, step: number, mirrored: boolean): Steps<{ position: number[]; normal: number[]; index: number[] }> {
   const n = [0, 1, 2].map((i) => Math.ceil((to[i]! - from[i]!) / step) + 1) as [number, number, number]
   const start = from.map((v, i) => (v + to[i]!) / 2 - ((n[i]! - 1) * step) / 2) as [number, number, number]
   const at = (i: number, j: number, k: number) => (k * n[1] + j) * n[0] + i
@@ -182,7 +182,7 @@ function printed(backs: { no: number; name: string }[], cell: number) {
   return t
 }
 
-export type Pose = { x: number; y: number; z: number; face: number; size: number; stride: number; run: number; kick: number; cheer: number; dive: number; foot: number }
+type Pose = { x: number; y: number; z: number; face: number; size: number; stride: number; run: number; kick: number; cheer: number; dive: number; foot: number }
 export const still = (): Pose => ({ x: 0, y: 0, z: 0, face: 0, size: 0, stride: 0, run: 0, kick: 0, cheer: 0, dive: 0, foot: 0 })
 
 const SKIN = [0xc98d63, 0x8a5636, 0xe0ac84, 0x6b4028, 0xb87a50, 0xd69c70, 0x9b6240]
@@ -190,7 +190,9 @@ const HAIR = [0x0c0a0a, 0x17100c, 0x2a1a10, 0x0a0a0c, 0x3a2415, 0x120d0a, 0x1c12
 
 export function* team(shared: Uniforms, blues: { no: number; name: string }[], reds: number, lite: boolean) {
   const count = blues.length + reds
-  const geometry = yield* body(lite ? 0.019 : 0.0125)
+  // The full body for whoever is large in the picture, and one with far fewer triangles for the rest.
+  const near = yield* body(lite ? 0.019 : 0.0125)
+  const far = yield* body(0.025)
   const place = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4)
   const move = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4)
   const more = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4)
@@ -349,7 +351,20 @@ export function* team(shared: Uniforms, blues: { no: number; name: string }[], r
         #include <colorspace_fragment>
       }`,
   })
-  tie(geometry)
+  // Each body has its own short list of players, written every frame from the full one.
+  const lists = [near, far].map((g) => {
+    const own = [place, move, more, new THREE.BufferAttribute(look, 3), new THREE.BufferAttribute(tone, 3), new THREE.BufferAttribute(kit, 1)].map((from, i) => {
+      const to = new THREE.InstancedBufferAttribute(new Float32Array(from.array), from.itemSize)
+      to.setUsage(THREE.DynamicDrawUsage)
+      g.setAttribute(['place', 'move', 'more', 'look', 'tone', 'kit'][i]!, to)
+      return { from: from.array, to }
+    })
+    g.instanceCount = count
+    return { g, own }
+  })
+  const view = new THREE.Frustum()
+  const both = new THREE.Matrix4()
+  const reach = new THREE.Sphere()
 
   // Four soft shadows each, one from every side of the roof.
   const flat = new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2)
@@ -371,7 +386,8 @@ export function* team(shared: Uniforms, blues: { no: number; name: string }[], r
       }`,
   })
   return {
-    geometry,
+    near,
+    far,
     material,
     pads,
     shade,
@@ -380,8 +396,24 @@ export function* team(shared: Uniforms, blues: { no: number; name: string }[], r
       move.setXYZW(i, p.stride, p.run, p.kick, p.cheer)
       more.setXYZW(i, p.size, Math.abs(p.dive) > 0.01 ? Math.min(1, Math.abs(p.dive)) : 0, p.foot, p.dive * 1.3)
     },
-    commit() {
+    /** Share the players between the two bodies, and leave out whoever the camera can't see. */
+    commit(camera: THREE.PerspectiveCamera) {
       place.needsUpdate = move.needsUpdate = more.needsUpdate = true
+      view.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+      for (const l of lists) l.g.instanceCount = 0
+      for (let i = 0; i < count; i++) {
+        const size = more.getX(i)
+        if (size < 0.001) continue
+        reach.center.set(place.getX(i), place.getY(i) + 0.95 * size, place.getZ(i))
+        reach.radius = 1.6 * size
+        if (!view.intersectsSphere(reach)) continue
+        // How much of the window's height a player fills.
+        const tall = (0.92 * size * camera.projectionMatrix.elements[5]!) / reach.center.distanceTo(camera.position)
+        const { g, own } = lists[tall > 0.16 ? 0 : 1]!
+        const n = g.instanceCount++
+        for (const { from, to } of own) for (let k = 0; k < to.itemSize; k++) to.array[n * to.itemSize + k] = from[i * to.itemSize + k]!
+      }
+      for (const { g, own } of lists) if (g.instanceCount) for (const { to } of own) to.needsUpdate = true
     },
   }
 }

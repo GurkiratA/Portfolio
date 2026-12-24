@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { asset, nav, site } from '@/lib/site'
-import { useMatch } from '@/lib/match'
+import { tint, useMatch } from '@/lib/match'
 import { Outbound } from './Outbound'
 
 export function Header() {
@@ -15,6 +15,9 @@ export function Header() {
   const [here, setHere] = useState('')
   const clock = useRef<HTMLSpanElement>(null)
   const played = useRef<HTMLSpanElement>(null)
+
+  // A visitor who left it on a day match comes back to one.
+  useEffect(() => void tint(), [path])
 
   useEffect(() => {
     const ids = nav.map((n) => n.href.slice(2))
@@ -43,7 +46,7 @@ export function Header() {
     <header className={`fixed inset-x-0 top-0 z-30 border-b transition-colors duration-300 ${solid ? 'border-line/70 bg-midnight/95 backdrop-blur-md' : 'border-transparent'}`}>
       <div className="frame flex h-16 items-center justify-between gap-6">
         <p className="flex items-center gap-4">
-          <Link href="/" className="semi whitespace-nowrap text-white" translate="no">{site.name}</Link>
+          <Link href="/" className="semi inline-flex min-h-11 items-center whitespace-nowrap text-white" translate="no">{site.name}</Link>
           <span ref={clock} aria-hidden="true" className="clock">0′</span>
         </p>
         <nav aria-label="Main" className="hidden items-center gap-5 text-[0.9375rem] lg:flex xl:gap-7">

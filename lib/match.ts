@@ -7,6 +7,9 @@ export const isDay = () => typeof document !== 'undefined' && document.documentE
 
 let turning: ReturnType<typeof setTimeout>
 
+/** The colour of the browser's own bar on a phone. */
+export const tint = () => document.querySelector('meta[name=theme-color]')?.setAttribute('content', isDay() ? '#f1f6fc' : '#050b1d')
+
 export function flip() {
   const day = !isDay()
   document.documentElement.dataset.turning = ''
@@ -14,7 +17,7 @@ export function flip() {
   turning = setTimeout(() => delete document.documentElement.dataset.turning, 1300)
   if (day) document.documentElement.dataset.match = 'day'
   else delete document.documentElement.dataset.match
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', day ? '#f1f6fc' : '#050b1d')
+  tint()
   try {
     localStorage.setItem('match', day ? 'day' : 'night')
   } catch {}

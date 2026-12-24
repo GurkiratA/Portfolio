@@ -2,7 +2,7 @@
 
 export type Kind = 'Work' | 'Hackathons' | 'Community' | 'Sport'
 
-export type Entry = {
+type Entry = {
   year: number
   when: string
   title: string

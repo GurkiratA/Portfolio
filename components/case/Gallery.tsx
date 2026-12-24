@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Shot } from '@/lib/projects'
 import { asset } from '@/lib/site'
-import { fit, Picture } from '../ui/Picture'
+import { backing, fit, Picture } from '../ui/Picture'
 
 export function Gallery({ shots, name, compact = false }: { shots: Shot[]; name: string; compact?: boolean }) {
   const box = useRef<HTMLDialogElement>(null)
@@ -28,7 +28,7 @@ export function Gallery({ shots, name, compact = false }: { shots: Shot[]; name:
         type="button"
         aria-label={`Enlarge: ${shot.caption}`}
         onClick={() => setAt(shots.indexOf(shot))}
-        className={`block w-full cursor-zoom-in overflow-hidden rounded-md border border-line bg-black transition-colors hover:border-steel ${shot.width < shot.height ? 'aspect-[5/9]' : 'aspect-[16/10]'}`}
+        className={`block w-full cursor-zoom-in overflow-hidden rounded-md border border-line ${backing(shot)} transition-colors hover:border-steel ${shot.width < shot.height ? 'aspect-[5/9]' : 'aspect-[16/10]'}`}
       >
         <Picture shot={shot} sizes={sizes} eager={eager} className={`h-full w-full ${fit(shot)}`} />
       </button>

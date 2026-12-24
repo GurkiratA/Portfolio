@@ -84,7 +84,7 @@ export function Hero({ projects }: { projects: number }) {
             <a href="#work" className="btn btn-main">View My Work</a>
             <a href="#about" className="btn">About Me</a>
             <a href={asset(site.resume)} download className="btn">Download Resume</a>
-            <span className="flex gap-6 pl-1 sm:pl-3">
+            <span className="flex gap-5">
               <Outbound href={site.github}>GitHub</Outbound>
               <Outbound href={site.linkedin}>LinkedIn</Outbound>
             </span>

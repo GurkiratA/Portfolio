@@ -29,7 +29,9 @@ export const metadata: Metadata = {
   creator: site.name,
   openGraph: {
     type: 'website',
+    ...(site.url && { url: './' }),
     siteName: site.name,
+    locale: 'en_CA',
     title: `${site.name} | Software and AI`,
     description: site.headline.join(' '),
     images: [{ url: asset('/images/og.jpg'), width: 1200, height: 630, alt: `${site.name}. ${site.headline.join(' ')}` }],
@@ -43,6 +45,7 @@ const person = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: site.name,
+  ...(site.url && { url: site.url, image: site.url + asset('/images/og.jpg') }),
   email: `mailto:${site.email}`,
   sameAs: [site.github, site.linkedin],
   affiliation: { '@type': 'CollegeOrUniversity', name: 'University of Guelph' },

@@ -38,7 +38,7 @@ export function Contact() {
               {state === 'idle' && <span className="sr-only"> email address</span>}
             </button>
           </p>
-          <p className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+          <p className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 max-sm:gap-x-4">
             <a href={asset(site.resume)} download className="btn btn-main">Download Resume</a>
             <Outbound href={site.linkedin}>LinkedIn</Outbound>
             <Outbound href={site.github}>GitHub</Outbound>

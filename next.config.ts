@@ -8,7 +8,13 @@ import type { NextConfig } from 'next'
 const vercel = !!process.env.VERCEL
 
 const config: NextConfig = {
-  ...(vercel ? { pageExtensions: ['tsx', 'ts', 'server.ts'] } : { output: 'export' }),
+  ...(vercel
+    ? {
+        pageExtensions: ['tsx', 'ts', 'server.ts'],
+        // Pictures are kept for an hour, then shown at once while a newer copy is looked for. Vercel's default asks about every one on every visit.
+        headers: async () => [{ source: '/images/:path*', headers: [{ key: 'cache-control', value: 'public, max-age=3600, stale-while-revalidate=86400' }] }],
+      }
+    : { output: 'export' }),
   env: { NEXT_PUBLIC_API: vercel ? 'on' : '' },
   trailingSlash: true,
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || '',

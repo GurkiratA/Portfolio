@@ -12,7 +12,7 @@ import { walkout } from './walkout'
 export const TALL = 4.15
 
 /** A small dark studio with strip lights, so the gold has something to reflect. */
-export function studio(gl: THREE.WebGLRenderer) {
+function studio(gl: THREE.WebGLRenderer) {
   const room = new THREE.Scene()
   room.background = new THREE.Color(0x060a16)
   const lamp = (w: number, h: number, at: [number, number, number], color: number, power: number) => {

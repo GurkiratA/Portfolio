@@ -65,7 +65,8 @@ function* build(lite: boolean) {
   sphere.position.set(penalty.x, 0.11, penalty.z)
   const players = yield* team(shared, TEAM.map((slug) => projects.find((p) => p.slug === slug)!).map((p) => ({ no: p.shirt.no, name: p.name })), RIVALS, lite)
   add(players.pads, players.shade, 1)
-  const squad = add(players.geometry, players.material)
+  add(players.near, players.material)
+  add(players.far, players.material)
   const poses = Array.from({ length: TEAM.length + RIVALS }, still)
   const fans = yield* crowd(shared, lite)
   scene.add(fans.group)
@@ -100,7 +101,7 @@ function* build(lite: boolean) {
   const sight = add(mergeGeometries([new THREE.RingGeometry(0.2, 0.245, 40), new THREE.CircleGeometry(0.05, 20)])!.rotateY(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf5f8ff, transparent: true, opacity: 0.95, depthTest: false, side: THREE.DoubleSide }), 7)
   sight.visible = false
   const cheers = TEAM.map(() => 0)
-  return { shared, glare, flare: lights.flareMat, field, scene, sphere, shade, walls, players, squad, poses, fans, cover, board, screens, prizes, net, motes, paper, sight, cheers, dome }
+  return { shared, glare, flare: lights.flareMat, field, scene, sphere, shade, walls, players, poses, fans, cover, board, screens, prizes, net, motes, paper, sight, cheers, dome }
 }
 
 type Kit = ReturnType<typeof build> extends Generator<void, infer T> ? T : never
@@ -699,7 +700,7 @@ function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
     if (s.surge >= 0) s.surge = s.surge > 1 ? -1 : s.surge + dt / 9
     kit.fans.material.uniforms.uSurge!.value = s.surge
     kit.poses.forEach((p, i) => kit.players.set(i, twist && TEAM[i] === focus ? { ...p, face: p.face + twist } : p))
-    kit.players.commit()
+    kit.players.commit(lens)
     kit.sphere.visible = kit.shade.visible = shownBall > 0.01
     kit.sphere.scale.setScalar(Math.max(shownBall, 0.01))
     const { uTrail, uRing } = kit.field.material.uniforms

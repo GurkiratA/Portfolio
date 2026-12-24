@@ -255,7 +255,7 @@ export function Cord() {
   }, [])
 
   return (
-    <div ref={root} className="cord">
+    <div ref={root} role="region" aria-label="Day or night" className="cord">
       <svg className="cord-rope" viewBox="0 0 320 480" aria-hidden="true">
         <path ref={outer} stroke="#d9cfb8" strokeWidth="4" />
         <path ref={twist} stroke="#8d7f63" strokeWidth="4" strokeDasharray="1.4 4.2" strokeLinecap="butt" />

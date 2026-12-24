@@ -21,22 +21,29 @@ export function Visitors() {
   )
 }
 
-/** The same count, small, in the corner of every page. It steps aside for the footer, which has the big one. */
+/** The same count, small, in the corner of every page. It steps aside for the footer, which has the big one, and on a phone for the text, once you start to read. */
 export function VisitorsPill() {
   const count = useVisits()
   const [away, setAway] = useState(false)
+  const [reading, setReading] = useState(false)
   useEffect(() => {
     const foot = document.querySelector('footer')
     if (!foot) return
     const watch = new IntersectionObserver(([e]) => setAway(!!e?.isIntersecting))
     watch.observe(foot)
-    return () => watch.disconnect()
+    const scroll = () => setReading(window.scrollY > window.innerHeight * 0.3)
+    scroll()
+    window.addEventListener('scroll', scroll, { passive: true })
+    return () => {
+      watch.disconnect()
+      window.removeEventListener('scroll', scroll)
+    }
   }, [])
   if (!count) return null
   return (
-    <p className="visits" data-away={away || undefined}>
+    <aside aria-label="Visitors" className="visits" data-away={away || undefined} data-reading={reading || undefined}>
       <i aria-hidden="true" />
-      <b>{count.toLocaleString('en-CA')}</b> {people(count)}
-    </p>
+      <p><b>{count.toLocaleString('en-CA')}</b> {people(count)}</p>
+    </aside>
   )
 }

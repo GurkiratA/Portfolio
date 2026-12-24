@@ -1,10 +1,14 @@
 'use client'
 
 import Link from 'next/link'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, LazyMotion, useReducedMotion } from 'motion/react'
+import * as m from 'motion/react-m'
 import { useEffect, useRef, useState } from 'react'
 import { timeline, type Kind } from '@/lib/profile'
 import { Board } from './Board'
+
+/** The part that moves things comes after the page. Until then the filter works, without the glide. */
+const glide = () => import('./glide').then((x) => x.default)
 
 const kinds: ('Everything' | Kind)[] = ['Everything', 'Work', 'Hackathons', 'Community', 'Sport']
 
@@ -45,7 +49,7 @@ export function Timeline() {
                   type="button"
                   aria-pressed={kind === k}
                   onClick={() => setKind(k)}
-                  className="min-h-11 rounded-[3px] border border-line bg-navy/80 px-4 text-[0.9375rem] text-white transition-colors hover:border-steel hover:text-white aria-pressed:border-white aria-pressed:bg-white aria-pressed:text-midnight"
+                  className="min-h-11 rounded-[3px] border border-line bg-navy/80 px-4 text-[0.9375rem] lg:max-xl:px-3 xl:max-2xl:px-3.5 text-white transition-colors hover:border-steel hover:text-white aria-pressed:border-white aria-pressed:bg-white aria-pressed:text-midnight"
                 >
                   {k}
                 </button>
@@ -54,9 +58,9 @@ export function Timeline() {
           </div>
         </div>
         <ol ref={list} className="mt-12 lg:col-span-7 lg:mt-0">
-          <AnimatePresence initial={false} mode="popLayout">
+          <LazyMotion features={glide} strict><AnimatePresence initial={false} mode="popLayout">
             {shown.map((e) => (
-              <motion.li
+              <m.li
                 key={e.title + e.org}
                 data-year={e.year}
                 layout={still ? false : 'position'}
@@ -72,9 +76,9 @@ export function Timeline() {
                 {e.points.map((p) => <p key={p} className="mt-3 max-w-[42rem]">{p}</p>)}
                 {e.skills && <p className="mt-3 text-[0.9375rem]">Skills: {e.skills.join(', ')}</p>}
                 {e.href && <p className="mt-4"><Link href={e.href} className="link">See the project</Link></p>}
-              </motion.li>
+              </m.li>
             ))}
-          </AnimatePresence>
+          </AnimatePresence></LazyMotion>
         </ol>
       </div>
     </section>
