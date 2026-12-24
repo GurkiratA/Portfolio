@@ -20,6 +20,8 @@ const archivo = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url || 'http://localhost:3000'),
+  // Names each page's one main address, so a search engine doesn't list the vercel.app copy as well.
+  ...(site.url && { alternates: { canonical: './' } }),
   title: { default: `${site.name} | Software and AI`, template: `%s | ${site.name}` },
   description: site.description,
   authors: [{ name: site.name, url: site.github }],
