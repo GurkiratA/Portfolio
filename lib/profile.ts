@@ -17,12 +17,12 @@ export type Entry = {
 export const timeline: Entry[] = [
   {
     year: 2027,
-    when: 'From 2027',
+    when: 'January to April 2027',
     title: 'Junior Technical Analyst (Co-op)',
     org: 'Ontario Public Service, Ministry of Public and Business Service Delivery and Procurement',
     kind: 'Work',
     points: [
-      'A co-op role in the Digital Solutions Branch, supporting web and mainframe business applications: analyzing incidents, reproducing them and seeing them through to a fix.',
+      'A four-month co-op in the Digital Solutions Branch, supporting web and mainframe business applications: analyzing incidents, reproducing them and seeing them through to a fix.',
       'It also covers preparing change requests to provincial standards and gathering business requirements.',
     ],
     skills: ['Incident analysis', 'Requirements', 'Change management'],
@@ -195,6 +195,6 @@ export const card = {
   foot: [
     { label: 'Trains at', value: 'U of Guelph' },
     { label: 'Class of', value: '2030' },
-    { label: 'Seeking', value: 'Internships' },
+    { label: 'Co-op', value: 'Ontario Public Service' },
   ],
 }
