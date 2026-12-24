@@ -3,9 +3,9 @@ import { asset, site } from '@/lib/site'
 
 export function About() {
   return (
-    <section id="about" aria-labelledby="about-title" className="relative border-t border-line bg-midnight">
+    <section id="about" aria-labelledby="about-title" className="ground ground-circle">
       <div className="frame grid gap-x-10 gap-y-10 py-24 lg:grid-cols-12 lg:py-36">
-        <h2 id="about-title" className="wide text-title lg:col-span-5">I like software you can talk to, point at and argue with.</h2>
+        <h2 id="about-title" className="kit text-title lg:col-span-5">I like software you can talk to, point at and argue with.</h2>
         <div className="space-y-6 text-lead lg:col-span-6 lg:col-start-7">
           <p className="text-white">
             I’m Gurkirat Singh Ater. Most of what I build starts with a question about people. How would a tired new mother measure something? What would a nurse do with gloves on? How do you show someone the inside of an engine?

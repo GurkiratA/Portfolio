@@ -4,21 +4,9 @@ import Link from 'next/link'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { timeline, type Kind } from '@/lib/profile'
+import { Board } from './Board'
 
 const kinds: ('Everything' | Kind)[] = ['Everything', 'Work', 'Hackathons', 'Community', 'Sport']
-
-/** The year rolls like a counter as entries pass the reading line. */
-function Year({ value }: { value: number }) {
-  return (
-    <span className="digits" aria-hidden="true">
-      {String(value).split('').map((d, i) => (
-        <span key={i} style={{ transform: `translateY(${-Number(d)}em)` }}>
-          {Array.from({ length: 10 }, (_, n) => <span key={n}>{n}</span>)}
-        </span>
-      ))}
-    </span>
-  )
-}
 
 export function Timeline() {
   const [kind, setKind] = useState<(typeof kinds)[number]>('Everything')
@@ -42,12 +30,12 @@ export function Timeline() {
   }, [kind])
 
   return (
-    <section id="experience" aria-labelledby="experience-title" className="relative border-t border-line bg-midnight">
+    <section id="experience" aria-labelledby="experience-title" className="ground">
       <div className="frame grid gap-x-10 py-24 lg:grid-cols-12 lg:py-32">
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-28">
-            <h2 id="experience-title" className="wide text-title">Experience</h2>
-            <p className="wide mt-10 hidden text-[clamp(6rem,11vw,10.5rem)] leading-none text-navy-2 lg:block"><Year value={year} /></p>
+            <h2 id="experience-title" className="kit text-title">Experience</h2>
+            <div className="mt-8 hidden lg:block"><Board value={year} /></div>
             <div role="group" aria-label="Show" className="mt-8 flex flex-wrap gap-2 lg:mt-10">
               {kinds.map((k) => (
                 <button

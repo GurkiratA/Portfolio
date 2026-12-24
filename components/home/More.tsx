@@ -6,9 +6,9 @@ import { Picture } from '../ui/Picture'
 export function More({ projects, small }: { projects: Project[]; small: typeof archive }) {
   const [lead, ...rest] = projects
   return (
-    <section data-cue="quiet" data-cue-at="0" aria-labelledby="more-title" className="relative border-t border-line bg-midnight">
+    <section data-cue="quiet" data-cue-at="0" aria-labelledby="more-title" className="ground">
       <div className="frame py-24 lg:py-32">
-        <h2 id="more-title" className="wide text-title">More projects</h2>
+        <h2 id="more-title" className="kit text-title">More projects</h2>
         {lead && (
           <article className="mt-14 grid gap-8 lg:grid-cols-12 lg:gap-10">
             <Link href={`/work/${lead.slug}/`} aria-label={`${lead.name} project page`} className="block aspect-[16/10] overflow-hidden rounded-md border border-line hover:border-steel lg:col-span-7">
@@ -48,7 +48,7 @@ export function More({ projects, small }: { projects: Project[]; small: typeof a
 function Row({ p }: { p: Project }) {
   return (
     <>
-      <h3 className="semi text-head">{p.name}</h3>
+      <h3 className="kit flex items-center gap-4 text-head"><span aria-hidden="true" className="shirt">{p.shirt.no}</span>{p.name}</h3>
       <p className="mt-3 text-white">{p.summary}</p>
       <p className="mt-3 text-[0.9375rem]">{p.credit}</p>
       <p className="mt-3 text-[0.9375rem]">Built with {p.stack.join(', ')}.</p>

@@ -4,7 +4,6 @@
  */
 
 export type Shot = { src: string; width: number; height: number; alt: string; caption: string }
-export type PartId = 'ring' | 'iris' | 'lens' | 'core'
 
 export type Project = {
   slug: string
@@ -19,8 +18,8 @@ export type Project = {
   features: { title: string; body: string }[]
   stack: string[]
   links: { label: string; href: string }[]
-  /** The part of the 3D instrument that stands for this project. */
-  part?: { id: PartId; name: string; verb: string }
+  /** Shirt number, and what the project does for the team. Its place on the pitch is in lib/stage.ts. */
+  shirt: { no: number; does: string }
   cover?: Shot
   study: {
     overview: string
@@ -104,7 +103,7 @@ export const projects: Project[] = [
     ],
     stack: ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'Vitest', 'Playwright', 'GitHub Actions'],
     links: [{ label: 'Code on GitHub', href: 'https://github.com/GurkiratA/Experience-Ventures-Hackathon-Project' }],
-    part: { id: 'ring', name: 'ring', verb: 'measures' },
+    shirt: { no: 9, does: 'Measures' },
     cover: vela.nurse,
     study: {
       overview: 'Vela supports mothers through the first six weeks after they leave hospital. It pairs a short daily check-in with a printed card, and links three people: the mother, her nurse, and the family or friends she picks.',
@@ -154,7 +153,7 @@ export const projects: Project[] = [
     ],
     stack: ['React', 'TypeScript', 'Node.js', 'Three.js', 'GLSL', 'Claude Agent SDK', 'Model Context Protocol', 'MediaPipe'],
     links: [{ label: 'Code on GitHub', href: 'https://github.com/GurkiratA/MEDIQ' }],
-    part: { id: 'iris', name: 'iris', verb: 'stays shut until a clinician opens it' },
+    shirt: { no: 1, does: 'Waits for a clinician' },
     cover: mediq.chart,
     study: {
       overview: 'M.E.D.I.Q. is a clinical assistant you talk to. It opens charts, checks drug interactions, reports bed occupancy and drafts SOAP notes, with a full dashboard behind the voice interface.',
@@ -203,7 +202,7 @@ export const projects: Project[] = [
     ],
     stack: ['React', 'TypeScript', 'Three.js', 'React Three Fiber', 'GLSL', 'MediaPipe', 'Express', 'Zod'],
     links: [{ label: 'Code on GitHub', href: 'https://github.com/GurkiratA/HoloHand-Hologram' }],
-    part: { id: 'lens', name: 'lens', verb: 'sees' },
+    shirt: { no: 10, does: 'Sees' },
     cover: holo.hand,
     study: {
       overview: 'HoloHand turns a webcam into a viewer for the inside of things. It recognizes what you’re holding, shows a matching 3D model over the camera feed, and lets you take it apart with your hands.',
@@ -253,7 +252,7 @@ export const projects: Project[] = [
     ],
     stack: ['React', 'TypeScript', 'Node.js', 'Three.js', 'GLSL', 'Claude Agent SDK', 'Model Context Protocol', 'ONNX Runtime'],
     links: [{ label: 'Code on GitHub', href: 'https://github.com/GurkiratA/JARVIS' }],
-    part: { id: 'core', name: 'core', verb: 'listens' },
+    shirt: { no: 6, does: 'Listens' },
     cover: jarvis.ui,
     study: {
       overview: 'J.A.R.V.I.S. is a voice assistant with a holographic interface. The browser listens and speaks, and a local Node.js process runs the agent that does the work. I started from an open-source base and extended it.',
@@ -300,6 +299,7 @@ export const projects: Project[] = [
       { label: 'Code on GitHub', href: 'https://github.com/GurkiratA/VITAL' },
     ],
     cover: vital.chart,
+    shirt: { no: 8, does: 'Answers' },
     study: {
       overview: 'VITAL OS lets emergency staff find patient information by asking for it. It shows the answer on a dashboard and reads it aloud.',
       problem: 'In an emergency room, looking something up means stopping, finding a screen and clicking through a record.',
@@ -335,6 +335,7 @@ export const projects: Project[] = [
     ],
     stack: ['C', 'Linux', 'GCC', 'Valgrind'],
     links: [{ label: 'Code on GitHub', href: 'https://github.com/GurkiratA/Genomic-Data-Parser-DNA-CSV-Analysis-Tool' }],
+    shirt: { no: 4, does: 'Reads the data' },
     study: {
       overview: 'A command-line tool that reads DNA records from a CSV file into memory, reports on them, and edits the collection safely.',
       problem: 'Sequences vary from a dozen characters to more than two thousand. Fixed-size storage either wastes memory or cuts them off.',
@@ -394,6 +395,7 @@ Cleanup complete.`,
     ],
     stack: ['Java'],
     links: [{ label: 'Code on GitHub', href: 'https://github.com/GurkiratA/Java-Checkers-Game' }],
+    shirt: { no: 5, does: 'Enforces the rules' },
     study: {
       overview: 'A complete game of American checkers for two people at one keyboard.',
       problem: 'Checkers looks simple until you write it down. Forced captures, multi-jumps and promotion all interact.',

@@ -4,13 +4,27 @@ import { Outbound } from '../ui/Outbound'
 import { fit, Picture } from '../ui/Picture'
 
 export function Feature({ project: p }: { project: Project }) {
-  const part = p.part!
   return (
     <article id={p.slug} aria-labelledby={`${p.slug}-name`} className="relative scroll-mt-0">
-      <div data-cue={part.id} className="flex min-h-svh flex-col justify-end lg:justify-center">
-        <div className="frame pt-[48svh] pb-16 lg:grid lg:grid-cols-12 lg:py-28">
-          <div className="lg:col-span-6 xl:col-span-5">
-            <h3 id={`${p.slug}-name`} className="wide text-display" translate="no">{p.name}</h3>
+      <div data-cue={p.slug} className="flex min-h-svh flex-col justify-end lg:justify-center">
+        <div aria-hidden="true" className="profile-shade" />
+        <div className="frame relative flex flex-col gap-10 pt-28 pb-16 lg:grid lg:grid-cols-12 lg:items-center lg:py-28">
+          {p.cover && (
+            <figure className="lg:order-2 lg:col-span-6 lg:col-start-7">
+              <Link href={`/work/${p.slug}/`} aria-label={`${p.name} case study`} className="block aspect-[16/10] overflow-hidden rounded-md border border-line bg-black shadow-[0_2.5rem_5rem_rgb(1_3_10/0.7)] transition-colors hover:border-steel">
+                <Picture shot={p.cover} sizes="(min-width: 1024px) 46vw, 92vw" className={`h-full w-full ${fit(p.cover)}`} />
+              </Link>
+              <figcaption className="mt-3 text-[0.9375rem]">{p.cover.caption}</figcaption>
+            </figure>
+          )}
+          <div className="lg:order-1 lg:col-span-6 xl:col-span-5">
+            <div className="flex items-end gap-5 lg:gap-7">
+              <span aria-hidden="true" className="number">{p.shirt.no}</span>
+              <div className="min-w-0 pb-1">
+                <p className="text-lg text-white">{p.shirt.does}</p>
+                <h3 id={`${p.slug}-name`} className="kit text-display" translate="no">{p.name}</h3>
+              </div>
+            </div>
             <p className="mt-5 max-w-[32rem] text-lead text-white">{p.summary}</p>
             {p.award && <p className="mt-5 max-w-[32rem] border-l-2 border-electric pl-4">{p.award}</p>}
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
@@ -24,17 +38,9 @@ export function Feature({ project: p }: { project: Project }) {
           </div>
         </div>
       </div>
-      <div data-cue={`${part.id}-out`} data-cue-at="0.3" className="shade relative">
+      <div data-cue={`${p.slug}-out`} data-cue-at="0.3" className="shade relative">
         <div className="frame pb-28 lg:pb-44">
-          {p.cover && (
-            <figure>
-              <Link href={`/work/${p.slug}/`} aria-label={`${p.name} case study`} className="block aspect-[16/10] overflow-hidden rounded-md border border-line bg-black transition-colors hover:border-steel">
-                <Picture shot={p.cover} sizes="(min-width: 1408px) 1280px, 92vw" className={`h-full w-full ${fit(p.cover)}`} />
-              </Link>
-              <figcaption className="mt-3 text-[0.9375rem]">{p.cover.caption}</figcaption>
-            </figure>
-          )}
-          <div className="mt-14 grid gap-x-10 gap-y-12 lg:grid-cols-12">
+          <div className="grid pt-8 lg:pt-20 gap-x-10 gap-y-12 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <h4 className="semi text-xl">What I did</h4>
               <ul className="mt-4 space-y-3 text-white">
