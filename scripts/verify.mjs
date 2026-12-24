@@ -106,14 +106,22 @@ async function controls(browser) {
   check('Name is larger than the headline', (await px('#hero-name')) > 2 * (await px('#hero-name + p')))
   // Colour in the photo's overlay: 0 is black and white, 255 is fully its own colours.
   const paint = () => page.$eval('.me canvas', (c) => c.getContext('2d').getImageData(390, 380, 1, 1).data[3])
+  // A busy machine draws the fade late, so give it up to three seconds to get there.
+  const settled = async (done) => {
+    let now = await paint()
+    for (let i = 0; i < 30 && !done(now); i++) {
+      await page.waitForTimeout(100)
+      now = await paint()
+    }
+    return now
+  }
   const me = await page.locator('.me').boundingBox()
   const plain = await paint()
   await page.mouse.move(me.x + me.width / 2, me.y + me.height * 0.3)
-  await page.waitForTimeout(700)
-  const full = await paint()
+  const full = await settled((x) => x > 240)
   await page.mouse.move(20, 300)
-  await page.waitForTimeout(900)
-  check('Photo shows its colours under the pointer, then fades back', plain === 0 && full > 240 && (await paint()) === 0, `${plain}, ${full}, ${await paint()}`)
+  const after = await settled((x) => x === 0)
+  check('Photo shows its colours under the pointer, then fades back', plain === 0 && full > 240 && after === 0, `${plain}, ${full}, ${after}`)
   await page.getByRole('button', { name: 'My ability card' }).click()
   const card = page.locator('.tcg')
   check('Portrait opens the card, with focus on it', await card.evaluate((e) => e === document.activeElement))

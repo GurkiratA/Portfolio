@@ -8,8 +8,8 @@ import { site } from '@/lib/site'
  */
 export const dynamic = 'force-dynamic'
 
-const key = process.env.RESEND_API_KEY
-const reply = (status: number) => Response.json({ sent: status === 200 }, { status, headers: { 'cache-control': 'no-store' } })
+const key = process.env.RESEND_API_KEY?.trim()
+const reply = (status: number, why?: string) => Response.json({ sent: status === 200, why }, { status, headers: { 'cache-control': 'no-store' } })
 const line = (x: unknown, most: number) => (typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, most) : '')
 
 export async function POST(request: Request) {
@@ -36,15 +36,19 @@ export async function POST(request: Request) {
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         from: 'Portfolio <onboarding@resend.dev>',
-        to: [site.email],
+        // Lower case, in case Resend compares it letter by letter with the address of the account.
+        to: [site.email.toLowerCase()],
         reply_to: email,
         subject: `Portfolio message from ${name}`,
         text: `${message}\n\n${name}\n${email}`,
       }),
       signal: AbortSignal.timeout(8000),
     })
-    if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text()).slice(0, 300)}`)
-    return reply(200)
+    if (res.ok) return reply(200)
+    // The whole reason goes to the log. The page gets only its short name, such as "403 validation_error".
+    const said = await res.text()
+    console.error('Message not sent:', res.status, said.slice(0, 300))
+    return reply(502, `${res.status} ${said.match(/"name":\s*"([a-z_]+)"/)?.[1] ?? ''}`.trim())
   } catch (e) {
     console.error('Message not sent:', e instanceof Error ? e.message : e)
     return reply(502)
