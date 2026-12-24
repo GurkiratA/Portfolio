@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { asset, site } from '@/lib/site'
+import { site } from '@/lib/site'
 import { Outbound } from '../ui/Outbound'
 import { Message } from './Message'
 import { GoalPad, Shoot } from './Shoot'
@@ -38,8 +38,7 @@ export function Contact() {
               {state === 'idle' && <span className="sr-only"> email address</span>}
             </button>
           </p>
-          <p className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 max-sm:gap-x-4">
-            <a href={asset(site.resume)} download className="btn btn-main">Download Resume</a>
+          <p className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
             <Outbound href={site.linkedin}>LinkedIn</Outbound>
             <Outbound href={site.github}>GitHub</Outbound>
           </p>

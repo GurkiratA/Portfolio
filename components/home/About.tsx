@@ -1,5 +1,4 @@
 import { education } from '@/lib/profile'
-import { asset, site } from '@/lib/site'
 
 export function About() {
   return (
@@ -29,7 +28,6 @@ export function About() {
             <div>
               <dt className="font-semibold text-white">Looking for</dt>
               <dd className="mt-1">Hackathon teams, and people with a hard problem to work on.</dd>
-              <dd className="mt-3"><a href={asset(site.resume)} download className="link">Download Resume</a></dd>
             </div>
           </dl>
         </div>

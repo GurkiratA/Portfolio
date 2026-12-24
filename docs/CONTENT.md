@@ -32,7 +32,7 @@ The photo of the M.E.D.I.Q. team with their prizes at Hacktoberfest Hack Day was
 ## Left out on purpose
 
 - C++, C#, Azure and Power Platform are on the resume but have no project or course to point to.
-- GPA, phone number and student number. The phone number is also removed from the downloadable resume. GPA is still in it.
+- GPA, phone number and student number. The resume itself is no longer on the site, at Gurkirat's request.
 - Voice, gesture or AI triage in Vela. The app has none of these.
 
-The Ontario Public Service co-op runs for four months, January to April 2027. Gurkirat gave these dates. The downloadable resume was corrected to match, along with its LinkedIn address. Its email was changed to the personal address Gurkirat gave, the same one the site uses. The site does not say Gurkirat is looking for internships, at their request.
+The Ontario Public Service co-op runs for four months, January to April 2027. Gurkirat gave these dates. The site does not say Gurkirat is looking for internships, at their request.

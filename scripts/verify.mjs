@@ -11,7 +11,7 @@ const server = spawn(process.execPath, [fileURLToPath(new URL('./serve.mjs', imp
 await new Promise((r) => setTimeout(r, 500))
 
 const gl = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
-const paths = ['/', ...['vela', 'mediq', 'holohand', 'jarvis', 'vital', 'genomic-parser', 'checkers'].map((s) => `/work/${s}/`)]
+const paths = ['/', ...['vela', 'mediq', 'holohand', 'jarvis', 'vital', 'genomic-parser', 'checkers'].map((s) => `/work/${s}/`), '/privacy/']
 const results = []
 const check = (name, ok, detail = '') => results.push({ name, ok: Boolean(ok), detail })
 
@@ -112,15 +112,16 @@ async function controls(browser) {
   check('Tab reaches everything, on screen and with a ring', stops.size > 60 && !lost.length, `${stops.size} stops; ${lost.join(', ')}`)
   await tabs.context().close()
 
-  const page = await open(browser, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }, '/', noise)
+  const page = await open(browser, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] }, '/', noise)
   await page.keyboard.press('Tab')
   check('Skip link comes first', (await page.evaluate(() => document.activeElement.textContent)) === 'Skip to content')
-  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download Resume' }).first().click()])
-  const stream = await file.createReadStream()
-  let bytes = 0
-  let head = ''
-  for await (const c of stream) { head ||= c.subarray(0, 5).toString(); bytes += c.length }
-  check('Resume downloads as a PDF', head === '%PDF-' && bytes > 20000 && file.suggestedFilename().endsWith('.pdf'), `${file.suggestedFilename()} ${bytes} bytes`)
+  check('No resume to download', (await page.locator('a[download], a[href$=".pdf"]').count()) === 0)
+  const now = () => page.evaluate(() => { const d = new Date(); return `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}${d.getHours() < 12 ? 'am' : 'pm'} ${d.getDate()} ${d.toLocaleDateString('en-CA', { month: 'long' })}, ${d.getFullYear()}` })
+  // Read before and after, in case the minute turns in between.
+  await page.locator('header > div .local-time').waitFor()
+  const early = await now()
+  const clock = (await page.locator('header > div .local-time').innerText()).replace(/\s+/g, ' ').trim()
+  check('The header tells the visitor their own time and date', [early, await now()].some((x) => clock === `Local time ${x}`), `${clock}; ${early}`)
 
   const px = (sel) => page.$eval(sel, (e) => parseFloat(getComputedStyle(e).fontSize))
   check('Name is larger than the headline', (await px('#hero-name')) > 2 * (await px('#hero-name + p')))
@@ -426,10 +427,10 @@ async function scene(browser, plain) {
   await page.mouse.move(mx, my, { steps: 5 })
   const reached = (x, y, want) => page.waitForFunction(([a, b, c]) => document.elementFromPoint(a, b).closest('button, a, .pad')?.className.includes(c), [x, y, want], { timeout: 15000 }).then(() => true, () => false)
   const came = await reached(mx, my, 'cord-ball')
-  const resume = await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Resume' }).boundingBox()
-  await page.mouse.move(resume.x + 50, resume.y + 20, { steps: 5 })
+  const link = await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Contact' }).boundingBox()
+  await page.mouse.move(link.x + 20, link.y + 14, { steps: 5 })
   await page.waitForTimeout(3000)
-  check('The ball comes to the mouse, and keeps clear of buttons', came && (await under(resume.x + 50, resume.y + 20)).includes('btn'), `${came}; ${await under(resume.x + 50, resume.y + 20)}`)
+  check('The ball comes to the mouse, and keeps clear of buttons', came && (await under(link.x + 20, link.y + 14)).includes('aria-[current]'), `${came}; ${await under(link.x + 20, link.y + 14)}`)
   await page.getByRole('button', { name: 'My ability card' }).click()
   check('A walkout leads to the card', await page.waitForSelector('.card-stage[data-phase=walkout]', { timeout: 20000 }).then(() => true, () => false))
   check('The card is drawn in 3D', await page.waitForSelector('.tcg[data-live=true]', { timeout: 30000 }).then(() => true, () => false))

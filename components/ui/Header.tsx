@@ -3,8 +3,9 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { asset, nav, site } from '@/lib/site'
+import { nav, site } from '@/lib/site'
 import { tint, useMatch } from '@/lib/match'
+import { LocalTime } from './LocalTime'
 import { Outbound } from './Outbound'
 
 export function Header() {
@@ -49,7 +50,7 @@ export function Header() {
           <Link href="/" className="semi inline-flex min-h-11 items-center whitespace-nowrap text-white" translate="no">{site.name}</Link>
           <span ref={clock} aria-hidden="true" className="clock">0′</span>
         </p>
-        <nav aria-label="Main" className="hidden items-center gap-5 text-[0.9375rem] lg:flex xl:gap-7">
+        <nav aria-label="Main" className="ml-auto hidden items-center gap-5 text-[0.9375rem] lg:flex xl:gap-7">
           {nav.map((n) => (
             <Link
               key={n.href}
@@ -60,10 +61,8 @@ export function Header() {
               {n.label}
             </Link>
           ))}
-          <a href={asset(site.resume)} download className="btn min-h-10 px-4 py-1.5">
-            Resume
-          </a>
         </nav>
+        <div className="max-lg:hidden"><LocalTime /></div>
         <button type="button" className="btn min-h-11 px-4 py-1.5 lg:hidden" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
           Menu
         </button>
@@ -86,11 +85,11 @@ export function Header() {
             ))}
           </nav>
           <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-4 pt-10">
-            <a href={asset(site.resume)} download className="btn btn-main">Download Resume</a>
             <Outbound href={site.github}>GitHub</Outbound>
             <Outbound href={site.linkedin}>LinkedIn</Outbound>
             <button type="button" className="link min-h-11" onClick={flip}>{day ? 'Play at night' : 'Play by day'}</button>
           </div>
+          <LocalTime className="mt-6" />
         </div>
       </dialog>
     </header>

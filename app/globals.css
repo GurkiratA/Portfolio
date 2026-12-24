@@ -251,6 +251,14 @@ dialog::backdrop { background: color-mix(in srgb, var(--color-black) 98%, transp
 
 @media (max-width: 23rem) { .clock { display: none; } }
 
+/* The visitor's own time and date, in the header and, without its frame, in the footer. */
+.local-time { display: flex; flex: none; align-items: center; gap: 0.5rem; width: fit-content; min-height: 2.5rem; padding: 0.3rem 0.95rem; border: 1px solid var(--color-line); border-radius: 0.8rem; background: color-mix(in srgb, var(--color-midnight) 55%, transparent); font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.local-time b { color: var(--color-white); font-weight: 640; }
+.local-time i { width: 0.2rem; height: 0.2rem; margin: 0 0.15rem; border-radius: 50%; background: currentColor; }
+.local-time .local-short { display: none; }
+@media (min-width: 64rem) and (max-width: 84.99rem) { header .local-time :is(.local-word, .local-long) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } header .local-time .local-short { display: inline; } }
+.local-plain { min-height: 0; padding: 0; border: 0; background: none; font-size: inherit; }
+
 .visits { position: fixed; z-index: 20; right: 1.1rem; bottom: 1rem; display: flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.95rem 0.4rem 0.8rem; border: 1px solid var(--color-line); border-radius: 99px; background: color-mix(in srgb, var(--color-midnight) 92%, transparent); color: var(--color-steel); font-size: 0.875rem; line-height: 1.4; white-space: nowrap; pointer-events: none; transition: opacity 0.25s, translate 0.25s; animation: enter 0.6s ease-out; }
 .visits[data-away] { opacity: 0; translate: 0 0.75rem; }
 .visits b { color: var(--color-white); font-weight: 640; font-variant-numeric: tabular-nums; }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { asset, site } from '@/lib/site'
+import { site } from '@/lib/site'
 import { isDay } from '@/lib/match'
 import { stage } from '@/lib/stage'
 import { Outbound } from '../ui/Outbound'
@@ -83,8 +83,7 @@ export function Hero({ projects }: { projects: number }) {
           <div className="pointer-events-auto mt-7 lg:[@media(max-height:50rem)]:mt-5 flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-3">
             <a href="#work" className="btn btn-main">View My Work</a>
             <a href="#about" className="btn">About Me</a>
-            <a href={asset(site.resume)} download className="btn">Download Resume</a>
-            <span className="flex gap-5">
+            <span className="flex gap-6 sm:pl-2">
               <Outbound href={site.github}>GitHub</Outbound>
               <Outbound href={site.linkedin}>LinkedIn</Outbound>
             </span>
