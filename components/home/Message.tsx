@@ -62,7 +62,7 @@ export function Message() {
       </label>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <button type="submit" className="btn btn-main" aria-disabled={state === 'sending'}>{state === 'sending' ? 'Sending…' : 'Send Message'}</button>
-        <p role="status" className="min-w-0 flex-1 basis-60 text-[0.9375rem] text-white">{says[state]}</p>
+        <p role="status" className="min-w-0 flex-1 basis-60 text-[0.9375rem] text-ink">{says[state]}</p>
       </div>
     </form>
   )

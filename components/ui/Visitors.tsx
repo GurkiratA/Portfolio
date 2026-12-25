@@ -14,7 +14,7 @@ export function Visitors() {
     <div className="flex items-center gap-4">
       <div className="w-32 shrink-0"><Board value={count} /></div>
       <p className="text-[0.9375rem]">
-        <span className="semi block text-white"><span className="sr-only">{count.toLocaleString('en-CA')} </span>{count === 1 ? 'Visitor' : 'Visitors'} so far</span>
+        <span className="semi block text-ink"><span className="sr-only">{count.toLocaleString('en-CA')} </span>{count === 1 ? 'Visitor' : 'Visitors'} so far</span>
         Each person counts once
       </p>
     </div>

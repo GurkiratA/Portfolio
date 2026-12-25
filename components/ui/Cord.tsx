@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { flip, middle, useMatch, warm } from '@/lib/match'
+import { flip, middle, useMatch } from '@/lib/match'
 import { Football } from './Football'
 
 const POINTS = 11
@@ -174,7 +174,6 @@ export function Cord() {
     let dragged = false
     const down = (e: PointerEvent) => {
       dragged = false
-      warm()
       if (calm.matches || above || (e.pointerType === 'mouse' && e.button !== 0)) return
       const at = place(e)
       const end = line[POINTS - 1]!
@@ -213,8 +212,7 @@ export function Cord() {
       lure = null
       const busy = () => document.elementsFromPoint(e.clientX, e.clientY).some((el) => !button.contains(el) && el.closest('a, button, input, dialog, header'))
       if (away < NEAR && !busy()) {
-        warm()
-        // Fully under the mouse when close, and only leaning when further off.
+          // Fully under the mouse when close, and only leaning when further off.
         const t = Math.min(1, (NEAR - away) / (NEAR * 0.5))
         const pull = t * t * (3 - 2 * t)
         const [x, y] = [at.x * pull, Math.max(rest * 0.62, rest + (at.y - MIDDLE - rest) * pull)]
@@ -246,7 +244,7 @@ export function Cord() {
     const html = document.documentElement
     let wait: ReturnType<typeof setTimeout>
     const drop = () => {
-      if (html.dataset.intro && html.dataset.intro !== 'in') return
+      if (html.dataset.intro) return
       opened.disconnect()
       wait = setTimeout(() => {
         root.current!.dataset.in = ''
@@ -264,9 +262,6 @@ export function Cord() {
       opened.observe(html, { attributeFilter: ['data-intro'] })
       drop()
     }
-    // The other match's pictures, once the page has everything it needs itself.
-    const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
-    const early = saving ? undefined : setTimeout(warm, 5000)
     button.addEventListener('pointerdown', down)
     button.addEventListener('pointermove', move)
     button.addEventListener('pointerup', up)
@@ -281,7 +276,6 @@ export function Cord() {
       cancelAnimationFrame(frame)
       opened.disconnect()
       clearTimeout(wait)
-      clearTimeout(early)
       button.removeEventListener('pointerdown', down)
       button.removeEventListener('pointermove', move)
       button.removeEventListener('pointerup', up)
@@ -297,7 +291,7 @@ export function Cord() {
 
   return (
     <div ref={root} role="region" aria-label="Day or night" className="cord">
-      <svg className="cord-rope" viewBox="0 0 320 480" aria-hidden="true">
+      <svg className="cord-rope" viewBox="0 0 320 480" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
         <path ref={outer} stroke="#d9cfb8" strokeWidth="4" />
         <path ref={twist} stroke="#8d7f63" strokeWidth="4" strokeDasharray="1.4 4.2" strokeLinecap="butt" />
       </svg>

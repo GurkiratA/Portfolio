@@ -1,6 +1,6 @@
 # Gurkirat Singh Ater, portfolio
 
-A static Next.js site set in a football stadium. It opens as a day match in full colour, and pulling the ball on the rope turns it into a night match. You walk out of the tunnel, see the seven projects play a match from above, and pick one to meet it as a player and read everything about it. How a project works is drawn as a passing move.
+A static Next.js site laid out like a soccer pitch. It opens in daylight, and pulling the ball on the rope turns it into a night match. The projects are shirts on a rail: pick one to see what it is, then open its page for the whole story.
 
 ## Run it
 
@@ -15,7 +15,7 @@ npm run dev
 | --- | --- |
 | `npm run build` | Builds the static site into `out/` |
 | `npm run preview` | Serves `out/` at http://localhost:4173 |
-| `npm run verify` | Browser checks: every page at eight sizes, links, keyboard, clock, resume, gallery, menu, 3D and fallbacks. Needs Playwright with Chromium on the machine |
+| `npm run verify` | Browser checks: every page at eight sizes, links, keyboard, clock, resume, gallery, menu, 3D card and fallbacks. Needs Playwright with Chromium on the machine |
 | `npm run check` | Typecheck, build and verify |
 | `npm run resume` | Prints `docs/resume.html` to the PDF visitors download |
 
@@ -23,7 +23,7 @@ npm run dev
 
 | To change | Edit |
 | --- | --- |
-| Name, headline, email, links | `lib/site.ts` |
+| Name, email, links | `lib/site.ts` |
 | Projects and case studies | `lib/projects.ts` |
 | Experience, skills, awards, certificates | `lib/profile.ts`. A certificate's picture goes in `public/images/certificates` as WebP, and its file name in `picture` |
 | Resume | `docs/resume.html`, then `npm run resume`. Keep the phone number and address out of it |
@@ -31,32 +31,22 @@ npm run dev
 | Portrait | Replace `public/images/profile/gurkirat-singh-ater-cutout.webp`, a cut-out with a transparent background, 792 by 1400 |
 | Ability card | `card` in `lib/profile.ts`. The model is `components/card/model.ts`, the crest and diamond are in `jewels.ts`, the hall around it is `arena.ts`, and its flames and sparks are `fire.ts` |
 | Walkout before the card | `components/card/walkout.ts`, with its length in `timing.ts` |
-| How a project is laid out | `components/case/Study.tsx`, used on the landing page and on each project's own page |
-| Shirt numbers | `shirt` in `lib/projects.ts` |
-| Places in the line-up | `lineup` in `lib/stage.ts` |
+| How a project is laid out | `components/case/Study.tsx`, used on each project's own page |
+| Shirt numbers, names and the few words under each | `shirt` in `lib/projects.ts`. The colours and patterns are in `components/home/Kit.tsx` |
+| What the board beside "I'm a" says | `words` in `components/home/Sign.tsx`, and the line for screen readers in `Hero.tsx` |
 | Screenshots | `public/images/projects/<project>/`. Each has a full size and a `-900.webp` version |
 
 `docs/CONTENT.md` records where each claim comes from. Update it when the content changes.
 
-## How the 3D works
+## How it works
 
-- Everything is built from code. There are no model files. `components/stage/ground.ts` is the pitch, stands, floodlights and ball, `roof.ts` the roof and scoreboard, and `crowd.ts` the fans, one in nearly every seat.
-- `components/stage/match.ts` is the match: every pass, run and shot, worked out from the time alone, so it repeats exactly. The other team are the Bugs. `figure.ts` models the players and moves their limbs.
-- `lib/stage.ts` lists the camera shots, in metres. An element with `data-cue="above"` asks for that shot when it reaches the middle of the screen, and the camera travels between neighbouring cues as you scroll.
-- `components/stage/props.ts` holds the flags, dust and confetti. `trophies.ts` holds the two trophies.
-- `components/stage/Stadium.tsx` is the frame loop. Each shot in `lib/stage.ts` names an act, and the loop moves the players for it: the match, one player and their tricks, a ball or a runner that keeps pace with the scroll, the team photograph, or the penalty.
-- From above, the players are drawn 3.4 times life size so that they can be told apart, and the goals grow with them (`TALL` and `BIG` in `components/stage/match.ts`).
-- `lib/names.ts` puts each name in the line-up beside its player, clear of the other names and the text.
-- The penalty repeats until a visitor shoots. From then the keeper guesses a side, so some shots are saved.
-- An intro (`components/ui/Intro.tsx`) plays on the home page once a visit while the stadium loads. It ends with a walk out of the players' tunnel, and the page appears at the mouth of it. `gate` in `lib/stage.ts` is the tunnel's size and place. Any key, click or scroll skips the lot, and it is left out with reduced motion.
-- So that nothing freezes while it loads, the stadium is built in short steps, one a frame (`steps.ts`). Meanwhile every finished part is drawn once out of sight, which gets the graphics card ready before the first real frame. `stage.built` counts that work, and the loading screen's number follows it.
-- The stadium has no buttons of its own. Press the stands for a wave, press the roof to put the lamps out, press a player for a trick, or drag to look around. The crowd also starts a wave by itself. With reduced motion set on the device, it holds still.
-- The site is a night match until a visitor pulls the football on the rope (`components/ui/Cord.tsx`), which starts a day match: the light theme. `lib/match.ts` remembers the choice, the colours are at the top of `app/globals.css`, and `uDay` brings the sun into the 3D.
-- `public/images/stage/` holds frames of the same scene, by night and by day. They are used behind the awards, and wherever there is no 3D. The four `tunnel` pictures show the start of the walk, for a visitor who is on the page before the stadium is ready. Retake them if the tunnel changes.
-- `components/ui/Cursor.tsx` is the football that stands in for the mouse pointer. Its centre is the point that clicks. Typing fields keep the text cursor, and touch screens and reduced motion keep the browser's own. It is a popover, so that it stays above open dialogs, and it draws nothing while the mouse is still.
-- The ability card has a 3D scene of its own, loaded the first time it is opened. The stadium stops drawing while it is up. `public/images/card/` holds the pictures used where there is no WebGL; retake them if the card changes.
-
-The page is complete without it. The scene loads after the content, lowers its own resolution if frames are slow, and stops rendering while hidden. With reduced motion it holds still. If that is not enough, it draws fewer fans. Players far from the camera use a lighter body, and those out of view are skipped (`commit` in `components/stage/figure.ts`). Without WebGL or a working graphics card, or with data saving on, a still picture takes its place. To see the 3D on such a machine, run `sessionStorage.stage = 'on'` in the browser console and reload.
+- The colours are at the top of `app/globals.css`, night first and then day. `.paper` is a white sheet for longer reading, and `.dusk` is the dark end of the page. `lib/match.ts` remembers which match a visitor chose.
+- The number beside the name in the header is how far down the page you are, as a match clock from 0 to 90.
+- `components/home/Boards.tsx` stacks the pages under Experience and the tactics boards under Awards. Each stops under the header while the next slides over it.
+- An intro (`components/ui/Intro.tsx`) marks out the pitch on the home page, once a visit, for about two seconds. Any key, click or scroll skips it, and it is left out with reduced motion.
+- `components/ui/Cord.tsx` is the ball on the rope, and `components/ui/Cursor.tsx` the football that stands in for the mouse pointer. Its centre is the point that clicks. Typing fields keep the text cursor, and touch screens and reduced motion keep the browser's own. It is a popover, so that it stays above open dialogs, and it draws nothing while the mouse is still.
+- The ability card is the only 3D on the site. It is built from code, with no model files, and loads the first time it is opened. `public/images/card/` holds the pictures used where there is no WebGL; retake them if the card changes.
+- `public/images/og.jpg` is the picture in link previews. It is the first screen at 1200 by 630, without the header and buttons. Retake it if that changes.
 
 ## Deploy
 

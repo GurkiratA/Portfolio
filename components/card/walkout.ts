@@ -1,7 +1,7 @@
 /** The walkout: a run down a tunnel of lit gates, with clues to the card, ending in a flash. */
 import * as THREE from 'three'
 import { card, overall } from '@/lib/profile'
-import { paintFlag } from '../stage/flag'
+import { paintFlag } from './flag'
 import { diamond } from './jewels'
 import { family, goldInk, shield, type Keep } from './shapes'
 import { REVEAL } from './timing'

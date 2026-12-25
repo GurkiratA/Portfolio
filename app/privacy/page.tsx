@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 const parts = [
   { name: 'Next.js', by: '2025 Vercel, Inc.', does: 'Builds and serves the pages', licence: 'MIT', href: 'https://nextjs.org' },
   { name: 'React', by: 'Meta Platforms, Inc. and affiliates', does: 'The interface', licence: 'MIT', href: 'https://react.dev' },
-  { name: 'three.js', by: '2010–2026 three.js authors', does: 'The stadium and the ability card', licence: 'MIT', href: 'https://threejs.org' },
+  { name: 'three.js', by: '2010–2026 three.js authors', does: 'The ability card', licence: 'MIT', href: 'https://threejs.org' },
   { name: 'React Three Fiber', by: '2019–2025 Poimandres', does: 'Runs the 3D inside React', licence: 'MIT', href: 'https://github.com/pmndrs/react-three-fiber' },
   { name: 'Tailwind CSS', by: 'Tailwind Labs, Inc.', does: 'Styles', licence: 'MIT', href: 'https://tailwindcss.com' },
   { name: 'Archivo', by: '2020 The Archivo Project Authors', does: 'The typeface', licence: 'SIL Open Font License 1.1', href: 'https://github.com/Omnibus-Type/Archivo' },
@@ -40,11 +40,10 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 export default function Privacy() {
   const mail = <a href={`mailto:${site.email}`} className="link" translate="no">{site.email}</a>
   return (
-    <main id="main" tabIndex={-1} className="relative z-10 bg-midnight outline-none">
-      <span data-cue="quiet" className="absolute top-0 h-px w-px" />
-      <div className="frame pt-32 pb-16 text-lg leading-relaxed [&_section_p]:mt-4">
-        <h1 className="kit max-w-[16ch] text-display"><span className="hoard">Privacy &amp; credits</span></h1>
-        <p className="mt-6 mb-14 max-w-[40rem] text-lead text-white">
+    <main id="main" tabIndex={-1} className="relative z-10 outline-none">
+      <div className="frame pt-28 pb-16"><div className="paper rounded-[1.5rem] px-6 pt-20 pb-12 text-lg sm:pt-12 sm:px-12 lg:px-16 lg:py-16 leading-relaxed [&_section_p]:mt-4">
+        <h1 className="kit max-w-[16ch] text-display">Privacy &amp; credits</h1>
+        <p className="mt-6 mb-14 max-w-[40rem] text-lead text-ink">
           This is a personal portfolio. It has no ads, no cookies and no tracking from other companies. It counts how many people visit, and passes on a message if you send one.
         </p>
 
@@ -53,7 +52,7 @@ export default function Privacy() {
         </Part>
 
         <Part title="What stays in your browser">
-          <p>Three small notes, none of them cookies: whether you chose a night or a day match, that this browser has been counted, and that you’ve seen the intro. The last one goes when you close the tab. Clearing this site’s data in your browser removes them all.</p>
+          <p>Three small notes, none of them cookies: whether you chose the light or the dark version, that this browser has been counted, and that you’ve seen the intro. The last one goes when you close the tab. Clearing this site’s data in your browser removes them all.</p>
         </Part>
 
         <Part title="The visitor count">
@@ -91,15 +90,15 @@ export default function Privacy() {
             {parts.map((x) => (
               <li key={x.name} className="grid gap-x-8 border-t border-line/60 py-4 md:grid-cols-[1.3fr_1.2fr_0.8fr]">
                 <span><Outbound href={x.href}>{x.name}</Outbound><span className="block text-[0.9375rem]">© {x.by}</span></span>
-                <span className="text-white max-md:mt-2">{x.does}</span>
+                <span className="text-ink max-md:mt-2">{x.does}</span>
                 <span>{x.licence}</span>
               </li>
             ))}
           </ul>
         </Part>
 
-        <p className="border-t border-line pt-8">Last updated 24 December 2026.</p>
-      </div>
+        <p className="border-t border-line pt-8">Last updated 25 December 2026.</p>
+      </div></div>
     </main>
   )
 }

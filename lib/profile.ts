@@ -22,18 +22,18 @@ export const timeline: Entry[] = [
     org: 'Ontario Public Service, Ministry of Public and Business Service Delivery and Procurement',
     kind: 'Work',
     points: [
-      'A four-month co-op in the Digital Solutions Branch, supporting web and mainframe business applications: analyzing incidents, reproducing them and seeing them through to a fix.',
-      'It also covers preparing change requests to provincial standards and gathering business requirements.',
+      'A four-month co-op with the Digital Solutions Branch. I’ll be helping with their web and mainframe apps: looking into problems, reproducing them and following them through to a fix.',
+      'I’ll also help write change requests and gather requirements.',
     ],
     skills: ['Incident analysis', 'Requirements', 'Change management'],
   },
   {
     year: 2026,
     when: 'November 2026',
-    title: 'Winner, with Vela',
+    title: 'First place, with Vela',
     org: 'Experience Ventures Hackathon, Conestoga College',
     kind: 'Hackathons',
-    points: ['Built a postpartum check-in app and printed measuring card in a team of four. The win qualified us for the national event in Calgary.'],
+    points: ['Four of us built an app and a printed card for mothers who’ve just come home from the hospital. The win got us to nationals in Calgary.'],
     skills: ['React', 'TypeScript', 'Healthcare design'],
     href: '/work/vela/',
   },
@@ -43,7 +43,7 @@ export const timeline: Entry[] = [
     title: 'Second place, with M.E.D.I.Q.',
     org: 'Hacktoberfest Hack Day, Hacktoberfest Guelph and GDG on Campus Guelph',
     kind: 'Hackathons',
-    points: ['Co-built a voice-first clinical assistant in a team of four, and designed the safeguards that keep a person in charge of every change.'],
+    points: ['Four of us built a hospital assistant you talk to. I designed the part where a clinician has to approve every change.'],
     skills: ['AI safety design', 'Access control', 'Voice interfaces'],
     href: '/work/mediq/',
   },
@@ -53,7 +53,7 @@ export const timeline: Entry[] = [
     title: 'Member',
     org: 'Guelph Cricket Team, Punjabi Sikh Association and Guelph Punjabi Association',
     kind: 'Community',
-    points: ['Part of student cricket and two cultural associations at the University of Guelph.'],
+    points: ['I play cricket and I’m in two cultural clubs at the University of Guelph.'],
   },
   {
     year: 2025,
@@ -61,7 +61,7 @@ export const timeline: Entry[] = [
     title: 'Lead Volunteer',
     org: 'DECA',
     kind: 'Community',
-    points: ['Led volunteers, a year after earning a regional top-ten finish as a competitor.'],
+    points: ['I led volunteers a year after I placed in the regional top ten as a competitor.'],
     skills: ['Leadership', 'Coordination'],
   },
   {
@@ -70,7 +70,7 @@ export const timeline: Entry[] = [
     title: 'Associate',
     org: 'Canadian Tire',
     kind: 'Work',
-    points: ['Worked in a team of more than 20 to meet daily service targets.', 'Helped cut checkout wait times by about 15%.'],
+    points: ['I worked on a team of more than 20 people with service targets to hit every day.', 'I helped cut checkout wait times by about 15%.'],
     skills: ['Teamwork', 'Customer service', 'Working under pressure'],
   },
   {
@@ -79,7 +79,7 @@ export const timeline: Entry[] = [
     title: 'Varsity Tennis MVP',
     org: 'High school varsity',
     kind: 'Sport',
-    points: ['Named most valuable player in the same year as a DECA regional top-ten finish.'],
+    points: ['I was named most valuable player on the varsity team.'],
   },
   {
     year: 2023,
@@ -87,7 +87,7 @@ export const timeline: Entry[] = [
     title: 'Team Lead Volunteer',
     org: 'Cyril Clark Library',
     kind: 'Community',
-    points: ['Led a volunteer team at the library.'],
+    points: ['I led a team of volunteers at the library.'],
     skills: ['Leadership', 'Community service'],
   },
   {
@@ -96,7 +96,7 @@ export const timeline: Entry[] = [
     title: 'Tutor',
     org: 'Top Tutors',
     kind: 'Work',
-    points: ['Gave students specific written and spoken feedback, so they could find their weak areas and see themselves improve.'],
+    points: ['I tutored students and gave them written and spoken feedback on what to work on next.'],
     skills: ['Teaching', 'Clear feedback'],
   },
   {
@@ -105,7 +105,7 @@ export const timeline: Entry[] = [
     title: 'ROPSSAA cricket gold medallist, twice',
     org: 'Region of Peel Secondary School Athletic Association',
     kind: 'Sport',
-    points: ['Won regional gold in back-to-back seasons.'],
+    points: ['We won the regional gold two years in a row.'],
   },
 ]
 

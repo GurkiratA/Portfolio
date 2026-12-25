@@ -1,6 +1,6 @@
 /** The hall the card stands in: a gold ribbon coiled over a round stage, two boards, walls of lamps, and fire. */
 import * as THREE from 'three'
-import { paintFlag } from '../stage/flag'
+import { paintFlag } from './flag'
 import { fire } from './fire'
 import { crest } from './jewels'
 import { family, type Keep } from './shapes'

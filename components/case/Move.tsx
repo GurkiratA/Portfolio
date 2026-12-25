@@ -37,7 +37,7 @@ export function Move({ steps }: { steps: { name: string; detail: string }[] }) {
           <li key={s.name} style={{ '--px': `${xs[i]}%`, '--py': `${ys[i]}%`, '--i': i } as React.CSSProperties} data-end={i === steps.length - 1 || undefined} data-high={(i % 2 === 1 && i < steps.length - 1) || undefined}>
             <span aria-hidden="true" className="spot">{i + 1}</span>
             <span className="move-text">
-              <span className="block font-semibold text-white">{s.name}</span>
+              <span className="block font-semibold text-ink">{s.name}</span>
               <span className="block text-[0.9375rem] leading-snug">{s.detail}</span>
             </span>
           </li>

@@ -1,28 +1,11 @@
 import { useSyncExternalStore } from 'react'
-import { stage } from './stage'
 
 /** Kick-off time: a day match (light), which every visitor starts with, or a night match (dark). Kept on the html element and remembered. */
 const watching = new Set<() => void>()
 export const isDay = () => typeof document !== 'undefined' && document.documentElement.dataset.match === 'day'
 
 /** The colour of the browser's own bar on a phone. */
-export const tint = () => document.querySelector('meta[name=theme-color]')?.setAttribute('content', isDay() ? '#1a2cb8' : '#050b1d')
-
-/** The pictures of the other match, fetched ahead so that they are there when it starts. */
-const fetched = new Map<string, HTMLImageElement>()
-export function warm() {
-  const stand = document.querySelector<HTMLElement>('.ground-stand')?.style
-  const urls = [
-    ...[...document.querySelectorAll<HTMLImageElement>('.stage-still')].map((img) => img.src),
-    ...['--stand', '--stand-day'].map((name) => stand?.getPropertyValue(name).match(/url\(["']?([^"')]+)/)?.[1]),
-  ]
-  for (const url of urls) {
-    if (!url || fetched.has(url)) continue
-    const img = new Image()
-    img.src = url
-    fetched.set(url, img)
-  }
-}
+export const tint = () => document.querySelector('meta[name=theme-color]')?.setAttribute('content', isDay() ? '#1d7040' : '#0b2317')
 
 /** What the visitor is reading: the first piece of the page past the upper third of the screen. */
 function reading() {
@@ -49,7 +32,6 @@ function change() {
   try {
     localStorage.setItem('kick-off', day ? 'day' : 'night')
   } catch {}
-  stage.wake()
   watching.forEach((tell) => tell())
 }
 

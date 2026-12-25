@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import type { ReactNode } from 'react'
-import { Stage } from '@/components/stage/Stage'
 import { Cursor } from '@/components/ui/Cursor'
 import { Cord } from '@/components/ui/Cord'
 import { Footer } from '@/components/ui/Footer'
@@ -33,13 +32,13 @@ export const metadata: Metadata = {
     siteName: site.name,
     locale: 'en_CA',
     title: `${site.name} | Software and AI`,
-    description: site.headline.join(' '),
-    images: [{ url: asset('/images/og.jpg'), width: 1200, height: 630, alt: `${site.name}. ${site.headline.join(' ')}` }],
+    description: site.description,
+    images: [{ url: asset('/images/og.jpg'), width: 1200, height: 630, alt: site.name }],
   },
   twitter: { card: 'summary_large_image' },
 }
 
-export const viewport: Viewport = { themeColor: '#1a2cb8', colorScheme: 'light dark' }
+export const viewport: Viewport = { themeColor: '#1d7040', colorScheme: 'light dark' }
 
 const person = {
   '@context': 'https://schema.org',
@@ -64,7 +63,6 @@ export default function Layout({ children }: { children: ReactNode }) {
       <body>
         <a href="#main" className="btn btn-main fixed top-3 left-3 z-50 -translate-y-24 focus:translate-y-0">Skip to content</a>
         <Intro />
-        <Stage />
         <Header />
         <Cord />
         {children}

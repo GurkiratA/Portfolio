@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { isDay } from '@/lib/match'
 import { Football } from './Football'
 
 /** Half the ball's width, in CSS pixels. Its centre is the point that clicks. */
@@ -77,14 +76,13 @@ export function Cursor() {
       bits = bits.filter((p) => now - p.t < 0.6)
 
       c.clearRect(0, 0, window.innerWidth, window.innerHeight)
-      const day = isDay()
-      const blue = day ? '21 87 224' : '94 164 255'
-      const chalk = day ? '7 20 54' : '240 246 255'
+      const gold = '255 214 64'
+      const chalk = '255 255 255'
       c.lineCap = 'butt'
       for (let i = 1; i < trail.length; i++) {
         const [p, q] = [trail[i - 1]!, trail[i]!]
         const left = 1 - Math.max(0, now - q.t) / LAST
-        for (const [ink, wide, fade] of [[blue, 15, 0.16], [blue, 7, 0.4], [chalk, 2, 0.7]] as const) {
+        for (const [ink, wide, fade] of [[gold, 15, 0.16], [gold, 7, 0.4], [chalk, 2, 0.7]] as const) {
           c.strokeStyle = `rgb(${ink} / ${(left * left * fade).toFixed(3)})`
           c.lineWidth = Math.max(0.5, wide * left)
           c.beginPath()
@@ -107,14 +105,14 @@ export function Cursor() {
         p.vy += 900 * dt
         p.x += p.vx * dt
         p.y += p.vy * dt
-        c.fillStyle = `rgb(${p.ink === 2 ? '226 55 74' : p.ink ? blue : chalk} / ${(1 - k).toFixed(3)})`
+        c.fillStyle = `rgb(${p.ink === 2 ? '226 55 74' : p.ink ? gold : chalk} / ${(1 - k).toFixed(3)})`
         c.beginPath()
         c.arc(p.x, p.y, 2.4 * (1 - k * 0.6), 0, Math.PI * 2)
         c.fill()
       }
 
       if (b.ring > 0.02) {
-        c.strokeStyle = `rgb(${blue} / ${(b.ring * 0.95).toFixed(3)})`
+        c.strokeStyle = `rgb(${gold} / ${(b.ring * 0.95).toFixed(3)})`
         c.lineWidth = 2
         c.beginPath()
         c.arc(mouse.x, mouse.y, R + 6 + 12 * (1 - b.ring), 0, Math.PI * 2)

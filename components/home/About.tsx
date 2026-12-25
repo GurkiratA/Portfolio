@@ -1,37 +1,29 @@
-import { education } from '@/lib/profile'
+import { education, skills } from '@/lib/profile'
 
 export function About() {
   return (
-    <section id="about" aria-labelledby="about-title" className="scene scene-right">
-      <span data-cue="ball-in" data-cue-at="0" className="absolute top-[42svh] h-px w-px" />
-      <span data-cue="ball-out" data-cue-at="0" className="absolute bottom-[42svh] h-px w-px" />
-      <div className="frame grid gap-x-10 gap-y-10 py-24 lg:min-h-[115svh] lg:grid-cols-12 lg:py-36">
-        <h2 id="about-title" className="kit text-title max-lg:mb-[34svh] lg:sticky lg:top-28 lg:col-span-5 lg:self-start"><span className="hoard">I like software you can talk to, point at and argue with.</span></h2>
-        <div className="panel space-y-6 text-lead lg:col-span-6 lg:col-start-7">
-          <p className="text-white">
-            I’m Gurkirat Singh Ater. Most of what I build starts with a question about people. How would a tired new mother measure something? What would a nurse do with gloves on? How do you show someone the inside of an engine?
-          </p>
-          <p>
-            Then it becomes an engineering problem, which is the part I enjoy most. In the past year that has meant teaching a webcam to recognize objects, getting an assistant to know one voice from another, and designing a medical tool that can suggest a change but never make one alone.
-          </p>
-          <p>
-            Vela and M.E.D.I.Q. both came out of hackathons, where I’ve learned a lot about building fast with other people. One won and the other came second. I care as much about what a system refuses to do as what it can do.
-          </p>
-          <p>
-            Away from a keyboard I play soccer, basketball and cricket, and I’m part of the Punjabi and Sikh student communities at Guelph.
-          </p>
-          <dl className="grid gap-x-8 gap-y-6 border-t border-line pt-8 text-[1.0625rem] sm:grid-cols-2">
-            <div>
-              <dt className="font-semibold text-white">Studying</dt>
-              <dd className="mt-1">{education.degree}. {education.detail}. {education.school}, {education.years}.</dd>
-            </div>
-            <div>
-              <dt className="font-semibold text-white">Looking for</dt>
-              <dd className="mt-1">Hackathon teams, and people with a hard problem to work on.</dd>
-            </div>
-          </dl>
+    <section className="frame grid gap-x-16 gap-y-14 pt-16 pb-20 lg:grid-cols-12 lg:pt-20 lg:pb-28">
+      <section id="about" aria-labelledby="about-title" className="lg:col-span-5">
+        <h2 id="about-title" className="kit text-title">About me</h2>
+        <div className="mt-6 space-y-4 text-lead text-ink">
+          <p>I’m studying Computer Science at the University of Guelph and specializing in AI. I graduate in 2030.</p>
+          <p>Vela, M.E.D.I.Q. and VITAL OS all came out of hackathons. I’ve learned a lot from building things quickly with other people.</p>
+          <p>When I’m not coding I play soccer, basketball and cricket. I’m also part of the Punjabi and Sikh student clubs at Guelph.</p>
         </div>
-      </div>
+        <p className="mt-6">{education.degree}. {education.school}, {education.years}.</p>
+      </section>
+      <section id="skills" aria-labelledby="skills-title" className="lg:col-span-7">
+        <h2 id="skills-title" className="kit text-title">Skills</h2>
+        <p className="mt-6 text-lead text-ink">I’ve used all of these in a project or a course.</p>
+        <dl className="mt-6 grid gap-x-10 gap-y-7 sm:grid-cols-2">
+          {skills.map((g) => (
+            <div key={g.group}>
+              <dt className="semi text-lg text-ink">{g.group}</dt>
+              <dd className="mt-1">{g.items.map((s) => s.name).join(', ')}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </section>
   )
 }

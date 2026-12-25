@@ -4,7 +4,6 @@ import dynamic from 'next/dynamic'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { card, overall, score } from '@/lib/profile'
 import { asset, site } from '@/lib/site'
-import { stage } from '@/lib/stage'
 import type { Pose } from '../card/Card3D'
 import { REVEAL, near } from '../card/timing'
 
@@ -75,8 +74,6 @@ export function AbilityCard({ open, onClose }: { open: boolean; onClose: () => v
     setReady(false)
     hurry.current = false
     Object.assign(pose.current, { burst: -1, intro: -1, waiting: !!probe && !calm })
-    // The stadium behind the card can't be seen, so it stops drawing.
-    stage.covered = true
     const v = s.current
     Object.assign(v, { turn: 0, toTurn: 0, tiltX: 0, tiltY: 0, toX: 0, toY: 0, grab: null })
     let frame = 0
@@ -98,11 +95,7 @@ export function AbilityCard({ open, onClose }: { open: boolean; onClose: () => v
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
-    return () => {
-      cancelAnimationFrame(frame)
-      stage.covered = false
-      stage.wake()
-    }
+    return () => cancelAnimationFrame(frame)
   }, [open])
 
   const flip = () => {
@@ -119,7 +112,7 @@ export function AbilityCard({ open, onClose }: { open: boolean; onClose: () => v
       aria-label={`${site.name}’s ability card`}
       data-phase={playing ? phase : 'card'}
       data-flat={mode === 'flat' && phase === 'card'}
-      className="card-stage m-0 h-dvh w-screen overflow-hidden overscroll-contain bg-black"
+      className="card-stage m-0 h-dvh w-screen overflow-hidden overscroll-contain bg-deep"
       onClose={onClose}
       onClick={(e) => {
         if (e.target !== e.currentTarget) return

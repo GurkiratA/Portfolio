@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { card, overall, score } from '@/lib/profile'
 import { site } from '@/lib/site'
-import { CLOTH, flagTexture, paintFlag } from '../stage/flag'
+import { CLOTH, flagTexture, paintFlag } from './flag'
 import { arena } from './arena'
 import { crest, diamond } from './jewels'
 import { extrude, family, goldInk, shield, type Keep } from './shapes'

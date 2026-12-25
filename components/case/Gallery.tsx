@@ -5,7 +5,7 @@ import type { Shot } from '@/lib/projects'
 import { asset } from '@/lib/site'
 import { backing, fit, Picture } from '../ui/Picture'
 
-export function Gallery({ shots, name, compact = false }: { shots: Shot[]; name: string; compact?: boolean }) {
+export function Gallery({ shots, name }: { shots: Shot[]; name: string }) {
   const box = useRef<HTMLDialogElement>(null)
   const swipe = useRef<number | null>(null)
   const [at, setAt] = useState<number | null>(null)
@@ -19,8 +19,6 @@ export function Gallery({ shots, name, compact = false }: { shots: Shot[]; name:
   const wide = shots.filter((s) => s.width >= s.height)
   const tall = shots.filter((s) => s.width < s.height)
   const [lead, ...others] = wide
-  // Seen among other text, the pictures stay small and share rows.
-  const across = wide.length % 3 === 0 ? 'lg:col-span-2' : wide.length === 1 ? 'lg:col-span-4' : 'lg:col-span-3'
 
   const thumb = (shot: Shot, className: string, sizes: string, eager = false) => (
     <figure key={shot.src} className={className}>
@@ -28,7 +26,7 @@ export function Gallery({ shots, name, compact = false }: { shots: Shot[]; name:
         type="button"
         aria-label={`Enlarge: ${shot.caption}`}
         onClick={() => setAt(shots.indexOf(shot))}
-        className={`block w-full cursor-zoom-in overflow-hidden rounded-md border border-line ${backing(shot)} transition-colors hover:border-steel ${shot.width < shot.height ? 'aspect-[5/9]' : 'aspect-[16/10]'}`}
+        className={`block w-full cursor-zoom-in overflow-hidden rounded-md border border-line ${backing(shot)} transition-colors hover:border-soft ${shot.width < shot.height ? 'aspect-[5/9]' : 'aspect-[16/10]'}`}
       >
         <Picture shot={shot} sizes={sizes} eager={eager} className={`h-full w-full ${fit(shot)}`} />
       </button>
@@ -39,14 +37,13 @@ export function Gallery({ shots, name, compact = false }: { shots: Shot[]; name:
   return (
     <section aria-label={`${name} screenshots`}>
       <div className="grid gap-x-6 gap-y-10 lg:grid-cols-6">
-        {compact && wide.map((s) => thumb(s, across, '(min-width: 1024px) 45vw, 92vw'))}
-        {!compact && lead && thumb(lead, 'lg:col-span-6', '(min-width: 1408px) 1280px, 92vw', true)}
+        {lead && thumb(lead, 'lg:col-span-6', '(min-width: 1408px) 1280px, 92vw', true)}
         {tall.length > 0 && (
-          <div className={`grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:col-span-6 ${compact ? 'lg:grid-cols-5' : ''}`}>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:col-span-6">
             {tall.map((s) => thumb(s, '', '(min-width: 768px) 30vw, 45vw'))}
           </div>
         )}
-        {!compact && others.map((s, i) => thumb(s, others.length % 2 && i === 0 && others.length > 1 ? 'lg:col-span-6' : 'lg:col-span-3', '(min-width: 1024px) 45vw, 92vw'))}
+        {others.map((s, i) => thumb(s, others.length % 2 && i === 0 && others.length > 1 ? 'lg:col-span-6' : 'lg:col-span-3', '(min-width: 1024px) 45vw, 92vw'))}
       </div>
 
       <dialog
@@ -80,7 +77,7 @@ export function Gallery({ shots, name, compact = false }: { shots: Shot[]; name:
               <img key={open.src} src={asset(open.src)} width={open.width} height={open.height} alt={open.alt} draggable={false} className="enter h-auto max-h-full w-auto max-w-full touch-pan-y rounded-sm object-contain" />
             </div>
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-3">
-              <p className="max-w-[60ch] text-white">{open.caption}</p>
+              <p className="max-w-[60ch] text-ink">{open.caption}</p>
               <p className="flex gap-3">
                 <button type="button" className="btn min-h-11 px-4 py-1.5" onClick={() => go(-1)}>Previous</button>
                 <button type="button" className="btn min-h-11 px-4 py-1.5" onClick={() => go(1)}>Next</button>

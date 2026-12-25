@@ -1,9 +1,8 @@
 /** Who the site is about, and how to reach them. */
 export const site = {
   name: 'Gurkirat Singh Ater',
-  headline: ['Building Intelligent Software.', 'Turning Ideas Into Reality.'],
   description:
-    'Gurkirat Singh Ater builds voice, vision and AI software. Winner of the Experience Ventures Hackathon. Computer Science and Artificial Intelligence at the University of Guelph.',
+    'I’m Gurkirat Singh Ater, a Computer Science student at the University of Guelph. I build things with voice, cameras and 3D. See my projects, hackathon wins and resume.',
   email: 'Gurkiratater19@gmail.com',
   github: 'https://github.com/GurkiratA',
   linkedin: 'https://www.linkedin.com/in/gurkirat-singh-ater/',
@@ -20,9 +19,9 @@ export const asset = (path: string) => `${process.env.NEXT_PUBLIC_BASE_PATH || '
 
 export const nav = [
   { label: 'Work', href: '/#work' },
-  { label: 'About', href: '/#about' },
   { label: 'Experience', href: '/#experience' },
+  { label: 'Awards', href: '/#recognition' },
+  { label: 'About', href: '/#about' },
   { label: 'Skills', href: '/#skills' },
-  { label: 'Recognition', href: '/#recognition' },
   { label: 'Contact', href: '/#contact' },
 ]

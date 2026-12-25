@@ -1,14 +1,13 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { stage } from '@/lib/stage'
 import { Board } from '../home/Board'
 import { Football } from './Football'
 
-/** Shown before the stadium, once a visit. `app/layout.tsx` decides, before anything is drawn, whether it is due. */
-const LEAST = 0.9
-/** Seconds after which the page opens, loaded or not. Long enough for most stadiums, so that it seldom opens on an empty background. */
-const MOST = 2.4
+/** Shown before the home page, once a visit. `app/layout.tsx` decides, before anything is drawn, whether it is due. */
+const LEAST = 1.1
+/** Seconds after which the page opens, loaded or not. */
+const MOST = 2
 
 const lines = ['Marking the pitch', 'Kick-off']
 /** One team in its own half, in metres from its corner flag. The other half is the same, mirrored. */
@@ -38,7 +37,6 @@ export function Intro() {
   useEffect(() => {
     const html = document.documentElement
     if (!html.dataset.intro) return setPhase('done')
-    stage.waiting = true
     let frame = 0
     let start = 0
     let then = 0
@@ -46,46 +44,32 @@ export function Intro() {
     let left = false
     const timers: ReturnType<typeof setTimeout>[] = []
 
-    /** Let the page in. */
-    const show = () => {
-      stage.out = null
-      if (html.dataset.intro !== 'walk') return void delete html.dataset.intro
-      html.dataset.intro = 'in'
-      timers.push(setTimeout(() => delete html.dataset.intro, 900))
-    }
+    /** Let the page in. The rope waits for this. */
+    const show = () => void delete html.dataset.intro
     const open = (by?: Event | 'early') => {
       // The space bar would also scroll the page underneath.
       if (by instanceof KeyboardEvent && by.key === ' ' && html.dataset.intro) by.preventDefault()
-      if (left) return html.dataset.intro === 'walk' ? show() : undefined
+      if (left) return
       left = true
       cancelAnimationFrame(frame)
       try {
         sessionStorage.setItem('intro', 'seen')
       } catch {}
       setPhase(by ? 'skip' : 'go')
-      // With the stadium there, the page keeps clear until the visitor has walked out through the tunnel.
-      const walk = !by && document.querySelector<HTMLElement>('.stage[data-mode="scene"]')?.dataset.ready === 'true'
       timers.push(
-        setTimeout(() => {
-          html.dataset.intro = walk ? 'walk' : 'open'
-          if (walk) stage.out = show
-          stage.waiting = false
-          stage.wake()
-        }, by ? 0 : 200),
+        setTimeout(() => (html.dataset.intro = 'open'), by ? 0 : 200),
         setTimeout(() => setPhase('done'), by ? 560 : 800),
-        setTimeout(show, by ? 560 : walk ? 2400 : 620),
+        setTimeout(show, by ? 560 : 620),
       )
     }
     const tick = (now: number) => {
       start ||= then = now
       const dt = Math.min(0.1, (now - then) / 1000)
       then = now
-      // What has really arrived: the lettering, the photo and the stadium.
-      const ground = document.querySelector<HTMLElement>('.stage')?.dataset
+      // What has really arrived: the lettering and the photo.
       const photo = document.querySelector<HTMLImageElement>('.me img')
       const late = now - start > MOST * 1000
-      const built = ground?.ready === 'true' || ground?.mode === 'still' ? 1 : stage.built * 0.97
-      const ready = late ? 1 : 0.15 + (document.fonts.status === 'loaded' ? 0.1 : 0) + (!photo || photo.complete ? 0.1 : 0) + built * 0.65
+      const ready = late ? 1 : 0.5 + (document.fonts.status === 'loaded' ? 0.25 : 0) + (!photo || photo.complete ? 0.25 : 0)
       // It climbs to what is ready, and creeps on while it waits, so that it never looks stuck.
       through = through < ready ? Math.min(ready, through + dt / (late ? 0.25 : LEAST)) : Math.max(through, Math.min(0.97, through + dt * 0.03))
       root.current?.style.setProperty('--p', through.toFixed(4))
@@ -103,8 +87,6 @@ export function Intro() {
       cancelAnimationFrame(frame)
       timers.forEach(clearTimeout)
       acts.forEach((a) => window.removeEventListener(a, open))
-      stage.waiting = false
-      stage.out = null
     }
   }, [])
 

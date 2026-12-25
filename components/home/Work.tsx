@@ -4,133 +4,87 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { projects } from '@/lib/projects'
-import { lineup, stage } from '@/lib/stage'
-import { Study } from '../case/Study'
+import { asset } from '@/lib/site'
 import { Outbound } from '../ui/Outbound'
 import { backing, fit, Picture } from '../ui/Picture'
-import { Tilt } from '../ui/Tilt'
-import { Lineup } from './Lineup'
+import { Kit } from './Kit'
 
-const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const TRICKS = ['juggle', 'turn', 'celebrate'] as const
-
-/**
- * The line-up and the player picked from it. Until someone is picked, only the
- * first player's summary shows, so the page stays short. Picking opens everything.
- */
+/** The dressing room. Each project has a shirt on a peg, and picking one shows the project underneath. */
 export function Work() {
   const [slug, setSlug] = useState(projects[0]!.slug)
-  const [open, setOpen] = useState(false)
-  const top = useRef<HTMLElement>(null)
+  const shown = useRef<HTMLElement>(null)
   const name = useRef<HTMLHeadingElement>(null)
-  const more = useRef<HTMLDivElement>(null)
-  const trick = useRef(0)
-  const at = projects.findIndex((x) => x.slug === slug)
-  const p = projects[at]!
-  const next = projects[(at + 1) % projects.length]!
+  const p = projects.find((x) => x.slug === slug)!
 
   const pick = (to: string) => {
-    // The new page height has to be there before the scroll is worked out.
-    flushSync(() => {
-      setSlug(to)
-      setOpen(true)
-    })
-    stage.hover = null
+    flushSync(() => setSlug(to))
     window.history.replaceState(null, '', `#${to}`)
     name.current?.focus({ preventScroll: true })
-    window.scrollTo({ top: top.current!.offsetTop, behavior: calm() ? 'instant' : 'smooth' })
+    // Only as far as it takes to see all of it, so the shirts stay in view where there is room.
+    const box = shown.current!.getBoundingClientRect()
+    const by = Math.min(box.top - 80, Math.max(0, box.bottom + 24 - window.innerHeight))
+    if (by) window.scrollBy({ top: by, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   }
 
   // A link to one project, such as /#vela, opens it.
   useEffect(() => {
     const read = () => {
       const to = window.location.hash.slice(1)
-      if (to in lineup) pick(to)
+      if (projects.some((x) => x.slug === to)) pick(to)
     }
     read()
     window.addEventListener('hashchange', read)
     return () => window.removeEventListener('hashchange', read)
   }, [])
 
-  useEffect(() => stage.measure(), [slug, open])
-
-  const perform = () => {
-    stage.trick = TRICKS[trick.current++ % TRICKS.length]!
-    stage.wake()
-  }
-
   return (
-    <>
-      <Lineup players={projects.map(({ slug, name, shirt }) => ({ slug, name, ...shirt }))} onPick={pick} />
-      <article ref={top} id="player" aria-labelledby="player-name" className="relative">
-        <div data-cue={slug} data-cue-at="0.4" className="relative flex min-h-svh flex-col justify-end lg:justify-center">
-          <div aria-hidden="true" className="profile-shade" />
-          <button type="button" tabIndex={-1} aria-hidden="true" onClick={perform} className="needs-stage player-pad" />
-          <div key={slug} className="enter frame pointer-events-none relative flex flex-col gap-8 pt-[46svh] pb-8 *:pointer-events-auto lg:grid lg:grid-cols-12 lg:items-center lg:pt-24 lg:pb-32">
-            <figure className="lg:order-2 lg:col-span-5 lg:col-start-8">
-              <Tilt>
-                <button type="button" onClick={() => reveal()} aria-label={`Everything about ${p.name}`} className={`block aspect-[16/10] w-full overflow-hidden rounded-md border border-line text-left shadow-[0_2.5rem_5rem_rgb(1_3_10/0.7)] transition-colors hover:border-steel ${p.cover ? backing(p.cover) : 'bg-black'}`}>
-                  {p.cover
-                    ? <Picture shot={p.cover} sizes="(min-width: 1024px) 46vw, 92vw" className={`h-full w-full ${fit(p.cover)}`} />
-                    : <pre aria-hidden="true" className="h-full p-5 font-mono text-[clamp(0.625rem,0.9vw,0.875rem)] leading-relaxed text-steel">{p.study.terminal?.text}</pre>}
-                </button>
-              </Tilt>
-              <figcaption className="caption relative mt-3 text-[0.9375rem]">{p.cover?.caption ?? `${p.study.terminal?.title}.`}</figcaption>
-            </figure>
-            <div className="panel lg:order-1 lg:col-span-5">
-              <div className="flex items-end gap-5 lg:gap-7">
-                <span aria-hidden="true" className="number">{p.shirt.no}</span>
-                <div className="min-w-0 pb-1">
-                  <p className="text-lg text-white">{p.shirt.does}</p>
-                  <h3 ref={name} id="player-name" tabIndex={-1} className={`kit outline-none ${p.name.length > 12 ? 'text-title' : 'text-display'}`} translate="no">{p.name}</h3>
-                </div>
-              </div>
-              <p className="mt-5 max-w-[32rem] text-lead text-white lg:max-w-[26rem] xl:max-w-[32rem]">{p.summary}</p>
-              {p.award && <p className="mt-5 max-w-[32rem] border-l-2 border-electric pl-4">{p.award}</p>}
-              <p className="mt-5 max-w-[32rem]"><span className="font-semibold text-white">My part:</span> {p.role}</p>
-              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <button type="button" aria-expanded={open} aria-controls="player-details" onClick={() => reveal()} className="btn btn-main">Full Details</button>
-                {p.links.map((l) => <Outbound key={l.href} href={l.href}>{l.label}</Outbound>)}
-              </div>
-            </div>
-          </div>
-          <div role="group" aria-label="Choose a player" className="squad frame relative">
+    <section id="work" aria-labelledby="work-title" className="room">
+      <div className="frame py-16 lg:py-20">
+        <h2 id="work-title" className="kit text-title">Things I’ve made</h2>
+        <p className="mt-2 text-lead">Pick a shirt to see the project.</p>
+        <div className="rail mt-8 pt-3">
+          <nav aria-label="Projects" className="pegs">
             {projects.map((x) => (
-              <button key={x.slug} type="button" aria-pressed={x.slug === slug} onClick={() => pick(x.slug)} className="squad-pick">
-                <span className="shirt" aria-hidden="true">{x.shirt.no}</span>
-                <span className="max-lg:sr-only">{x.name}</span>
-              </button>
+              <a
+                key={x.slug}
+                href={asset(`/work/${x.slug}/`)}
+                className="peg"
+                aria-current={x.slug === slug || undefined}
+                onClick={(e) => {
+                  // A new tab gets the project's own page.
+                  if (e.metaKey || e.ctrlKey || e.shiftKey) return
+                  e.preventDefault()
+                  pick(x.slug)
+                }}
+              >
+                <Kit slug={x.slug} back={x.shirt.back} no={x.shirt.no} />
+                <span className="sr-only">{x.name}: </span>
+                <span className="peg-what">{x.shirt.what}</span>
+              </a>
             ))}
-          </div>
+          </nav>
         </div>
 
-        <div id="player-details" ref={more}>
-          {open && (
-            <div key={slug} className="enter relative">
-              <span data-cue={`${slug}-out`} data-cue-at="0" className="absolute top-[30svh] h-px w-px" />
-              <Study project={p} inside />
-              <nav aria-label="More players" className="turf-end">
-                <div className="frame flex flex-wrap items-end justify-between gap-x-10 gap-y-6 py-12">
-                  <button type="button" onClick={() => pick(next.slug)} className="group text-left">
-                    <span className="block">Next player, number {next.shirt.no}</span>
-                    <span className="kit mt-1 block text-title text-white transition-colors group-hover:text-electric" translate="no">{next.name}</span>
-                  </button>
-                  <p className="flex flex-wrap gap-x-6 gap-y-3">
-                    <a href="#work" className="link">Back to the line-up</a>
-                    <Link href={`/work/${slug}/`} className="link">Open {p.name} on its own page</Link>
-                  </p>
-                </div>
-              </nav>
-              <span data-cue={`${slug}-out`} data-cue-at="0" className="absolute bottom-[45svh] h-px w-px" />
+        <article ref={shown} id="project" aria-labelledby="project-name" className="paper pick-card mt-8 overflow-hidden">
+          <div key={slug} className="enter grid items-center gap-x-10 gap-y-7 p-5 sm:p-8 lg:grid-cols-12 lg:p-10">
+            <Link href={`/work/${slug}/`} tabIndex={-1} aria-hidden="true" className={`block aspect-[16/10] overflow-hidden rounded-xl border border-line lg:col-span-7 ${p.cover ? backing(p.cover) : 'bg-[#0a0c0b]'}`}>
+              {p.cover
+                ? <Picture shot={p.cover} decorative sizes="(min-width: 1344px) 700px, (min-width: 1024px) 54vw, 88vw" className={`h-full w-full ${fit(p.cover)}`} />
+                : <span className="block h-full overflow-hidden p-5 font-mono text-[clamp(0.5625rem,1vw,0.8125rem)] leading-relaxed whitespace-pre text-[#cfe3d6]">{p.study.terminal?.text}</span>}
+            </Link>
+            <div className="lg:col-span-5">
+              <h3 ref={name} id="project-name" tabIndex={-1} className="kit text-title outline-none" translate="no">{p.name}</h3>
+              <p className="mt-3 text-lg text-ink">{p.summary}</p>
+              <p className="mt-3">{p.role}</p>
+              {p.award && <p className="mt-3 font-semibold text-ink">{p.award}</p>}
+              <p className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <Link href={`/work/${slug}/`} className="btn btn-main">Read more<span className="sr-only"> about {p.name}</span></Link>
+                {p.links.map((l) => <Outbound key={l.href} href={l.href}>{l.label}</Outbound>)}
+              </p>
             </div>
-          )}
-        </div>
-      </article>
-    </>
+          </div>
+        </article>
+      </div>
+    </section>
   )
-
-  function reveal() {
-    flushSync(() => setOpen(true))
-    more.current?.scrollIntoView({ behavior: calm() ? 'instant' : 'smooth' })
-  }
 }

@@ -15,10 +15,8 @@ const paths = ['/', ...['vela', 'mediq', 'holohand', 'jarvis', 'vital', 'genomic
 const results = []
 const check = (name, ok, detail = '') => results.push({ name, ok: Boolean(ok), detail })
 
-async function open(browser, { stage, ...options }, path, noise) {
+async function open(browser, options, path, noise) {
   const context = await browser.newContext(options)
-  // The 3D checks draw in software, which visitors get a still picture for.
-  if (stage) await context.addInitScript(() => sessionStorage.setItem('stage', 'on'))
   const page = await context.newPage()
   page.setDefaultTimeout(20000)
   page.on('console', (m) => m.type() === 'error' && noise.push(`${path}: ${m.text()}`))
@@ -36,8 +34,6 @@ async function layouts(browser) {
     const bad = []
     for (const path of paths) {
       const page = await open(browser, { viewport: { width, height }, isMobile: width < 800, hasTouch: width < 800, reducedMotion: 'reduce' }, path, noise)
-      // The picture behind the page is added once the browser is idle. Wait for it, so it is checked too.
-      await page.waitForSelector('.stage:not([data-mode=waiting])', { state: 'attached' })
       const found = await page.evaluate(async (w) => {
         document.querySelectorAll('img').forEach((i) => (i.loading = 'eager'))
         await Promise.all([...document.images].map((i) => i.decode().catch(() => {})))
@@ -109,7 +105,7 @@ async function controls(browser) {
     stops.add(at.id)
     if (!at.ok) lost.push(at.name || 'no name')
   }
-  check('Tab reaches everything, on screen and with a ring', stops.size > 60 && !lost.length, `${stops.size} stops; ${lost.join(', ')}`)
+  check('Tab reaches everything, on screen and with a ring', stops.size > 45 && !lost.length, `${stops.size} stops; ${lost.join(', ')}`)
   await tabs.context().close()
 
   const page = await open(browser, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }, '/', noise)
@@ -155,7 +151,7 @@ async function controls(browser) {
   check('The header tells the visitor their own time and date', [early, await now()].some((x) => clock === `Local time ${x}`), `${clock}; ${early}`)
 
   const px = (sel) => page.$eval(sel, (e) => parseFloat(getComputedStyle(e).fontSize))
-  check('Name is larger than the headline', (await px('#hero-name')) > 2 * (await px('#hero-name + p')))
+  check('The name is the largest thing on the first screen', (await px('#hero-name')) > 2 * (await px('.hero-text > p')))
   // Colour in the photo's overlay: 0 is black and white, 255 is fully its own colours.
   const paint = () => page.$eval('.me canvas', (c) => c.getContext('2d').getImageData(390, 380, 1, 1).data[3])
   // A busy machine draws the fade late, so give it up to three seconds to get there.
@@ -209,9 +205,8 @@ async function controls(browser) {
     const seen = await pages.nth(i).evaluate((p) => [...p.querySelectorAll('.leaf-tab, li:first-of-type h4')].every((el) => { const b = el.getBoundingClientRect(); return p.contains(document.elementFromPoint(b.left + 20, b.top + b.height / 2)) }))
     check(`The ${name} link brings up its page`, seen && (await page.locator('#experience nav [aria-current]').textContent()) === name)
   }
-  await page.getByRole('button', { name: 'GLSL' }).click()
-  const used = await page.locator('#skills [aria-live] a').allTextContents()
-  check('Skill shows its projects', used.join() === 'M.E.D.I.Q.,HoloHand,J.A.R.V.I.S.', used.join())
+  const listed = await page.locator('#skills dd').allTextContents()
+  check('Skills are listed in four groups', listed.length === 4 && ['TypeScript', 'MediaPipe', 'React', 'Linux'].every((x, i) => listed[i].includes(x)), listed.join(' | '))
   // The static build has no server to send from, so the form hands over to the visitor's email app.
   const form = page.locator('form.message')
   await form.getByRole('button', { name: 'Send Message' }).click()
@@ -224,7 +219,7 @@ async function controls(browser) {
   check('The message form needs every field, then opens the email app', stopped && (await form.locator('[role=status]').textContent()).includes('your email app') && (await form.getByLabel('Message', { exact: true }).inputValue()) === 'Hello')
   await page.getByRole('button', { name: /^Copy/ }).click()
   check('Copy email', (await page.evaluate(() => navigator.clipboard.readText())) === 'Gurkiratater19@gmail.com')
-  for (const [name, id] of [['Work', 'work'], ['About', 'about'], ['Experience', 'experience'], ['Skills', 'skills'], ['Recognition', 'recognition'], ['Contact', 'contact']]) {
+  for (const [name, id] of [['Work', 'work'], ['Experience', 'experience'], ['Awards', 'recognition'], ['About', 'about'], ['Skills', 'skills'], ['Contact', 'contact']]) {
     await page.getByRole('navigation', { name: 'Main' }).first().getByRole('link', { name, exact: true }).click()
     await page.waitForTimeout(250)
     const top = await page.evaluate((x) => document.getElementById(x).getBoundingClientRect().top, id)
@@ -234,36 +229,37 @@ async function controls(browser) {
   await page.waitForTimeout(400)
   check('Back to top', (await page.evaluate(() => scrollY)) === 0)
 
-  // The line-up opens every project on this page, in full, and the page goes on to About after it.
-  const profile = () => page.evaluate(() => ({
-    top: Math.round(document.getElementById('player').getBoundingClientRect().top),
-    name: document.getElementById('player-name').textContent,
-    focus: document.activeElement.id,
-    text: document.getElementById('player-details').innerText,
-    next: document.getElementById('player').nextElementSibling.id,
-  }))
-  const shut = await profile()
-  check('Unpicked: a summary, then About', shut.name === 'Vela' && !shut.text && shut.next === 'about', JSON.stringify(shut))
+  // Each shirt shows its own project underneath, all of it on the screen, with a way in to the whole story.
+  const shown = () => page.evaluate(() => {
+    const box = document.getElementById('project').getBoundingClientRect()
+    const picked = [...document.querySelectorAll('.peg[aria-current]')]
+    return { name: document.getElementById('project-name').textContent, focus: document.activeElement.id, picked: picked.length === 1 && picked[0].pathname, more: document.querySelector('#project a.btn-main').pathname, fits: box.top > 60 && box.bottom <= innerHeight, wide: box.width > 0 }
+  })
+  const first0 = await shown()
+  check('Vela is on show before anyone picks', first0.name === 'Vela' && first0.picked === '/work/vela/')
   const wrong = []
-  for (const slug of ['vela', 'mediq', 'holohand', 'jarvis', 'vital', 'genomic-parser', 'checkers']) {
+  for (const slug of ['checkers', 'mediq', 'holohand', 'jarvis', 'vital', 'genomic-parser', 'vela']) {
     await page.evaluate(() => document.getElementById('work').scrollIntoView({ behavior: 'instant' }))
-    const link = page.locator(`a.player[href="/work/${slug}/"]`)
-    const name = (await link.locator('.semi, .font-semibold').first().textContent()).trim()
+    const link = page.locator(`a.peg[href="/work/${slug}/"]`)
+    const label = await link.textContent()
     await link.press('Enter')
-    await page.waitForTimeout(250)
-    const now = await profile()
-    const whole = ['Overview', 'The problem', 'What I did', 'Built with', 'The solution', 'How it works', 'Results'].filter((h) => !now.text.includes(h))
-    if (Math.abs(now.top) > 5 || now.focus !== 'player-name' || !name.includes(now.name) || whole.length || new URL(page.url()).hash !== `#${slug}`) wrong.push(`${slug} "${name}" ${JSON.stringify({ ...now, text: whole })}`)
+    await page.waitForTimeout(200)
+    const now = await shown()
+    if (now.focus !== 'project-name' || !label.includes(`${now.name}: `) || now.picked !== `/work/${slug}/` || now.more !== `/work/${slug}/` || !now.fits || new URL(page.url()).hash !== `#${slug}`) wrong.push(`${slug} ${JSON.stringify(now)}`)
   }
-  check('Each player opens all of its project here', !wrong.length, wrong.join('; '))
-  await page.getByRole('group', { name: 'Choose a player' }).getByRole('button', { name: 'HoloHand' }).click()
-  check('The row of numbers changes player', (await profile()).name === 'HoloHand')
+  check('Each shirt shows its project, all of it on screen', !wrong.length, wrong.join('; '))
   await page.goto('about:blank')
   await page.goto(`${base}/#mediq`)
   await page.waitForTimeout(600)
-  const linked = await profile()
-  check('A link to a project opens it', linked.name === 'M.E.D.I.Q.' && Math.abs(linked.top) < 5 && linked.text.includes('Results'), `${linked.name} ${linked.top}`)
-  await page.getByRole('link', { name: 'on its own page' }).click()
+  const linked = await shown()
+  check('A link to a project opens it', linked.name === 'M.E.D.I.Q.' && linked.fits, JSON.stringify(linked))
+  const thin = []
+  for (const path of paths.slice(1, -1)) {
+    const text = await (await page.request.get(base + path)).text()
+    for (const h of ['What it is', 'What I did', 'The problem', 'What it does', 'How it works', 'Built with', 'How it turned out']) if (!text.includes(h)) thin.push(`${path} ${h}`)
+  }
+  check('Each project page has the whole story', !thin.length, thin.join(', '))
+  await page.getByRole('link', { name: 'Read more about M.E.D.I.Q.' }).click()
   await page.waitForURL('**/work/mediq/')
   await page.waitForTimeout(400)
   check('Opens a case study at the top', (await page.textContent('h1')) === 'M.E.D.I.Q.' && (await page.evaluate(() => scrollY)) === 0)
@@ -395,7 +391,7 @@ async function cursor(browser) {
   const upset = []
   locked.on('pageerror', (e) => upset.push(e.message))
   await locked.goto(base + '/')
-  await locked.waitForFunction(() => !('intro' in document.documentElement.dataset) && document.querySelector('.stage:not([data-mode=waiting])'))
+  await locked.waitForFunction(() => !('intro' in document.documentElement.dataset))
   await locked.getByRole('switch', { name: /^Day match/ }).press('Enter')
   check('Works with site data blocked', !upset.length && (await locked.locator('#contact').count()) === 1 && (await locked.waitForFunction(() => !document.documentElement.dataset.match, null, { timeout: 4000 }).then(() => true, () => false)), upset.join('; '))
   await shut.close()
@@ -419,60 +415,12 @@ async function phone(browser) {
   check('Buttons are big enough to tap', small.length <= 1, small.join(', '))
 }
 
-/** The 3D scene: loads, reacts, and never stands between a visitor and the page. */
+/** The parts that move: the intro, the rope and the card in 3D. None of them stands between a visitor and the page. */
 async function scene(browser, plain) {
   const noise = []
-  const page = await open(browser, { stage: true, viewport: { width: 900, height: 600 } }, '/', noise)
-  await page.waitForSelector('.stage[data-ready=true]', { state: 'attached', timeout: 30000 })
-  check('3D loads', true)
-  // Through the tunnel if the stadium is built in time. Drawn in software it is not, and then the page doesn't wait for it.
-  check('The intro opens onto the page by itself', await page.waitForFunction(() => document.documentElement.dataset.intro !== 'on', null, { timeout: 15000, polling: 30 })
+  const page = await open(browser, { viewport: { width: 1100, height: 640 } }, '/', noise)
+  check('The intro opens onto the page by itself', await page.waitForFunction(() => document.documentElement.dataset.intro !== 'on', null, { timeout: 6000, polling: 30 })
     .then(() => page.waitForFunction(() => !document.documentElement.dataset.intro && !document.querySelector('.intro') && getComputedStyle(document.querySelector('main')).opacity === '1', null, { timeout: 12000 })).then(() => true, () => false))
-  // The lamps are only lit at night.
-  const time = page.getByRole('switch', { name: /^Day match/ })
-  await time.press('Enter')
-  await page.waitForTimeout(6000)
-  const before = await page.screenshot({ clip: { x: 500, y: 80, width: 400, height: 420 } })
-  await page.mouse.click(860, 110)
-  await page.waitForTimeout(3500)
-  const after = await page.screenshot({ clip: { x: 500, y: 80, width: 400, height: 420 } })
-  // The brightest pixels are the lamps.
-  const lamps = (png) => page.evaluate(async (b64) => {
-    const img = new Image()
-    img.src = `data:image/png;base64,${b64}`
-    await img.decode()
-    const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d')
-    c.drawImage(img, 0, 0)
-    const { data } = c.getImageData(0, 0, img.width, img.height * 0.4)
-    let sum = 0
-    for (let i = 0; i < data.length; i += 4) sum += data[i] + data[i + 1] + data[i + 2]
-    return sum / (data.length / 4)
-  }, png.toString('base64'))
-  const [lit, unlit] = [await lamps(before), await lamps(after)]
-  check('Pressing the roof puts the floodlights out', unlit < lit * 0.7, `${lit} to ${unlit}`)
-  await time.press('Enter')
-  await page.setViewportSize({ width: 1100, height: 640 })
-  await page.evaluate(() => scrollTo({ top: document.getElementById('work').offsetTop + innerHeight * 0.75, behavior: 'instant' }))
-  await page.waitForTimeout(5000)
-  const spots = await page.$$eval('.player .shirt', (els) => els.map((e) => e.getBoundingClientRect()).map((r) => [Math.round(r.x), Math.round(r.y)]))
-  const inside = spots.every(([x, y]) => x > 20 && x < 1060 && y > 64 && y < 600)
-  check('Line-up: seven players named on the pitch', spots.length === 7 && inside && new Set(spots.map(String)).size === 7, JSON.stringify(spots))
-  await page.waitForTimeout(3000)
-  const later = await page.$$eval('.player .shirt', (els) => els.map((e) => e.getBoundingClientRect()).map((r) => [Math.round(r.x), Math.round(r.y)]))
-  check('Line-up: the match is being played', spots.filter((p, i) => String(p) !== String(later[i])).length >= 4)
-  await page.evaluate(() => document.getElementById('contact').scrollIntoView({ behavior: 'instant' }))
-  await page.waitForTimeout(3000)
-  check('The repeating shot is not read out', (await page.getByText(/^(Goal!|Saved\.)/).count()) === 0)
-  // The corner and the keeper's guess are random. Fix them to see each result once.
-  const shot = async (luck, text) => {
-    await page.evaluate((n) => (Math.random = () => n), luck)
-    await page.getByRole('button', { name: 'Take a Shot' }).click()
-    return page.getByText(text).waitFor({ timeout: 20000 }).then(() => true, () => false)
-  }
-  check('A shot can go in', await shot(0.9, 'Goal! 1 from 1.'))
-  await page.waitForTimeout(5000)
-  check('A shot can be saved', await shot(0, 'Saved. 1 from 2.'))
-  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   await page.waitForTimeout(1500)
   const rope = page.getByRole('switch', { name: /^Day match/ })
   /** Where it hangs, once it hangs still. */
@@ -495,6 +443,8 @@ async function scene(browser, plain) {
     await page.waitForTimeout(500)
     await page.mouse.up()
     await page.waitForTimeout(700)
+    // A pull during the sweep waits its turn, so let each one finish.
+    await page.waitForFunction(() => !('turning' in document.documentElement.dataset), null, { timeout: 8000 })
     return rope.getAttribute('aria-checked')
   }
   check('A small tug on the rope does nothing', (await drag(12)) === 'true')
@@ -543,9 +493,6 @@ async function scene(browser, plain) {
   await page.keyboard.press('Enter')
   check('Enter skips the walkout, and does not flip the card', await page.waitForSelector('.tcg[data-live=true]', { timeout: 6000 }).then(() => page.waitForTimeout(2500)).then(() => page.$eval('.tcg', (e) => Math.abs(parseFloat(e.style.getPropertyValue('--turn'))) < 20), () => false), await page.$eval('.tcg', (e) => e.style.getPropertyValue('--turn')))
   await page.keyboard.press('Escape')
-  await page.evaluate(() => document.querySelector('.ground-stand').scrollIntoView({ behavior: 'instant', block: 'center' }))
-  await page.waitForTimeout(4000)
-  check('3D rests while reading', (await page.getAttribute('.stage', 'data-resting')) === 'true')
   check('No errors with 3D running', !noise.length, noise.join('; '))
 
   // A second look in the same visit goes straight to the page. A new visit can be cut short.
@@ -563,22 +510,17 @@ async function scene(browser, plain) {
 
   const none = []
   const flat = await open(plain, { viewport: { width: 1440, height: 900 } }, '/', none)
-  await flat.waitForSelector('.stage[data-mode=still] img', { state: 'attached', timeout: 8000 }).catch(() => {})
-  check('Without WebGL: still picture and full page', (await flat.locator('.stage-still:visible').count()) === 1 && (await flat.getByRole('link', { name: 'View My Work' }).isVisible()) && !none.length, none.join('; '))
+  check('Without WebGL: the whole page is there', (await flat.getByRole('link', { name: 'See my work' }).isVisible()) && (await flat.locator('.peg svg').count()) === 7 && !none.length, none.join('; '))
 
   await flat.getByRole('button', { name: 'My ability card' }).click()
   await flat.waitForTimeout(400)
   check('Without WebGL: the card is a picture', (await flat.locator('.card-stage canvas').count()) === 0 && (await flat.$$eval('.tcg-in img', (els) => els.length === 2 && els.every((i) => i.naturalWidth > 0))))
   await flat.keyboard.press('Escape')
-  await flat.getByRole('switch', { name: /^Day match/ }).click()
-  await flat.waitForTimeout(900)
-  check('Without WebGL: a night match has its own picture', !(await flat.locator('.stage-still:visible').getAttribute('src')).includes('stadium-day'))
-  check('Without WebGL: no buttons that need the 3D', !(await flat.getByRole('button', { name: /Take a Shot/ }).count()))
 
   const context = await plain.newContext({ javaScriptEnabled: false })
   const bare = await context.newPage()
   await bare.goto(base)
-  check('Without JavaScript: content is readable', (await bare.locator('#recognition').isVisible()) && (await bare.locator('h1').isVisible()))
+  check('Without JavaScript: content is readable', (await bare.locator('#recognition').isVisible()) && (await bare.locator('#project').isVisible()) && (await bare.locator('h1').isVisible()))
 }
 
 const [browser, soft, plain] = await Promise.all([chromium.launch(), chromium.launch({ args: gl }), chromium.launch({ args: ['--disable-gpu', '--disable-3d-apis'] })])

@@ -20,7 +20,7 @@ export function ToTop() {
       }}
     >
       <span className="to-top-ball" aria-hidden="true"><Football /></span>
-      <span className="semi text-white">Back to top</span>
+      <span className="semi text-ink">Back to top</span>
     </button>
   )
 }
