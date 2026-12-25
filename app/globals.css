@@ -21,7 +21,7 @@
   --text-head: clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem);
   --text-lead: clamp(1.125rem, 1.06rem + 0.25vw, 1.25rem);
 }
-:root { --mown: #0e281b; --wall: #081b11; --wall-2: #0c2418; --bench: #7d5c33; }
+:root { --mown: #0e281b; --wall: #081b11; --wall-2: #0c2418; --bench: #7d5c33; --stall: #1b402b; }
 html[data-match='day'] {
   --color-page: #1d7040;
   --color-deep: #0f4526;
@@ -31,7 +31,7 @@ html[data-match='day'] {
   --color-ink: #ffffff;
   --color-soft: #e4f3e9;
   --color-accent: #ffe270;
-  --mown: #217746; --wall: #14532f; --wall-2: #185e36; --bench: #c4935a;
+  --mown: #217746; --wall: #14532f; --wall-2: #185e36; --bench: #c4935a; --stall: #2a6a43;
 }
 /* A sheet of paper on the grass, for longer reading. */
 .paper { --color-page: #10291b; --color-deep: #06140d; --color-sheet: #183a27; --color-sheet-2: #204a33; background: var(--color-page); color: var(--color-soft); }
@@ -44,7 +44,7 @@ html[data-match='day'] .dusk { --color-page: #0c2417; --color-deep: #06150d; }
 @property --reach { syntax: '<number>'; inherits: false; initial-value: 0; }
 @keyframes reach { to { --reach: 1; } }
 /* With the phone's menu open, all of it stays behind the menu. */
-html[data-turning='sweep']:not(:has(dialog[open])) {
+html:is([data-turning='sweep'], [data-going]):not(:has(dialog[open])) {
   & .cord-ball { view-transition-name: cord-ball; }
   & .cord-rope { view-transition-name: cord-rope; }
   & .cursor { view-transition-name: cursor; }
@@ -207,32 +207,51 @@ html:not([data-match='day']) :is(.hero::after, .me::before) { opacity: 0.2; }
 }
 
 /* ---------- the dressing room ---------- */
-.room { position: relative; background: linear-gradient(var(--wall), var(--wall-2) calc(100% - 16rem), transparent); }
-.pegs { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-/* The rail the shirts hang from, and the bench below. */
-.pegs::before { content: ''; position: absolute; inset: 0 0 auto; height: 0.7rem; border-radius: 99px; background: var(--bench); box-shadow: 0 0.35rem 0.6rem rgb(2 14 8 / 0.35); }
-.peg { position: relative; display: block; padding: 0.35rem clamp(0.2rem, 0.9vw, 0.9rem) 0; text-align: center; }
-.peg svg { display: block; width: 100%; height: auto; overflow: visible; transform-origin: 50% 0; filter: drop-shadow(0 0.7rem 0.7rem rgb(2 14 8 / 0.4)); }
-.peg-what { display: block; margin-top: 0.75rem; font-size: 0.9375rem; line-height: 1.35; text-wrap: balance; }
-.peg[aria-current] .peg-what { color: var(--color-ink); font-weight: 620; }
-.peg-what::after { content: ''; display: block; width: 0; height: 3px; margin: 0.55rem auto 0; border-radius: 3px; background: var(--color-accent); }
-.peg[aria-current] .peg-what::after { width: 2.25rem; }
-.peg:hover .peg-what { color: var(--color-ink); }
-.peg-name { font-stretch: 100%; font-weight: 720; letter-spacing: 0.02em; }
-.peg-no { font-stretch: 72%; font-weight: 800; letter-spacing: -0.02em; }
-@media (prefers-reduced-motion: no-preference) {
-  .peg svg { transition: transform 0.5s cubic-bezier(0.34, 1.6, 0.5, 1); }
-  .peg:hover svg { transform: translateY(0.35rem) rotate(-3deg); }
-  .peg:nth-child(even):hover svg { transform: translateY(0.35rem) rotate(3deg); }
-  .peg-what::after { transition: width 0.25s; }
+.room { position: relative; scroll-margin-top: -1.45rem; background: linear-gradient(var(--wall), var(--wall-2) calc(100% - 16rem), transparent); }
+/* A stall of oak for each shirt. All seven stand in a row where there is room. */
+.lockers { display: flex; flex-wrap: wrap; justify-content: center; gap: 2rem 0.9rem; margin-top: 1.75rem; }
+.lockers > li { flex: 0 0 calc((100% - 0.9rem) / 2); min-width: 0; }
+.locker { display: block; color: var(--color-soft); outline-offset: 0.4rem; }
+.locker-box { position: relative; display: block; aspect-ratio: 5 / 6.7; padding: 0.5rem 0.5rem 0.95rem; border-radius: 0.55rem; perspective: 46rem; background: linear-gradient(rgb(255 255 255 / 0.16), transparent 12%, transparent 88%, rgb(0 0 0 / 0.2)), repeating-linear-gradient(90deg, transparent 0 3px, rgb(60 34 8 / 0.07) 3px 4px), var(--bench); box-shadow: 0 1rem 1.6rem rgb(2 14 8 / 0.32), inset 0 0 0 1px rgb(60 34 8 / 0.3); }
+/* The back wall. Its light is off until the shirt is out of the way. */
+.locker-in { position: relative; display: block; height: 100%; overflow: hidden; border-radius: 0.2rem; background: var(--stall); }
+.locker-in > * { opacity: 0; }
+.locker-in::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0.7rem 0.9rem rgb(0 0 0 / 0.35), inset 0.3rem 0 0.6rem rgb(0 0 0 / 0.3), inset -0.3rem 0 0.6rem rgb(0 0 0 / 0.3); background: radial-gradient(90% 60% at 50% 0, rgb(255 236 190 / 0.2), transparent); }
+.locker-text { display: block; height: 100%; padding: 1.5rem 0.5rem 0 3rem; background: #0a0f0c; font-family: ui-monospace, monospace; font-size: 0.625rem; line-height: 1.65; white-space: pre; color: #cfe3d6; }
+.locker-kit { position: absolute; z-index: 1; inset: 1rem 0.25rem auto; display: block; }
+/* The bar it hangs from. */
+.locker-kit::before { content: ''; position: absolute; inset: -0.02rem 0.25rem auto; height: 0.28rem; background: linear-gradient(#e9eeea, #8d9a92); }
+.locker-kit svg { position: relative; display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0.6rem 0.5rem rgb(0 0 0 / 0.5)); }
+.locker-name { display: block; margin-top: 0.85rem; font-weight: 640; line-height: 1.25; color: var(--color-ink); }
+.locker-what { display: block; margin-top: 0.2rem; font-size: 0.9375rem; line-height: 1.35; text-wrap: balance; }
+.locker-won { display: block; margin-top: 0.35rem; font-size: 0.9375rem; font-weight: 640; color: var(--color-accent); }
+.locker:is([data-open], :focus-visible) {
+  & .locker-kit svg { transform: translateX(-33%) rotateY(74deg); }
+  & .locker-in > * { opacity: 1; }
+  & .locker-name { color: var(--color-accent); }
 }
-@media (max-width: 63.99rem) {
-  /* A rail to push along with a thumb. */
-  .pegs { grid-template-columns: repeat(7, 8.6rem); width: max-content; }
-  .rail { overflow-x: auto; margin-inline: calc(-1 * clamp(1.25rem, 4vw, 4rem)); padding-inline: clamp(1.25rem, 4vw, 4rem); padding-bottom: 0.75rem; scrollbar-width: none; }
-  .rail::-webkit-scrollbar { display: none; }
+@media (hover: hover) {
+  .locker:hover {
+    & .locker-kit svg { transform: translateX(-33%) rotateY(74deg); }
+    & .locker-in > * { opacity: 1; }
+    & .locker-name { color: var(--color-accent); }
+  }
 }
-.pick-card { border-radius: 1.1rem; box-shadow: 0 1.4rem 3rem rgb(2 14 8 / 0.3); }
+.locker-in > * { transition: opacity 0.3s; }
+@media (prefers-reduced-motion: no-preference) { .locker-kit svg { transition: transform 0.45s cubic-bezier(0.3, 0.9, 0.35, 1); } }
+@media (min-width: 40rem) { .lockers > li { flex-basis: calc((100% - 2.7rem) / 4); } }
+@media (min-width: 64rem) { .lockers { flex-wrap: nowrap; } .lockers > li { flex: 1 1 0; } }
+.kit-name { font-stretch: 100%; font-weight: 720; letter-spacing: 0.02em; }
+.kit-no { font-stretch: 72%; font-weight: 800; letter-spacing: -0.02em; }
+
+/* Going into one. The old page zooms in until the locker is all there is, and the new page is behind it. */
+@keyframes into { 55% { opacity: 1; } to { transform: scale(var(--into)); opacity: 0; } }
+html[data-going] {
+  & .enter { animation-duration: 0s; }
+  &::view-transition-old(root) { z-index: 1; animation: into 0.75s cubic-bezier(0.6, 0.05, 0.3, 1) both; transform-origin: var(--into-x) var(--into-y); }
+  &::view-transition-new(root), &::view-transition-new(header) { animation: none; mask-image: none; }
+  &::view-transition-old(header) { display: none; }
+}
 
 .clock { flex: none; padding: 0.1rem 0.5rem; min-width: 2.9rem; text-align: center; border: 1px solid var(--color-line); border-radius: 99px; font-size: 0.875rem; font-weight: 640; font-variant-numeric: tabular-nums; color: var(--color-ink); }
 

@@ -14,8 +14,6 @@ export type Project = {
   award?: string
   /** Who built it. Always shown next to the contributions. */
   credit: string
-  /** My part in one line, for the home page. */
-  role: string
   contributions: string[]
   features: { title: string; body: string }[]
   stack: string[]
@@ -23,6 +21,8 @@ export type Project = {
   /** The shirt it has in the dressing room: number, the name across the back, and what the project is in a few words. */
   shirt: { no: number; back: string; what: string }
   cover?: Shot
+  /** What is behind the shirt. It shows as a tall slice from the middle. Without one it is the program's own output. */
+  behind?: Shot
   study: {
     overview: string
     problem: string
@@ -92,7 +92,6 @@ export const projects: Project[] = [
     award: 'First place at the Experience Ventures Hackathon. We qualified for nationals in Calgary.',
     summary: 'An app and a printed card that help new mothers check warning signs at home. She takes a photo beside the card, the app measures it, and her nurse sees who needs help first.',
     credit: 'Built by a team of four: Krish Shah, Gurkirat Singh Ater, Nonit Gupta and Kaden Najarali.',
-    role: 'I co-built the web app: the screens for the mother, her nurse and her family.',
     contributions: [
       'Co-built the web app and its three screens, for the mother, the nurse and the family.',
       'Worked with the team on where each concern gets sent, using the postpartum warning signs Ontario publishes.',
@@ -108,6 +107,7 @@ export const projects: Project[] = [
     links: [{ label: 'Code on GitHub', href: 'https://github.com/GurkiratA/Experience-Ventures-Hackathon-Project' }],
     shirt: { no: 9, back: 'VELA', what: 'Check-ins for new mothers' },
     cover: vela.nurse,
+    behind: vela.checkin,
     study: {
       overview: 'Vela is for the first six weeks after a mother leaves the hospital. She does a short check-in every day and has a printed card to measure things against. Her nurse and the family or friends she picks each get their own screen.',
       problem: 'New mothers are sent home with a list of warning signs that are hard to judge. One of them is “a clot larger than an egg”. That’s a measurement, but most people have to guess it, at home and tired.',
@@ -143,7 +143,6 @@ export const projects: Project[] = [
     award: 'Second place at Hacktoberfest Hack Day, run by Hacktoberfest Guelph and GDG on Campus Guelph.',
     summary: 'A hospital assistant you talk to. It opens charts, checks medications and writes up notes, but only a clinician can save them.',
     credit: 'Built by a team of four: Krish Shah, Soumya Patel, Gurkirat Singh Ater and Agamjyot Singh. The voice and interface engine started from the open-source J.A.R.V.I.S. by Aditya Dewaskar.',
-    role: 'I designed the part that makes a clinician approve every change, and wrote the voice check.',
     contributions: [
       'Designed the approval system: permissions, roles, a clinician’s review before anything is saved, and a log of every change.',
       'Wrote the voice check, which runs on the device. I made it a month earlier for my J.A.R.V.I.S. project and we reused it here.',
@@ -159,6 +158,7 @@ export const projects: Project[] = [
     links: [{ label: 'Code on GitHub', href: 'https://github.com/GurkiratA/MEDIQ' }],
     shirt: { no: 1, back: 'MEDIQ', what: 'Hospital assistant you talk to' },
     cover: mediq.chart,
+    behind: mediq.hud,
     study: {
       overview: 'M.E.D.I.Q. opens charts, checks drug interactions, tells you how many beds are free and drafts notes, all by voice. There’s also a normal dashboard behind it.',
       problem: 'Charting takes time away from patients, and typing with gloves on is awkward. A voice assistant helps with that, but you don’t want an AI changing medical records by itself.',
@@ -193,7 +193,6 @@ export const projects: Project[] = [
     year: '2026',
     summary: 'Hold something up to your webcam and it shows a 3D model of it. Open your hand and the model comes apart.',
     credit: 'I made this one on my own.',
-    role: 'All of it. I made this one on my own.',
     contributions: [
       'Built the webcam app that recognizes what you’re holding and puts a 3D model over it.',
       'Wrote the hand gestures, including how it adjusts to each person’s hand.',
@@ -209,6 +208,7 @@ export const projects: Project[] = [
     links: [{ label: 'Code on GitHub', href: 'https://github.com/GurkiratA/HoloHand-Hologram' }],
     shirt: { no: 10, back: 'HOLOHAND', what: '3D models you move by hand' },
     cover: holo.hand,
+    behind: holo.hand,
     study: {
       overview: 'HoloHand uses your webcam to show you the inside of things. It works out what you’re holding, puts a 3D model over the video, and lets you take it apart with your hands.',
       problem: 'Exploded diagrams are a good way to see how a machine works, but they’re flat. Most 3D viewers fix that and then make you learn a lot of mouse controls.',
@@ -243,7 +243,6 @@ export const projects: Project[] = [
     year: '2026',
     summary: 'A voice assistant that only answers voices it knows. It can search the web, open files and record your screen.',
     credit: 'I built on the open-source J.A.R.V.I.S. by Aditya Dewaskar (MIT licence). The original interface, voice loop and connection to the AI are Aditya’s.',
-    role: 'I added the voice check, screen recording and new tools to an open-source assistant.',
     contributions: [
       'Added a voice check that runs on the device, so it only listens to people it knows.',
       'Added screenshots and screen recording when you ask for them.',
@@ -260,6 +259,7 @@ export const projects: Project[] = [
     links: [{ label: 'Code on GitHub', href: 'https://github.com/GurkiratA/JARVIS' }],
     shirt: { no: 6, back: 'JARVIS', what: 'Assistant that knows your voice' },
     cover: jarvis.ui,
+    behind: jarvis.reactor,
     study: {
       overview: 'J.A.R.V.I.S. is a voice assistant with a hologram-style screen. The browser listens and talks, and a small Node.js program on your computer does the work. I started from an open-source version and added to it.',
       problem: 'If a voice assistant can open your files, then anyone in the room can open your files. The version I started from also couldn’t see the screen, and its panels closed every time you asked something new.',
@@ -293,7 +293,6 @@ export const projects: Project[] = [
     year: '2026',
     summary: 'Ask for an ER patient’s chart out loud and it opens.',
     credit: 'A hackathon team project. The public commits are under my teammate Moosa Alam’s account.',
-    role: 'I did the front end, made the presentation and gave the pitch.',
     contributions: ['Did the front end, the screens that staff see and talk to.', 'Put together the team’s presentation.', 'Gave the pitch.'],
     features: [
       { title: 'Just ask', body: 'Say or type what you want and it opens the patient’s record.' },
@@ -306,6 +305,7 @@ export const projects: Project[] = [
       { label: 'Code on GitHub', href: 'https://github.com/GurkiratA/VITAL' },
     ],
     cover: vital.chart,
+    behind: vital.chart,
     shirt: { no: 8, back: 'VITAL OS', what: 'ER charts by voice' },
     study: {
       overview: 'VITAL OS is for emergency room staff. You ask about a patient, it shows the answer on a dashboard and reads it out loud.',
@@ -334,7 +334,6 @@ export const projects: Project[] = [
     year: '2025',
     summary: 'A C program that loads DNA records from a CSV file, searches them and lets you add or delete some.',
     credit: 'An assignment for my first-year C course at the University of Guelph. The course gave us the test program and header file.',
-    role: 'I wrote all of the database functions, for my first-year C course.',
     contributions: ['Wrote all of the database functions: loading, searching, adding and deleting records, and freeing the memory.'],
     features: [
       { title: 'Uses only the memory it needs', body: 'It counts the records first, then sets aside enough space for them.' },
@@ -395,7 +394,6 @@ Cleanup complete.`,
     year: '2026',
     summary: 'Two-player checkers in the terminal, with forced captures and multi-jumps.',
     credit: 'I made this one on my own.',
-    role: 'All of it. I made this one on my own.',
     contributions: ['Wrote the board, the move rules, the multi-jumps and the input handling.'],
     features: [
       { title: 'You have to jump', body: 'If you can capture, you must, and you have to finish the whole chain.' },
@@ -404,7 +402,7 @@ Cleanup complete.`,
     ],
     stack: ['Java'],
     links: [{ label: 'Code on GitHub', href: 'https://github.com/GurkiratA/Java-Checkers-Game' }],
-    shirt: { no: 5, back: 'CHECKERS', what: 'Checkers in Java' },
+    shirt: { no: 5, back: 'CHECKERS', what: 'Two players, one terminal' },
     study: {
       overview: 'It’s a full game of American checkers for two people sharing a keyboard.',
       problem: 'Checkers looks simple until you have to write the rules down. Forced captures, multi-jumps and kings all affect each other.',

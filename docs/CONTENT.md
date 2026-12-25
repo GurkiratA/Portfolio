@@ -41,7 +41,7 @@ The four award photos are Gurkirat's own. The scholarship slide is squared up fr
 
 - C++, C#, Azure and Power Platform are on the resume but have no project or course to point to.
 - Phone number, address and student number. The resume that visitors can download has none of them. GPA is in the resume and nowhere else.
-- Club, sponsor and sportswear logos. The shirts on the rail are drawn for this site.
+- Club, sponsor and sportswear logos. The shirts in the lockers are drawn for this site.
 - Voice, gesture or AI triage in Vela. The app has none of these.
 
 The Ontario Public Service co-op runs for four months, January to April 2027. Gurkirat gave these dates. The site says "Starting January 2027" because it has not begun. Change that line in `lib/profile.ts` once it has. The site does not say Gurkirat is looking for internships, at their request.

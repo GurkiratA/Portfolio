@@ -1,6 +1,6 @@
 # Gurkirat Singh Ater, portfolio
 
-A static Next.js site laid out like a soccer pitch. It opens in daylight, and pulling the ball on the rope turns it into a night match. The projects are shirts on a rail: pick one to see what it is, then open its page for the whole story.
+A static Next.js site laid out like a soccer pitch. It opens in daylight, and pulling the ball on the rope turns it into a night match. Each project is a shirt in a locker: it turns under the mouse to show the project behind it, and a press goes in to the project's page.
 
 ## Run it
 
@@ -40,6 +40,7 @@ npm run dev
 
 ## How it works
 
+- `components/home/Work.tsx` is the lockers, and `behind` in `lib/projects.ts` the picture in each. `lib/enter.ts` zooms into one with a view transition while the next page loads. Where a browser has none, or with reduced motion, the page just changes.
 - The colours are at the top of `app/globals.css`, night first and then day. `.paper` is a white sheet for longer reading, and `.dusk` is the dark end of the page. `lib/match.ts` remembers which match a visitor chose.
 - The number beside the name in the header is how far down the page you are, as a match clock from 0 to 90.
 - `components/home/Boards.tsx` stacks the pages under Experience and the tactics boards under Awards. Each stops under the header while the next slides over it.

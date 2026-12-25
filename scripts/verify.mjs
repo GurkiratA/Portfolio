@@ -229,37 +229,53 @@ async function controls(browser) {
   await page.waitForTimeout(400)
   check('Back to top', (await page.evaluate(() => scrollY)) === 0)
 
-  // Each shirt shows its own project underneath, all of it on the screen, with a way in to the whole story.
-  const shown = () => page.evaluate(() => {
-    const box = document.getElementById('project').getBoundingClientRect()
-    const picked = [...document.querySelectorAll('.peg[aria-current]')]
-    return { name: document.getElementById('project-name').textContent, focus: document.activeElement.id, picked: picked.length === 1 && picked[0].pathname, more: document.querySelector('#project a.btn-main').pathname, fits: box.top > 60 && box.bottom <= innerHeight, wide: box.width > 0 }
+  // Under the mouse a shirt turns out of the way and shows its project. A press goes in, and comes out on the project's page.
+  const slugs = ['vela', 'mediq', 'holohand', 'jarvis', 'vital', 'genomic-parser', 'checkers']
+  const locker = (slug) => page.locator(`.locker[href="/work/${slug}/"]`)
+  const state = (slug) => locker(slug).evaluate((el) => {
+    const [inside, shirt, box] = ['.locker-in > *', '.locker-kit svg', '.locker-box'].map((q) => el.querySelector(q))
+    const [a, b] = [shirt.getBoundingClientRect(), box.getBoundingClientRect()]
+    return { lit: getComputedStyle(inside).opacity === '1', wide: a.width / b.width, held: a.left >= b.left - 1, loaded: inside.tagName !== 'IMG' || inside.naturalWidth > 0 }
   })
-  const first0 = await shown()
-  check('Vela is on show before anyone picks', first0.name === 'Vela' && first0.picked === '/work/vela/')
   const wrong = []
-  for (const slug of ['checkers', 'mediq', 'holohand', 'jarvis', 'vital', 'genomic-parser', 'vela']) {
-    await page.evaluate(() => document.getElementById('work').scrollIntoView({ behavior: 'instant' }))
-    const link = page.locator(`a.peg[href="/work/${slug}/"]`)
-    const label = await link.textContent()
-    await link.press('Enter')
-    await page.waitForTimeout(200)
-    const now = await shown()
-    if (now.focus !== 'project-name' || !label.includes(`${now.name}: `) || now.picked !== `/work/${slug}/` || now.more !== `/work/${slug}/` || !now.fits || new URL(page.url()).hash !== `#${slug}`) wrong.push(`${slug} ${JSON.stringify(now)}`)
+  await page.evaluate(() => document.getElementById('work').scrollIntoView({ behavior: 'instant' }))
+  for (const slug of slugs) {
+    const shut = await state(slug)
+    await locker(slug).hover()
+    await page.waitForTimeout(650)
+    const now = await state(slug)
+    if (shut.lit || shut.wide < 0.8 || !now.lit || now.wide > 0.45 || !now.held || !now.loaded) wrong.push(`${slug} ${JSON.stringify([shut, now])}`)
   }
-  check('Each shirt shows its project, all of it on screen', !wrong.length, wrong.join('; '))
+  check('Each shirt turns under the mouse and shows its project', !wrong.length, wrong.join('; '))
+  const sizes = await page.$$eval('.locker-box', (els) => els.map((el) => Math.round(el.getBoundingClientRect().width)))
+  check('All seven lockers are the same size', sizes.length === 7 && Math.max(...sizes) - Math.min(...sizes) <= 1, sizes.join(' '))
+  const astray = []
+  for (const slug of slugs) {
+    await page.goto(base)
+    await locker(slug).click()
+    await page.waitForURL(`**/work/${slug}/`)
+    await page.waitForFunction(() => !('going' in document.documentElement.dataset), null, { timeout: 8000 })
+    const top = await page.evaluate(() => [scrollY, !!document.querySelector('h1')])
+    if (top[0] !== 0 || !top[1]) astray.push(`${slug} ${top}`)
+  }
+  check('A press on a shirt goes into its project, at the top of the page', !astray.length, astray.join('; '))
+  await page.goBack()
+  await page.waitForFunction(() => location.pathname === '/' && document.querySelectorAll('.locker').length === 7)
+  await locker('jarvis').focus()
+  await page.keyboard.press('Enter')
+  check('Enter on a shirt goes in too', await page.waitForURL('**/work/jarvis/').then(() => true, () => false))
   await page.goto('about:blank')
   await page.goto(`${base}/#mediq`)
-  await page.waitForTimeout(600)
-  const linked = await shown()
-  check('A link to a project opens it', linked.name === 'M.E.D.I.Q.' && linked.fits, JSON.stringify(linked))
+  await page.waitForTimeout(900)
+  check('A link to a project opens its locker', (await state('mediq')).lit && !(await state('vela')).lit)
   const thin = []
   for (const path of paths.slice(1, -1)) {
     const text = await (await page.request.get(base + path)).text()
     for (const h of ['What it is', 'What I did', 'The problem', 'What it does', 'How it works', 'Built with', 'How it turned out']) if (!text.includes(h)) thin.push(`${path} ${h}`)
   }
   check('Each project page has the whole story', !thin.length, thin.join(', '))
-  await page.getByRole('link', { name: 'Read more about M.E.D.I.Q.' }).click()
+  await page.goto(base)
+  await locker('mediq').click()
   await page.waitForURL('**/work/mediq/')
   await page.waitForTimeout(400)
   check('Opens a case study at the top', (await page.textContent('h1')) === 'M.E.D.I.Q.' && (await page.evaluate(() => scrollY)) === 0)
@@ -510,7 +526,7 @@ async function scene(browser, plain) {
 
   const none = []
   const flat = await open(plain, { viewport: { width: 1440, height: 900 } }, '/', none)
-  check('Without WebGL: the whole page is there', (await flat.getByRole('link', { name: 'See my work' }).isVisible()) && (await flat.locator('.peg svg').count()) === 7 && !none.length, none.join('; '))
+  check('Without WebGL: the whole page is there', (await flat.getByRole('link', { name: 'See my work' }).isVisible()) && (await flat.locator('.locker svg').count()) === 7 && !none.length, none.join('; '))
 
   await flat.getByRole('button', { name: 'My ability card' }).click()
   await flat.waitForTimeout(400)
@@ -520,7 +536,7 @@ async function scene(browser, plain) {
   const context = await plain.newContext({ javaScriptEnabled: false })
   const bare = await context.newPage()
   await bare.goto(base)
-  check('Without JavaScript: content is readable', (await bare.locator('#recognition').isVisible()) && (await bare.locator('#project').isVisible()) && (await bare.locator('h1').isVisible()))
+  check('Without JavaScript: content is readable', (await bare.locator('#recognition').isVisible()) && (await bare.locator('.locker').count()) === 7 && (await bare.locator('h1').isVisible()))
 }
 
 const [browser, soft, plain] = await Promise.all([chromium.launch(), chromium.launch({ args: gl }), chromium.launch({ args: ['--disable-gpu', '--disable-3d-apis'] })])

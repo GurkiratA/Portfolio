@@ -1,36 +1,41 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { goInto } from '@/lib/enter'
 import { projects } from '@/lib/projects'
-import { asset } from '@/lib/site'
-import { Outbound } from '../ui/Outbound'
-import { backing, fit, Picture } from '../ui/Picture'
+import { Picture } from '../ui/Picture'
 import { Kit } from './Kit'
 
-/** The dressing room. Each project has a shirt on a peg, and picking one shows the project underneath. */
+/**
+ * The dressing room. Each project's shirt hangs in a locker. Under the mouse the shirt turns on its hook, and the
+ * project is behind it. A press goes into the locker and comes out on the project's own page.
+ */
 export function Work() {
-  const [slug, setSlug] = useState(projects[0]!.slug)
-  const shown = useRef<HTMLElement>(null)
-  const name = useRef<HTMLHeadingElement>(null)
-  const p = projects.find((x) => x.slug === slug)!
+  const router = useRouter()
+  const list = useRef<HTMLUListElement>(null)
+  /** Open without the mouse on it: about to be entered, or named in the address. */
+  const [open, setOpen] = useState<string>()
 
-  const pick = (to: string) => {
-    flushSync(() => setSlug(to))
-    window.history.replaceState(null, '', `#${to}`)
-    name.current?.focus({ preventScroll: true })
-    // Only as far as it takes to see all of it, so the shirts stay in view where there is room.
-    const box = shown.current!.getBoundingClientRect()
-    const by = Math.min(box.top - 80, Math.max(0, box.bottom + 24 - window.innerHeight))
-    if (by) window.scrollBy({ top: by, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  const enter = async (link: HTMLElement, slug: string) => {
+    flushSync(() => setOpen(slug))
+    const box = link.querySelector('.locker-box')!
+    // A finger, or a quick click, gets here before the shirt is out of the way.
+    await Promise.race([Promise.allSettled(box.getAnimations({ subtree: true }).map((a) => a.finished)), new Promise((r) => setTimeout(r, 600))])
+    goInto(box, () => router.push(`/work/${slug}/`))
   }
 
-  // A link to one project, such as /#vela, opens it.
+  // A link to one project, such as /#vela, opens its locker.
   useEffect(() => {
     const read = () => {
-      const to = window.location.hash.slice(1)
-      if (projects.some((x) => x.slug === to)) pick(to)
+      const slug = window.location.hash.slice(1)
+      if (!projects.some((x) => x.slug === slug)) return
+      setOpen(slug)
+      const link = list.current!.querySelector<HTMLElement>(`[data-slug="${slug}"]`)!
+      link.scrollIntoView({ block: 'center', behavior: 'instant' })
+      link.focus({ preventScroll: true })
     }
     read()
     window.addEventListener('hashchange', read)
@@ -39,51 +44,40 @@ export function Work() {
 
   return (
     <section id="work" aria-labelledby="work-title" className="room">
-      <div className="frame pt-14 pb-16 lg:pt-16 lg:pb-20">
+      <div className="frame pt-14 pb-20 lg:pt-16 lg:pb-24">
         <h2 id="work-title" className="kit text-title">Things I’ve made</h2>
-        <p className="mt-2 text-lead">Pick a shirt to see the project.</p>
-        <div className="rail mt-6 pt-3">
-          <nav aria-label="Projects" className="pegs">
-            {projects.map((x) => (
-              <a
-                key={x.slug}
-                href={asset(`/work/${x.slug}/`)}
-                className="peg"
-                aria-current={x.slug === slug || undefined}
+        <p className="mt-2 text-lead">Each shirt is a project. Pick one to see what’s behind it.</p>
+        <ul ref={list} className="lockers">
+          {projects.map((p) => (
+            <li key={p.slug}>
+              <Link
+                href={`/work/${p.slug}/`}
+                data-slug={p.slug}
+                data-open={open === p.slug || undefined}
+                className="locker"
+                onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOpen(undefined) }}
                 onClick={(e) => {
-                  // A new tab gets the project's own page.
-                  if (e.metaKey || e.ctrlKey || e.shiftKey) return
+                  // A new tab opens the ordinary way.
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
                   e.preventDefault()
-                  pick(x.slug)
+                  void enter(e.currentTarget, p.slug)
                 }}
               >
-                <Kit slug={x.slug} back={x.shirt.back} no={x.shirt.no} />
-                <span className="sr-only">{x.name}: </span>
-                <span className="peg-what">{x.shirt.what}</span>
-              </a>
-            ))}
-          </nav>
-        </div>
-
-        <article ref={shown} id="project" aria-labelledby="project-name" className="paper pick-card mt-6 overflow-hidden">
-          <div key={slug} className="enter grid items-center gap-x-10 gap-y-7 p-5 sm:p-8 lg:grid-cols-12 lg:p-10">
-            <Link href={`/work/${slug}/`} tabIndex={-1} aria-hidden="true" className={`block aspect-[16/10] overflow-hidden rounded-xl border border-line lg:col-span-7 ${p.cover ? backing(p.cover) : 'bg-[#0a0c0b]'}`}>
-              {p.cover
-                ? <Picture shot={p.cover} decorative sizes="(min-width: 1344px) 700px, (min-width: 1024px) 54vw, 88vw" className={`h-full w-full ${fit(p.cover)}`} />
-                : <span className="block h-full overflow-hidden p-5 font-mono text-[clamp(0.5625rem,1vw,0.8125rem)] leading-relaxed whitespace-pre text-[#cfe3d6]">{p.study.terminal?.text}</span>}
-            </Link>
-            <div className="lg:col-span-5">
-              <h3 ref={name} id="project-name" tabIndex={-1} className="kit text-title outline-none" translate="no">{p.name}</h3>
-              <p className="mt-3 text-lg text-ink">{p.summary}</p>
-              <p className="mt-3">{p.role}</p>
-              {p.award && <p className="mt-3 font-semibold text-ink">{p.award}</p>}
-              <p className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-                <Link href={`/work/${slug}/`} className="btn btn-main">Read more<span className="sr-only"> about {p.name}</span></Link>
-                {p.links.map((l) => <Outbound key={l.href} href={l.href}>{l.label}</Outbound>)}
-              </p>
-            </div>
-          </div>
-        </article>
+                <span className="locker-box">
+                  <span className="locker-in" aria-hidden="true">
+                    {p.behind
+                      ? <Picture shot={p.behind} decorative sizes="(min-width: 1024px) 400px, 60vw" className="h-full w-full object-cover" />
+                      : <span className="locker-text">{p.study.terminal?.text}</span>}
+                  </span>
+                  <span className="locker-kit"><Kit slug={p.slug} back={p.shirt.back} no={p.shirt.no} /></span>
+                </span>
+                <span className="locker-name" translate="no">{p.name}</span>
+                <span className="locker-what">{p.shirt.what}</span>
+                {p.award && <span className="locker-won">{p.award.split(' at ')[0]}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )

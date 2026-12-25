@@ -48,8 +48,8 @@ export function Kit({ slug, back, no }: { slug: string; back: string; no: number
       </g>
       <path d="M76 21C86 31 114 31 124 21" fill="none" stroke={k.trim} strokeWidth="6" strokeLinecap="round" />
       <g textAnchor="middle" fill={k.ink} stroke={k.base} strokeWidth={slug === 'genomic-parser' ? 0 : 5} strokeLinejoin="round" paintOrder="stroke">
-        <text x="100" y="64" fontSize="15.5" className="peg-name">{back}</text>
-        <text x="100" y="146" fontSize="88" className="peg-no">{no}</text>
+        <text x="100" y="64" fontSize="15.5" className="kit-name">{back}</text>
+        <text x="100" y="146" fontSize="88" className="kit-no">{no}</text>
       </g>
     </svg>
   )
