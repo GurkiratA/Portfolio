@@ -56,9 +56,9 @@ export function Header() {
               key={n.href}
               href={n.href}
               aria-current={current(n.href) ? 'true' : undefined}
-              className="border-b border-transparent py-1 transition-colors hover:text-white aria-[current]:border-electric aria-[current]:text-white"
+              className="pops border-b border-transparent py-1 transition-colors hover:text-white aria-[current]:border-electric aria-[current]:text-white"
             >
-              {n.label}
+              <span>{n.label}</span>
             </Link>
           ))}
         </nav>
