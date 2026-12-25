@@ -67,6 +67,8 @@ Any static host works: build with `npm run build` and publish `out/`. Set these 
 
 On Vercel, import the repository and leave every setting as it is. The address is filled in for you.
 
+`public/googledb22d55cd5131d57.html` proves to Google Search Console who owns the site. Keep it: without it the site is no longer verified.
+
 ### Visitor count
 
 On Vercel the corner of every page and the footer can show how many different people have visited. It needs a Redis store to keep the number in:
