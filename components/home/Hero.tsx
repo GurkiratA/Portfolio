@@ -20,7 +20,7 @@ export function Hero() {
           <p className="mt-6 max-w-[33rem] text-lead text-ink">
             I go to the University of Guelph and I like building things with voice, cameras and 3D. In January I start a co-op with the Ontario Public Service.
           </p>
-          <p className="mt-8 flex flex-wrap gap-3">
+          <p className="mt-8 flex flex-wrap gap-3 max-sm:gap-2 max-sm:[&>a]:px-4.5">
             <a href="#work" className="btn btn-main">See my work</a>
             <a href={asset(site.resume)} download className="btn">Download Resume</a>
           </p>

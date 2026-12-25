@@ -213,13 +213,6 @@ export const certifications: { from: string; code?: string; until?: string; item
   { from: 'Google', items: [{ name: 'Data Analytics', date: 'May 2024', top: true, picture: 'data-analytics' }] },
 ]
 
-export const education = {
-  degree: 'Bachelor of Computing, Computer Science (Honours, Co-op)',
-  school: 'University of Guelph',
-  detail: 'Specializing in artificial intelligence',
-  years: '2025 to 2030',
-}
-
 /**
  * The trading card behind the portrait. One rule sets every rating: a stat starts at 80
  * and gains 3 for every project on this site that uses it. The overall is the average.

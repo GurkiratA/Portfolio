@@ -39,10 +39,10 @@ export function Work() {
 
   return (
     <section id="work" aria-labelledby="work-title" className="room">
-      <div className="frame py-16 lg:py-20">
+      <div className="frame pt-14 pb-16 lg:pt-16 lg:pb-20">
         <h2 id="work-title" className="kit text-title">Things I’ve made</h2>
         <p className="mt-2 text-lead">Pick a shirt to see the project.</p>
-        <div className="rail mt-8 pt-3">
+        <div className="rail mt-6 pt-3">
           <nav aria-label="Projects" className="pegs">
             {projects.map((x) => (
               <a
@@ -65,7 +65,7 @@ export function Work() {
           </nav>
         </div>
 
-        <article ref={shown} id="project" aria-labelledby="project-name" className="paper pick-card mt-8 overflow-hidden">
+        <article ref={shown} id="project" aria-labelledby="project-name" className="paper pick-card mt-6 overflow-hidden">
           <div key={slug} className="enter grid items-center gap-x-10 gap-y-7 p-5 sm:p-8 lg:grid-cols-12 lg:p-10">
             <Link href={`/work/${slug}/`} tabIndex={-1} aria-hidden="true" className={`block aspect-[16/10] overflow-hidden rounded-xl border border-line lg:col-span-7 ${p.cover ? backing(p.cover) : 'bg-[#0a0c0b]'}`}>
               {p.cover

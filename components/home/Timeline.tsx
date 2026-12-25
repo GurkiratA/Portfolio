@@ -35,14 +35,14 @@ export function Timeline() {
           <div className="lg:sticky lg:top-28">
             <h2 id="experience-title" className="kit text-title">Experience</h2>
             <div className="mt-6 hidden w-64 lg:block"><Board value={year ?? pages[now]!.entries[0]!.year} /></div>
-            <nav aria-label="Experience" className="mt-6 flex flex-wrap gap-1.5 max-lg:mb-8 sm:gap-2">
+            <nav aria-label="Experience" className="mt-6 flex flex-wrap gap-1 max-lg:mb-8 sm:gap-2">
               {pages.map(({ kind, id }, i) => (
                 <a
                   key={id}
                   href={`#${id}`}
                   aria-current={i === now || undefined}
                   onClick={(e) => { e.preventDefault(); bring(document.getElementById(id)!) }}
-                  className="inline-flex min-h-11 items-center rounded-full border border-line bg-sheet px-3.5 text-[0.9375rem] sm:px-4 text-ink transition-colors hover:border-ink aria-[current]:border-ink aria-[current]:bg-ink aria-[current]:text-page"
+                  className="inline-flex min-h-11 items-center rounded-full border border-line bg-sheet px-2.5 text-sm sm:px-4 sm:text-[0.9375rem] text-ink transition-colors hover:border-ink aria-[current]:border-ink aria-[current]:bg-ink aria-[current]:text-page"
                 >
                   {kind}
                 </a>

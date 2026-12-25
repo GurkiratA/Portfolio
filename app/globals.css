@@ -207,7 +207,7 @@ html:not([data-match='day']) :is(.hero::after, .me::before) { opacity: 0.2; }
 }
 
 /* ---------- the dressing room ---------- */
-.room { position: relative; background: linear-gradient(var(--wall), var(--wall-2)); }
+.room { position: relative; background: linear-gradient(var(--wall), var(--wall-2) calc(100% - 16rem), transparent); }
 .pegs { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 /* The rail the shirts hang from, and the bench below. */
 .pegs::before { content: ''; position: absolute; inset: 0 0 auto; height: 0.7rem; border-radius: 99px; background: var(--bench); box-shadow: 0 0.35rem 0.6rem rgb(2 14 8 / 0.35); }

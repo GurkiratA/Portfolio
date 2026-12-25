@@ -63,7 +63,7 @@ export function Recognition() {
               <div className="wiped">
                 <h3 className="semi text-head">First place</h3>
                 <p className="mt-2 text-ink">Experience Ventures Hackathon, 2026</p>
-                <p className="mt-2">Conestoga College. Winning got the Vela team to nationals in Calgary.</p>
+                <p className="mt-2">At Conestoga College, with Vela. The win got us to nationals in Calgary.</p>
                 <p className="mt-3"><Link href="/work/vela/" className="link">Read about Vela</Link></p>
               </div>
               <Play us={[[30, 40], [176, 112]]} them={[[104, 60], [284, 96], [372, 84]]} runs={[[[48, 42], [100, 112], [156, 114]], [[194, 106], [240, 34], [388, 34]]]} />
@@ -79,7 +79,7 @@ export function Recognition() {
               <div className="wiped">
                 <h3 className="semi text-head">Second place</h3>
                 <p className="mt-2 text-ink">Hacktoberfest Hack Day, 2026</p>
-                <p className="mt-2">Run by Hacktoberfest Guelph and GDG on Campus Guelph. I was there with the M.E.D.I.Q. team.</p>
+                <p className="mt-2">With M.E.D.I.Q. The day was run by Hacktoberfest Guelph and GDG on Campus Guelph.</p>
                 <p className="mt-3"><Link href="/work/mediq/" className="link">Read about M.E.D.I.Q.</Link></p>
               </div>
               <Play us={[[40, 108], [230, 40]]} them={[[142, 92], [322, 58], [386, 38]]} runs={[[[56, 98], [110, 30], [208, 38]], [[244, 54], [262, 116], [392, 104]]]} />
