@@ -104,8 +104,8 @@ export function Recognition() {
             <ol className="passes">
               {honours.map((h, i) => (
                 <li key={h.title} style={{ '--i': i } as React.CSSProperties}>
-                  <span className="pinned passes-photo">
-                    <img src={asset(`/images/achievements/${h.picture}.webp`)} width="800" height="600" alt={h.alt} loading="lazy" decoding="async" />
+                  <span className="pinned passes-photo" data-tall={h.tall}>
+                    <img src={asset(`/images/achievements/${h.picture}.webp`)} width={h.tall ? 468 : 800} height={h.tall ? 624 : 600} alt={h.alt} loading="lazy" decoding="async" />
                   </span>
                   {i < honours.length - 1 && (
                     <span aria-hidden="true" className="passes-run">
@@ -114,7 +114,7 @@ export function Recognition() {
                     </span>
                   )}
                   <p className="wiped">
-                    {h.year && <span className="block">{h.year}</span>}
+                    <span className="block">{h.year}</span>
                     <span className="block text-lg font-semibold text-white">{h.title}</span>
                     <span className="block">{h.detail}</span>
                   </p>

@@ -701,6 +701,8 @@ html:not([data-match='day']) .tactic { border-color: #7f8aa1; }
 /* Printed with a white edge, which the magnets hold. */
 .passes-photo { display: block; padding: 0.4rem; border-radius: 4px; background: #f3f4f8; box-shadow: 0 0.5rem 1.4rem rgb(0 0 0 / 0.45); }
 .passes-photo img { border-radius: 2px; box-shadow: none; }
+/* An upright print, as high as the others. */
+.passes-photo[data-tall] { justify-self: center; width: calc(56.25% + 0.35rem); }
 .passes-photo::before, .passes-photo::after { width: 1.15rem; height: 1.15rem; top: -0.7rem; }
 .passes-photo::before { left: 0.6rem; }
 .passes-photo::after { right: 0.6rem; }
@@ -715,9 +717,12 @@ html:not([data-match='day']) .tactic { border-color: #7f8aa1; }
   .passes li { display: block; padding: var(--drop) 0 0; }
   .passes li:nth-child(even) { padding: 0 0 var(--drop); }
   .passes-photo { width: 88%; }
+  .passes-photo[data-tall] { justify-self: start; width: calc(49.5% + 0.35rem); }
   .passes li > p { margin-top: 0.9rem; }
   .passes-run { left: 58%; top: calc(var(--drop) * 0.34); bottom: auto; width: calc(42% + 1.3rem); height: calc(var(--drop) * 0.66 - 0.6rem); border: 0; }
   .passes li:nth-child(even) .passes-run { left: calc(88% + 0.7rem); width: calc(12% + 1.3rem + 30%); }
+  .passes li:has([data-tall]) .passes-run { left: 41%; width: calc(59% + 1.3rem); }
+  .passes li:has(+ li [data-tall]) .passes-run { width: calc(26% + 1.3rem); }
   .passes-run .passes-line { display: block; width: 100%; height: 100%; overflow: visible; }
   .passes-run path { vector-effect: non-scaling-stroke; }
   .passes-run .run-head { left: 100%; top: 0; bottom: auto; width: 1.1rem; translate: -85.7% -50%; rotate: 0deg; transform-origin: 85.7% 50%; }
