@@ -13,16 +13,18 @@ const blend = (a: number, b: number, k: number) => {
   const h = Math.max(k - Math.abs(a - b), 0) / k
   return Math.min(a, b) - h * h * k * 0.25
 }
+/** Asked for a million times while the page loads, and several times as fast as Math.hypot. */
+const long = (x: number, y: number, z: number) => Math.sqrt(x * x + y * y + z * z)
 /** A limb from a to b, thicker at one end. */
 const limb = (x: number, y: number, z: number, a: V, b: V, ra: number, rb: number) => {
-  const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2]
   const t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz)))
-  return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t) - ra - (rb - ra) * t
+  return long(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t) - ra - (rb - ra) * t
 }
 const egg = (x: number, y: number, z: number, c: V, r: V) => {
-  const [px, py, pz] = [x - c[0], y - c[1], z - c[2]]
-  const k = Math.hypot(px / r[0], py / r[1], pz / r[2])
-  const g = Math.hypot(px / r[0] ** 2, py / r[1] ** 2, pz / r[2] ** 2)
+  const px = (x - c[0]) / r[0], py = (y - c[1]) / r[1], pz = (z - c[2]) / r[2]
+  const k = long(px, py, pz)
+  const g = long(px / r[0], py / r[1], pz / r[2])
   return k < 1e-4 ? -Math.min(...r) : (k * (k - 1)) / g
 }
 
@@ -63,7 +65,7 @@ const legs = (x: number, y: number, z: number) => {
   return Math.min(d, blend(shorts, egg(x, y, z, [0, 0.94, -0.005], [0.18, 0.12, 0.125]), 0.05))
 }
 const trunk = (x: number, y: number, z: number) => {
-  const cloth = Math.max((Math.hypot(x, z * 1.5) - shirtAt(y)) * 0.72, 0.855 - y, y - 1.5)
+  const cloth = Math.max((long(x, 0, z * 1.5) - shirtAt(y)) * 0.72, 0.855 - y, y - 1.5)
   const yoke = limb(x, y, z, [0.03, 1.455, -0.012], [0.175, 1.415, -0.006], 0.058, 0.07)
   let head = egg(x, y, z, [0, 1.69, 0.006], [0.077, 0.112, 0.094])
   head = blend(head, egg(x, y, z, [0, 1.625, 0.038], [0.05, 0.05, 0.052]), 0.05)
@@ -84,11 +86,19 @@ function* solidify(f: (x: number, y: number, z: number) => number, from: V, to: 
   const start = from.map((v, i) => (v + to[i]!) / 2 - ((n[i]! - 1) * step) / 2) as [number, number, number]
   const at = (i: number, j: number, k: number) => (k * n[1] + j) * n[0] + i
   const field = new Float32Array(n[0] * n[1] * n[2])
-  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) {
-    if (j % 24 === 0) yield
-    for (let i = 0; i < n[0]; i++) {
-      const twin = n[0] - 1 - i
-      field[at(i, j, k)] = mirrored && twin < i ? field[at(twin, j, k)]! : f(start[0] + i * step, start[1] + j * step, start[2] + k * step)
+  // Most of the box is air. A block whose middle is far from the surface is all air, or all body, and one look is enough.
+  const B = 4
+  const middle = (B - 1) / 2
+  const far = (Math.sqrt(3) * middle + 1) * step * 1.5
+  for (let k0 = 0; k0 < n[2]; k0 += B) for (let j0 = 0; j0 < n[1]; j0 += B) {
+    if (j0 % 24 === 0) yield
+    for (let i0 = 0; i0 < n[0]; i0 += B) {
+      const d = f(start[0] + (i0 + middle) * step, start[1] + (j0 + middle) * step, start[2] + (k0 + middle) * step)
+      const near = Math.abs(d) < far
+      for (let k = k0; k < Math.min(n[2], k0 + B); k++) for (let j = j0; j < Math.min(n[1], j0 + B); j++) for (let i = i0; i < Math.min(n[0], i0 + B); i++) {
+        const twin = n[0] - 1 - i
+        field[at(i, j, k)] = mirrored && twin < i ? field[at(twin, j, k)]! : near ? f(start[0] + i * step, start[1] + j * step, start[2] + k * step) : d
+      }
     }
   }
   const position: number[] = []
@@ -97,10 +107,13 @@ function* solidify(f: (x: number, y: number, z: number) => number, from: V, to: 
   const cell = new Int32Array(field.length).fill(-1)
   const E = step * 0.4
   const corner = [0, 1, 2, 3, 4, 5, 6, 7].map((c) => [c & 1, (c >> 1) & 1, (c >> 2) & 1] as const)
+  const next = corner.map(([a, b, c]) => at(a, b, c))
+  const v = new Float32Array(8)
   for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) {
     if (i === 0 && j % 24 === 0) yield
-    const v = corner.map(([a, b, c]) => field[at(i + a, j + b, k + c)]!)
-    const inside = v.filter((d) => d < 0).length
+    const here = at(i, j, k)
+    let inside = 0
+    for (let c = 0; c < 8; c++) if ((v[c] = field[here + next[c]!]!) < 0) inside++
     if (!inside || inside === 8) continue
     let [sx, sy, sz, hits] = [0, 0, 0, 0]
     for (let a = 0; a < 8; a++) for (const bit of [1, 2, 4]) {
@@ -113,24 +126,26 @@ function* solidify(f: (x: number, y: number, z: number) => number, from: V, to: 
       hits++
     }
     const [x, y, z] = [start[0] + (i + sx / hits) * step, start[1] + (j + sy / hits) * step, start[2] + (k + sz / hits) * step]
-    cell[at(i, j, k)] = position.length / 3
+    cell[here] = position.length / 3
     position.push(x, y, z)
     const g = [f(x + E, y, z) - f(x - E, y, z), f(x, y + E, z) - f(x, y - E, z), f(x, y, z + E) - f(x, y, z - E)] as const
-    const l = Math.hypot(...g) || 1
+    const l = long(...g) || 1
     normal.push(g[0] / l, g[1] / l, g[2] / l)
   }
   // One square for every grid edge the surface crosses.
   for (let k = 1; k < n[2] - 1; k++) for (let j = 1; j < n[1] - 1; j++) for (let i = 1; i < n[0] - 1; i++) {
     if (i === 1 && j % 24 === 1) yield
     const here = field[at(i, j, k)]! < 0
-    const quad = (a: number, b: number, c: number, d: number, there: boolean) => {
-      if (here === there) return
-      index.push(...(here ? [a, b, c, a, c, d] : [a, c, b, a, d, c]))
-    }
+    const [px, py, pz] = [here !== field[at(i + 1, j, k)]! < 0, here !== field[at(i, j + 1, k)]! < 0, here !== field[at(i, j, k + 1)]! < 0]
+    if (!px && !py && !pz) continue
     const c = (x: number, y: number, z: number) => cell[at(i - x, j - y, k - z)]!
-    quad(c(0, 1, 1), c(0, 0, 1), c(0, 0, 0), c(0, 1, 0), field[at(i + 1, j, k)]! < 0)
-    quad(c(1, 0, 1), c(1, 0, 0), c(0, 0, 0), c(0, 0, 1), field[at(i, j + 1, k)]! < 0)
-    quad(c(1, 1, 0), c(0, 1, 0), c(0, 0, 0), c(1, 0, 0), field[at(i, j, k + 1)]! < 0)
+    const quad = (a: number, b: number, c: number, d: number) => {
+      if (here) index.push(a, b, c, a, c, d)
+      else index.push(a, c, b, a, d, c)
+    }
+    if (px) quad(c(0, 1, 1), c(0, 0, 1), c(0, 0, 0), c(0, 1, 0))
+    if (py) quad(c(1, 0, 1), c(1, 0, 0), c(0, 0, 0), c(0, 0, 1))
+    if (pz) quad(c(1, 1, 0), c(0, 1, 0), c(0, 0, 0), c(1, 0, 0))
   }
   return { position, normal, index }
 }

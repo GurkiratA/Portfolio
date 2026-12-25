@@ -15,14 +15,15 @@ import { GOAL, LOOP, NET, RIVALS, TEAM, ballAt, holder, pace, rival, spotKick, s
 import { confetti, corners, dust, flags } from './props'
 import { BOARD, roof, scoreboard } from './roof'
 import { sky } from './sky'
-import { SHARE, frame, inSteps } from './steps'
+import { frame, inSteps, moment, type Steps } from './steps'
 import { trophies } from './trophies'
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const smooth = (t: number) => t * t * (3 - 2 * t)
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
-function* build(lite: boolean) {
+/** `early` is told about each part as soon as it exists, so the graphics card can get it ready while the rest is built. */
+function* build(lite: boolean, early: (part: THREE.Object3D) => void) {
   const shared = { uLight: { value: 0 }, uDay: { value: 0 }, uTime: { value: 0 }, uOn: { value: 0 }, uPool: { value: new THREE.Vector3() }, uGate: { value: 0 } }
   const arc = lite ? 10 : 18
   const field = pitch(shared)
@@ -44,6 +45,7 @@ function* build(lite: boolean) {
     mesh.frustumCulled = false
     mesh.renderOrder = order
     scene.add(mesh)
+    early(mesh)
     return mesh
   }
   const heaven = sky(shared)
@@ -55,6 +57,7 @@ function* build(lite: boolean) {
   add(led.ribbon, led.ribbonMat)
   led.sides.forEach((g) => add(g, led.sideMat))
   scene.add(net.posts)
+  early(net.posts)
   add(net.netGeo, net.netMat, 2)
   add(lights.lamps, lights.lampMat)
   if (!lite) add(lights.beams, lights.beamMat, 3)
@@ -70,10 +73,12 @@ function* build(lite: boolean) {
   const poses = Array.from({ length: TEAM.length + RIVALS }, still)
   const fans = yield* crowd(shared, lite)
   scene.add(fans.group)
+  early(fans.group)
   yield
   const cover = roof(shared)
   add(cover.geometry, cover.material)
   scene.add(cover.wires)
+  early(cover.wires)
   yield
   const board = scoreboard(shared)
   const screens = add(board.geometry, board.material)
@@ -83,10 +88,12 @@ function* build(lite: boolean) {
   const prizes = yield* trophies(shared)
   prizes.group.position.set(podium.x, 0, podium.z)
   scene.add(prizes.group)
+  early(prizes.group)
   yield
   const banners = flags(shared)
   add(banners.cloth, banners.material)
   scene.add(banners.poles)
+  early(banners.poles)
   const motes = dust(shared, lite ? 90 : 220)
   const specks = new THREE.Points(motes.geometry, motes.material)
   specks.frustumCulled = false
@@ -95,6 +102,7 @@ function* build(lite: boolean) {
   const paper = confetti(shared, lite ? 110 : 240)
   add(paper.geometry, paper.material, 6)
   const walls = new THREE.Group()
+  walls.name = 'tunnel'
   walls.add(add(walkway.geometry, walkway.material), add(walkway.mouth, walkway.glow, 5))
   scene.add(walls)
   // Where the visitor is aiming: a ring and a dot, facing the striker.
@@ -113,7 +121,7 @@ async function finished(gl: WebGL2RenderingContext) {
   if (!done) return frame()
   for (let i = 0; i < 250; i++) {
     // Not a whole frame: a fast card is done in a moment, and there are many parts.
-    await new Promise((r) => setTimeout(r))
+    await (i < 4 ? moment() : new Promise((r) => setTimeout(r)))
     if (gl.clientWaitSync(done, 0, 0) !== gl.TIMEOUT_EXPIRED) break
   }
   gl.deleteSync(done)
@@ -122,55 +130,67 @@ async function finished(gl: WebGL2RenderingContext) {
 /**
  * Get the graphics card ready before anything is shown. Drawing the whole ground at once, with its shaders not
  * yet compiled, would freeze the page for a second. So they compile in the background, and then each part is
- * drawn once by itself, out of sight, which sends its shapes and pictures over a few at a time.
+ * drawn once by itself, out of sight, which sends its shapes and pictures over a few at a time. The card is its
+ * own worker, so this runs while the rest of the ground is still being built.
  */
-async function rehearse(kit: Kit, gl: THREE.WebGLRenderer, wanted: () => boolean, onPart: (share: number) => void) {
-  const room = new THREE.Scene().add(kit.scene)
-  // From the landing shot, and for the tunnel from inside it.
+function rehearsal(gl: THREE.WebGLRenderer, wanted: () => boolean, onPart: (count: number) => void) {
+  const card = gl.getContext() as WebGL2RenderingContext
+  const room = new THREE.Scene()
   const size = gl.getSize(new THREE.Vector2())
   const camera = new THREE.PerspectiveCamera(60, size.x / Math.max(1, size.y), 0.3, 320)
-  kit.shared.uLight.value = 1
-  const parts: { o: THREE.Mesh; shown: boolean; culled: boolean }[] = []
-  const groups: { o: THREE.Object3D; shown: boolean }[] = []
-  kit.scene.traverse((o) => {
-    if ('material' in o) parts.push({ o: o as THREE.Mesh, shown: o.visible, culled: o.frustumCulled })
-    else groups.push({ o, shown: o.visible })
-  })
-  groups.forEach(({ o }) => (o.visible = true))
-  parts.forEach(({ o }) => (o.visible = o.frustumCulled = false))
-  const seen = new Set<unknown>()
-  const compiled: Promise<unknown>[] = []
-  let until = 0
-  for (const [i, { o }] of parts.entries()) {
-    if (seen.has(o.material)) continue
-    seen.add(o.material)
-    if (performance.now() > until) {
-      await frame()
-      if (!wanted()) return
-      until = performance.now() + SHARE
-    }
-    compiled.push(gl.compileAsync(o, camera, room))
-    onPart((i / parts.length) * 0.4)
-  }
-  await Promise.all(compiled)
-  const card = gl.getContext() as WebGL2RenderingContext
-  for (const [i, { o }] of parts.entries()) {
-    if (!wanted()) return
-    const inside = o.parent === kit.walls
+  const seen = new Set<THREE.Object3D>()
+  let line = Promise.resolve()
+  let count = 0
+  const draw = (o: THREE.Object3D) => {
+    // From the landing shot, and for the tunnel from inside it.
+    const inside = o.parent?.name === 'tunnel'
     camera.position.set(gate.x, 1.9, inside ? gate.z + 15 : 37)
     camera.lookAt(inside ? gate.x : 4, inside ? 1.9 : 15, -24)
+    const { visible, frustumCulled } = o
     o.visible = true
-    gl.render(room, camera)
-    o.visible = false
-    // One at a time, or a slow card falls behind and the page has to wait for it.
-    await finished(card)
-    onPart(0.4 + ((i + 1) / parts.length) * 0.6)
+    o.frustumCulled = false
+    // A few dots are enough, and a slow card has far less to fill in.
+    gl.setViewport(0, 0, 16, 16)
+    gl.render(o, camera)
+    gl.getSize(size)
+    gl.setViewport(0, 0, size.x, size.y)
+    o.visible = visible
+    o.frustumCulled = frustumCulled
   }
-  parts.forEach(({ o, shown, culled }) => {
-    o.visible = shown
-    o.frustumCulled = culled
-  })
-  groups.forEach(({ o, shown }) => (o.visible = shown))
+  const add = (part: THREE.Object3D) => {
+    const fresh: THREE.Object3D[] = []
+    part.traverse((o) => {
+      if ('material' in o && !seen.has(o)) fresh.push(o)
+    })
+    if (!fresh.length) return
+    fresh.forEach((o) => seen.add(o))
+    const compiled = gl.compileAsync(part, camera, room)
+    line = line.then(async () => {
+      await compiled
+      for (const o of fresh) {
+        if (!wanted()) return
+        draw(o)
+        // One at a time, or a slow card falls behind and the page has to wait for it.
+        await finished(card)
+        onPart(++count)
+      }
+    })
+  }
+  return { add, done: () => line }
+}
+
+/** Hand over the new parts between the steps of building the rest, each as a step of its own. */
+function* alongside<T extends { scene: THREE.Object3D }>(work: Steps<T>, queue: THREE.Object3D[], hand: (part: THREE.Object3D) => void): Steps<T> {
+  for (;;) {
+    const step = work.next()
+    if (step.done) queue.push(...step.value.scene.children)
+    else yield
+    while (queue.length) {
+      hand(queue.shift()!)
+      yield
+    }
+    if (step.done) return step.value
+  }
 }
 
 const discard = (kit: Kit) =>
@@ -200,8 +220,9 @@ function readAnchors(): Anchor[] {
 
 type Props = { lite: boolean; calm: boolean; path: string; onReady: () => void; onRest: (rest: boolean) => void }
 
-/** About how many steps `build` takes. Only the loading screen uses it. */
-const STEPS = 430
+/** About how many steps the building takes, and how many parts there are. Only the loading screen uses them. */
+const STEPS = 600
+const PARTS = 63
 
 /** Builds the ground a little at a time, then puts it on the page. */
 export default function Stadium(props: Props) {
@@ -213,9 +234,18 @@ export default function Stadium(props: Props) {
     let made: Kit | null = null
     void (async () => {
       // The loading screen's number: a little under half is building, the rest is the rehearsal.
-      let steps = 0
-      made = await inSteps(build(lite), () => wanted, () => (stage.built = Math.min(1, ++steps / STEPS) * 0.45))
-      if (made) await rehearse(made, gl, () => wanted, (share) => (stage.built = 0.45 + share * 0.55))
+      let [steps, parts] = [0, 0]
+      const count = () => (stage.built = Math.min(1, steps / STEPS) * 0.45 + Math.min(1, parts / PARTS) * 0.55)
+      const queue: THREE.Object3D[] = []
+      const { add, done } = rehearsal(gl, () => wanted, (n) => {
+        parts = n
+        count()
+      })
+      made = await inSteps(alongside(build(lite, (part) => queue.push(part)), queue, add), () => wanted, () => {
+        steps++
+        count()
+      })
+      await done()
       if (wanted) setKit(made)
       else if (made) discard(made)
     })()

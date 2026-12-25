@@ -7,8 +7,8 @@ import { Football } from './Football'
 
 /** Shown before the stadium, once a visit. `app/layout.tsx` decides, before anything is drawn, whether it is due. */
 const LEAST = 0.9
-/** Seconds after which the page opens, loaded or not. */
-const MOST = 1.4
+/** Seconds after which the page opens, loaded or not. Long enough for most stadiums, so that it seldom opens on an empty background. */
+const MOST = 2.4
 
 const lines = ['Marking the pitch', 'Kick-off']
 /** One team in its own half, in metres from its corner flag. The other half is the same, mirrored. */

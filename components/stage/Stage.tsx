@@ -5,8 +5,9 @@ import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { asset } from '@/lib/site'
 
-const Scene = dynamic(() => import('./Scene'), { ssr: false })
-const Guard = dynamic(() => import('./Scene').then((m) => m.Guard), { ssr: false })
+const load = () => import('./Scene')
+const Scene = dynamic(load, { ssr: false })
+const Guard = dynamic(() => load().then((m) => m.Guard), { ssr: false })
 
 type Mode = 'waiting' | 'scene' | 'still'
 
@@ -45,6 +46,12 @@ export function Stage() {
     sync()
     calm.addEventListener('change', sync)
     const start = () => setMode('scene')
+    load().catch(() => {}) // the scene asks again, and handles it
+    // Behind the intro there is nothing to hold up, so every moment counts.
+    if (document.documentElement.dataset.intro) {
+      start()
+      return () => calm.removeEventListener('change', sync)
+    }
     const idle = 'requestIdleCallback' in window ? window.requestIdleCallback(start, { timeout: 1200 }) : (setTimeout(start, 200) as unknown as number)
     return () => {
       calm.removeEventListener('change', sync)
@@ -57,18 +64,31 @@ export function Stage() {
   const fail = useCallback(() => setMode('still'), [])
 
   return (
-    <div aria-hidden="true" className="stage" data-ready={ready} data-resting={resting} data-mode={mode}>
-      {mode === 'scene' && (
-        <Guard onFail={fail}>
-          <Scene lite={look.lite} calm={look.calm} path={path} onReady={onReady} onRest={setResting} onLost={fail} />
-        </Guard>
+    <>
+      {/* What the walk begins with, for a visitor who is here before the stadium is. */}
+      {mode === 'scene' && path === '/' && (
+        <div aria-hidden="true" className="stage-gate">
+          {['', '-day'].map((light) => (
+            <picture key={light}>
+              <source media="(max-aspect-ratio: 95/100)" srcSet={asset(`/images/stage/tunnel-tall${light}.webp`)} width={390} height={844} />
+              <img className="stage-still" data-day={light ? '' : undefined} src={asset(`/images/stage/tunnel${light}.webp`)} width={1440} height={810} alt="" loading="lazy" decoding="async" />
+            </picture>
+          ))}
+        </div>
       )}
-      {mode === 'still' && path === '/' && (
-        <>
-          <img className="stage-still" src={asset('/images/stage/stadium.webp')} width={1920} height={1080} alt="" loading="lazy" decoding="sync" />
-          <img className="stage-still" data-day="" src={asset('/images/stage/stadium-day.webp')} width={1920} height={1080} alt="" loading="lazy" decoding="sync" />
-        </>
-      )}
-    </div>
+      <div aria-hidden="true" className="stage" data-ready={ready} data-resting={resting} data-mode={mode}>
+        {mode === 'scene' && (
+          <Guard onFail={fail}>
+            <Scene lite={look.lite} calm={look.calm} path={path} onReady={onReady} onRest={setResting} onLost={fail} />
+          </Guard>
+        )}
+        {mode === 'still' && path === '/' && (
+          <>
+            <img className="stage-still" src={asset('/images/stage/stadium.webp')} width={1920} height={1080} alt="" loading="lazy" decoding="sync" />
+            <img className="stage-still" data-day="" src={asset('/images/stage/stadium-day.webp')} width={1920} height={1080} alt="" loading="lazy" decoding="sync" />
+          </>
+        )}
+      </div>
+    </>
   )
 }

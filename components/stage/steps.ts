@@ -3,6 +3,16 @@ export type Steps<T> = Generator<void, T, void>
 
 export const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()))
 
+/** Let the page do something else, without the few milliseconds that a timer always takes. */
+export const moment = () => new Promise<void>((r) => {
+  const { port1, port2 } = new MessageChannel()
+  port1.onmessage = () => {
+    port1.close()
+    r()
+  }
+  port2.postMessage(0)
+})
+
 /** Milliseconds of each frame that loading may use. The rest is for the page. */
 export const SHARE = 9
 
