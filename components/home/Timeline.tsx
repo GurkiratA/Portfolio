@@ -16,9 +16,11 @@ export function Timeline() {
   const stack = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    // Held here, because one more scroll can come in after the section has left the page.
+    const leaves = [...stack.current!.querySelectorAll('.leaf')]
     const read = () => {
       const line = window.innerHeight * 0.45
-      const tops = [...stack.current!.querySelectorAll('.leaf')].map((el) => el.getBoundingClientRect().top)
+      const tops = leaves.map((el) => el.getBoundingClientRect().top)
       setNow(Math.max(0, tops.findLastIndex((top) => top < line)))
     }
     read()

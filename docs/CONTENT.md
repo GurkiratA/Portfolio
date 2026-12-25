@@ -44,4 +44,4 @@ The four award photos are Gurkirat's own. The scholarship slide is squared up fr
 - Club, sponsor and sportswear logos. The shirts carry each team's own name and badge, drawn for this site.
 - Voice, gesture or AI triage in Vela. The app has none of these.
 
-The Ontario Public Service co-op runs for four months, January to April 2027. Gurkirat gave these dates. The site does not say Gurkirat is looking for internships, at their request.
+The Ontario Public Service co-op runs for four months, January to April 2027. Gurkirat gave these dates. The site says "Starting January 2027" because it has not begun. Change that line in `lib/profile.ts` once it has. The site does not say Gurkirat is looking for internships, at their request.

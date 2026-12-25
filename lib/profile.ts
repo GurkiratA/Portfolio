@@ -17,7 +17,7 @@ type Entry = {
 export const timeline: Entry[] = [
   {
     year: 2027,
-    when: 'January to April 2027',
+    when: 'Starting January 2027',
     title: 'Junior Technical Analyst (Co-op)',
     org: 'Ontario Public Service, Ministry of Public and Business Service Delivery and Procurement',
     kind: 'Work',
