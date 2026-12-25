@@ -135,7 +135,7 @@ export const stage = {
   /** Project being pointed at in the line-up. */
   hover: null as string | null,
   /** Screen position of each place on the pitch, in CSS pixels. Written every frame. */
-  at: {} as Partial<Record<string, { x: number; y: number }>>,
+  at: {} as Partial<Record<string, { x: number; y: number; deep: boolean }>>,
   /** Share of the crowd being drawn. Lowered when frames are slow. */
   crowd: 1,
   /** Something opaque is over the whole page, so there is no point drawing. */

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { archive } from '@/lib/projects'
+import { BELOW, BESIDE, type Name, placeNames } from '@/lib/names'
 import { lineup, stage } from '@/lib/stage'
 import { Outbound } from '../ui/Outbound'
 
@@ -16,8 +17,9 @@ const flat = (slug: string) => {
 /** The pitch from above, with a project in every position. */
 export function Lineup({ players, onPick }: { players: Player[]; onPick: (slug: string) => void }) {
   const box = useRef<HTMLDivElement>(null)
+  const words = useRef<HTMLParagraphElement>(null)
   const pins = useRef<Record<string, HTMLElement | null>>({})
-  const nudge = useRef<Record<string, number>>({})
+  const shown = useRef<Record<string, { x: number; y: number }>>({})
 
   // Keep each name beside its player in the 3D match while the section is on screen.
   useEffect(() => {
@@ -35,33 +37,27 @@ export function Lineup({ players, onPick }: { players: Player[]; onPick: (slug: 
       const live = document.querySelector<HTMLElement>('.stage')?.dataset.ready === 'true'
       if (!live) return
       el.dataset.live = 'true'
-      const tags: { slug: string; pin: HTMLElement; tag: HTMLElement; x: number; y: number }[] = []
+      const names: Name[] = []
       for (const { slug } of players) {
-        const p = stage.at[slug]
-        if (!p) continue
-        const pin = pins.current[slug]
-        if (!pin) continue
-        // The striker's name stays on the left, to keep the goal in view. So does any name with no room on the right.
-        const width = pin.offsetWidth
-        const flip = slug === 'vela' || p.x + width - 40 > r.width - (pin.dataset.flip ? 60 : 8)
-        if (flip) pin.dataset.flip = 'true'
-        else delete pin.dataset.flip
-        tags.push({ slug, pin, tag: pin.lastElementChild as HTMLElement, x: flip ? p.x - width + 80 : p.x, y: p.y - r.top })
+        const [p, pin] = [stage.at[slug], pins.current[slug]]
+        const tag = pin?.lastElementChild as HTMLElement | undefined
+        if (p && tag) names.push({ slug, x: p.x, y: p.y - r.top, wide: tag.offsetWidth, high: tag.offsetHeight, deep: p.deep, left: pin!.dataset.flip === 'true' })
       }
-      // Two names about to cover each other: the lower one gives way.
-      const boxes = tags.map((t) => ({ ...t, left: t.x + t.tag.offsetLeft, top: t.y + t.tag.offsetTop, wide: t.tag.offsetWidth, high: t.tag.offsetHeight, by: 0 })).sort((a, b) => a.top - b.top)
-      boxes.forEach((b, i) => {
-        for (const a of boxes.slice(0, i)) {
-          const across = Math.min(a.left + a.wide, b.left + b.wide) - Math.max(a.left, b.left)
-          const down = a.top + a.by + a.high + 5 - (b.top + b.by)
-          if (down > 0 && across > -28) b.by += down * Math.min(1, (across + 28) / 24)
-        }
-      })
-      for (const { slug, pin, tag, x, y, by } of boxes) {
-        const last = nudge.current[slug] ?? 0
-        const next = (nudge.current[slug] = Math.abs(by - last) < 0.1 ? by : last + (by - last) * ease)
-        pin.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`
-        tag.style.translate = next ? `0 ${next.toFixed(1)}px` : ''
+      const w = words.current!.getBoundingClientRect()
+      for (const place of placeNames(names, r.width, { x: w.right - r.left, y: w.bottom - r.top })) {
+        const n = names.find((e) => e.slug === place.slug)!
+        const pin = pins.current[n.slug]!
+        const tag = pin.lastElementChild as HTMLElement
+        if (place.left) pin.dataset.flip = 'true'
+        else delete pin.dataset.flip
+        // The link itself always holds the player. The name slides to its place beside them.
+        const rest = { x: place.left ? -BESIDE - n.wide : BESIDE, y: BELOW - n.high }
+        const goal = { x: place.x - n.x, y: place.y - n.y }
+        const at = (shown.current[n.slug] ??= { ...goal })
+        at.x += (goal.x - at.x) * ease
+        at.y += (goal.y - at.y) * ease
+        pin.style.translate = `${(place.left ? n.x - n.wide - 5.6 : n.x).toFixed(1)}px ${n.y.toFixed(1)}px`
+        tag.style.translate = `${(at.x - rest.x).toFixed(1)}px ${(at.y - rest.y).toFixed(1)}px`
       }
     }
     tick()
@@ -80,7 +76,7 @@ export function Lineup({ players, onPick }: { players: Player[]; onPick: (slug: 
       <div ref={box} className="lineup sticky top-0 flex h-svh flex-col overflow-clip">
         <div className="frame pt-20 lg:pt-24">
           <h2 id="work-title" className="kit text-title"><span className="hoard">The line-up</span></h2>
-          <p className="note mt-2 text-lead text-white">Seven projects. Pick a player to see everything about it.</p>
+          <p ref={words} className="note mt-2 w-fit text-lead text-white">Seven projects. Pick a player to see everything about it.</p>
         </div>
         <Pitch />
         <nav aria-label="Projects" className="max-lg:relative max-lg:mt-auto">

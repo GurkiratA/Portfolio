@@ -795,7 +795,9 @@ function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
       spot.y = pose.z
       if (c.marks < 0.01) return
       tmp.a.set(pose.x, 0, pose.z).project(lens)
-      stage.at[slug] = { x: ((tmp.a.x + 1) / 2) * size.width, y: ((1 - tmp.a.y) / 2) * size.height }
+      // Close to the goal they attack, until they are a few steps away from it again.
+      const deep = pose.x > (stage.at[slug]?.deep ? 36 : 39)
+      stage.at[slug] = { x: ((tmp.a.x + 1) / 2) * size.width, y: ((1 - tmp.a.y) / 2) * size.height, deep }
     })
 
     // The trophies turn slowly while they are in shot.
