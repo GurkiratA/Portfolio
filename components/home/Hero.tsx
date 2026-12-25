@@ -78,7 +78,7 @@ export function Hero({ projects }: { projects: number }) {
             ))}
           </p>
           <p className="hero-row mt-4 max-w-[33rem] text-lead lg:[--most:25rem] xl:[--most:33rem]">
-            I build software that sees, listens and knows when to ask a person first. I study computer science and AI at the University of Guelph.
+            I build software that sees, listens and knows when to ask a person first. I study Computer Science and AI at the University of Guelph.
           </p>
           <div className="hero-row pointer-events-auto mt-7 lg:[@media(max-height:50rem)]:mt-5 flex w-fit max-w-full flex-wrap items-center gap-3">
             <a href="#work" className="btn btn-main">View My Work</a>

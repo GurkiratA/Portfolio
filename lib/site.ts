@@ -3,7 +3,7 @@ export const site = {
   name: 'Gurkirat Singh Ater',
   headline: ['Building Intelligent Software.', 'Turning Ideas Into Reality.'],
   description:
-    'Gurkirat Singh Ater builds voice, vision and AI software. Winner of the Experience Ventures Hackathon. Computer science and artificial intelligence at the University of Guelph.',
+    'Gurkirat Singh Ater builds voice, vision and AI software. Winner of the Experience Ventures Hackathon. Computer Science and Artificial Intelligence at the University of Guelph.',
   email: 'Gurkiratater19@gmail.com',
   github: 'https://github.com/GurkiratA',
   linkedin: 'https://www.linkedin.com/in/gurkirat-singh-ater/',
