@@ -11,7 +11,7 @@ import { site } from '@/lib/site'
 import { crowd } from './crowd'
 import { still, team } from './figure'
 import { SLUGS, ball, boards, floodlights, goals, pitch, stands, structure, tunnel } from './ground'
-import { GOAL, LOOP, NET, RIVALS, TEAM, ballAt, holder, pace, rival, spotKick, swing, where, wrap } from './match'
+import { BIG, GOAL, LEAP, LOOP, NET, RIVALS, TALL, TEAM, ballAt, dive, holder, pace, rival, spotKick, swing, where, wrap } from './match'
 import { confetti, corners, dust, flags } from './props'
 import { BOARD, roof, scoreboard } from './roof'
 import { sky } from './sky'
@@ -442,8 +442,10 @@ function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
       hit.set(NET.x + 0.5, NET.y, NET.z, 1)
       s.cheer = 1
     }
-    // The players are drawn larger from above, or they would be specks.
-    const grown = mix(1, 3.8, c.marks)
+    // From above the players are drawn larger, and the goals with them.
+    const grown = mix(1, TALL, c.marks)
+    const goal = kit.net.netMat.uniforms.uBig!.value as THREE.Vector3
+    goal.set(mix(1, BIG[0], c.marks), mix(1, BIG[1], c.marks), mix(1, BIG[2], c.marks))
     const focus = t < 0.5 ? from.focus : to.focus
     let shownBall = 1
     let trail = 0
@@ -458,8 +460,8 @@ function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
         celebrate()
         s.home = (s.home % 9) + 1
       }
-      const b3 = ballAt(s.play, grown)
-      const wide = mix(1, 5, c.marks)
+      const b3 = ballAt(s.play, grown, goal)
+      const wide = mix(1, 4.5, c.marks)
       ball.set(b3.x, b3.y + 0.11 * wide, b3.z)
       shownBall = act === 'match' && b3.live ? wide : 0
       const passing = kit.field.material.uniforms.uPass!.value as THREE.Vector4
@@ -505,19 +507,25 @@ function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
       for (let i = 0; i < RIVALS; i++) {
         const pose = kit.poses[TEAM.length + i]!
         const p = rival(i, s.play, grown)
-        const [vx, vz] = moving && dt ? [(p.x - pose.x) / dt, (p.z - pose.z) / dt] : [0, 0]
-        const speed = Math.min(8, Math.hypot(vx, vz))
-        const shooting = i === 0 ? clamp((now - 17.45) / 0.45) * clamp((20 - now) / 0.8) : 0
-        pose.x = p.x
-        pose.z = p.z - shooting * 1.7 * Math.sqrt(grown)
-        const want = Math.atan2(b3.x - p.x, b3.z - p.z)
+        // The keeper dives for the shot, then gets up and walks back to the middle.
+        const leap = i === 0 && now > LEAP && now < LOOP - 1 ? dive(now - LEAP) : null
+        if (leap) p.z += leap.out * 1.1 * goal.z
+        const from = { x: pose.x, z: pose.z }
+        // Going round a player in their way, they turn off over a few steps, not in one.
+        const slack = i === 0 || pose.size < 0.05 || !moving ? 1 : 1 - Math.exp(-6 * dt)
+        pose.x = mix(pose.x, p.x, slack)
+        pose.z = mix(pose.z, p.z, slack)
+        const speed = moving && dt ? Math.min(8, Math.hypot(pose.x - from.x, pose.z - from.z) / dt) : 0
+        // Eyes up the pitch from the dive on, not on the ball in the net behind.
+        const want = leap ? -Math.PI / 2 : Math.atan2(b3.x - p.x, b3.z - p.z)
         const off = Math.atan2(Math.sin(want - pose.face), Math.cos(want - pose.face))
         pose.face += off * (calm ? 1 : 1 - Math.exp(-5 * dt))
         pose.size = follow(pose.size, act === 'player' ? 0 : grown, 12)
-        pose.run = follow(pose.run, Math.min(1, speed / 6), 4)
+        pose.run = follow(pose.run, leap?.down ? 0 : Math.min(1, speed / 6), leap?.down ? 14 : 4)
         pose.stride += (dt * speed * 2.5) / Math.sqrt(grown)
-        pose.kick = pose.cheer = pose.foot = pose.y = 0
-        pose.dive = shooting
+        pose.kick = pose.cheer = pose.foot = 0
+        pose.y = leap ? leap.lift * grown : 0
+        pose.dive = leap ? -leap.lean : 0
       }
     } else for (const pose of kit.poses) {
       if (act !== 'team') pose.size = 0
@@ -705,18 +713,19 @@ function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
       hero.foot = hero.dive = 0
       // The keeper picks a side as the ball is struck. Left alone, it is the wrong one.
       const wall = kit.poses[TEAM.length]!
-      const fall = smooth(clamp((k - strike - 0.12) / 0.5)) * (1 - smooth(clamp((k - 4.2) / 1)))
+      const leap = dive(k - strike - 0.12, s.saved ? s.target.y : undefined)
       wall.x = 52
-      wall.z = Math.sin(k * 3) * 0.25 * (1 - fall) + fall * s.dive * (s.saved ? Math.max(0.2, Math.abs(s.target.z) - 1.05) : 1.9)
-      wall.y = fall * 0.12 + Math.sin(clamp((k - strike - 0.12) / 0.6) * Math.PI) * 0.45
-      wall.face = Math.atan2(ball.x - wall.x, ball.z - wall.z)
-      if (fall > 0) wall.face = -Math.PI / 2
+      // Staying in the middle, they step across to a ball they can reach.
+      const across = s.dive ? s.dive * (s.saved ? Math.max(0.2, Math.abs(s.target.z) - 1.05) : 1.9) : s.saved ? s.target.z : 0
+      wall.z = Math.sin(s.time * 3) * 0.25 * (1 - leap.out) + leap.out * across
+      wall.y = s.dive ? leap.lift : 0
+      wall.face = -Math.PI / 2
       wall.size = 1
-      wall.run = 0.22 * (1 - fall)
-      wall.stride = k * 6
-      wall.dive = -fall * s.dive
-      if (s.dive === 0) wall.y = 0
-      wall.kick = wall.cheer = wall.foot = 0
+      wall.run = follow(wall.run, s.dive && leap.down ? 0 : leap.back ? 0.35 : 0.22, 10)
+      wall.stride = s.time * 6
+      wall.dive = -leap.lean * s.dive
+      wall.cheer = !s.dive && s.saved && s.target.y > 1.1 ? leap.lean : 0
+      wall.kick = wall.foot = 0
       if (k < strike || k >= 7.4) ball.set(penalty.x, 0.11, penalty.z)
       else if (k < goal) {
         const f = (k - strike) / (goal - strike)

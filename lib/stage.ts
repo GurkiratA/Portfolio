@@ -100,7 +100,7 @@ const cups: Cue = {
 
 const above: Cue = {
   wide: shot([0, 60, 72], [0, 0, -4], { marks: 1, light: 0.95, fov: 43, act: 'match' }),
-  tall: shot([-104, 92, 0], [-14, 0, 0], { marks: 1, light: 0.95, fov: 52, act: 'match' }),
+  tall: shot([-104, 88, 0], [-8, 0, 0], { marks: 1, light: 0.95, fov: 56, act: 'match' }),
 }
 
 /** The players' tunnel, under the near stand. Metres, and seconds to walk it out to the landing shot. */

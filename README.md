@@ -45,6 +45,7 @@ npm run dev
 - `lib/stage.ts` lists the camera shots, in metres. An element with `data-cue="above"` asks for that shot when it reaches the middle of the screen, and the camera travels between neighbouring cues as you scroll.
 - `components/stage/props.ts` holds the flags, dust and confetti. `trophies.ts` holds the two trophies.
 - `components/stage/Stadium.tsx` is the frame loop. Each shot in `lib/stage.ts` names an act, and the loop moves the players for it: the match, one player and their tricks, a ball or a runner that keeps pace with the scroll, the team photograph, or the penalty.
+- From above, the players are drawn 3.4 times life size so that they can be told apart, and the goals grow with them (`TALL` and `BIG` in `components/stage/match.ts`).
 - The penalty repeats until a visitor shoots. From then the keeper guesses a side, so some shots are saved.
 - An intro (`components/ui/Intro.tsx`) plays on the home page once a visit while the stadium loads. It ends with a walk out of the players' tunnel, and the page appears at the mouth of it. `gate` in `lib/stage.ts` is the tunnel's size and place. Any key, click or scroll skips the lot, and it is left out with reduced motion.
 - So that nothing freezes while it loads, the stadium is built in short steps, one a frame (`steps.ts`). Meanwhile every finished part is drawn once out of sight, which gets the graphics card ready before the first real frame. `stage.built` counts that work, and the loading screen's number follows it.

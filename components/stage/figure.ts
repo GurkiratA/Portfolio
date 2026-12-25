@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 import { printed } from './kits'
 import { NIGHT, type Uniforms } from './ground'
+import { TIP } from './match'
 import type { Steps } from './steps'
 
 type V = readonly [number, number, number]
@@ -431,7 +432,7 @@ export function* team(shared: Uniforms, blues: { no: number; name: string }[], r
     set(i: number, p: Pose) {
       place.setXYZW(i, p.x, p.y, p.z, p.face)
       move.setXYZW(i, p.stride, p.run, p.kick, p.cheer)
-      more.setXYZW(i, p.size, Math.abs(p.dive) > 0.01 ? Math.min(1, Math.abs(p.dive)) : 0, p.foot, p.dive * 1.3)
+      more.setXYZW(i, p.size, Math.abs(p.dive) > 0.01 ? Math.min(1, Math.abs(p.dive)) : 0, p.foot, p.dive * TIP)
     },
     /** Share the players between the two bodies, and leave out whoever the camera can't see. */
     commit(camera: THREE.PerspectiveCamera) {

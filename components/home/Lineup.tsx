@@ -17,11 +17,16 @@ const flat = (slug: string) => {
 export function Lineup({ players, onPick }: { players: Player[]; onPick: (slug: string) => void }) {
   const box = useRef<HTMLDivElement>(null)
   const pins = useRef<Record<string, HTMLElement | null>>({})
+  const nudge = useRef<Record<string, number>>({})
 
   // Keep each name beside its player in the 3D match while the section is on screen.
   useEffect(() => {
     let frame = 0
+    let then = performance.now()
     const tick = () => {
+      const now = performance.now()
+      const ease = 1 - Math.exp(-9 * Math.min(0.1, (now - then) / 1000))
+      then = now
       const el = box.current
       frame = requestAnimationFrame(tick)
       if (!el) return
@@ -30,17 +35,33 @@ export function Lineup({ players, onPick }: { players: Player[]; onPick: (slug: 
       const live = document.querySelector<HTMLElement>('.stage')?.dataset.ready === 'true'
       if (!live) return
       el.dataset.live = 'true'
+      const tags: { slug: string; pin: HTMLElement; tag: HTMLElement; x: number; y: number }[] = []
       for (const { slug } of players) {
         const p = stage.at[slug]
         if (!p) continue
         const pin = pins.current[slug]
         if (!pin) continue
-        // Near the right-hand goal there is no room after the player, so the name goes in front.
+        // The striker's name stays on the left, to keep the goal in view. So does any name with no room on the right.
         const width = pin.offsetWidth
-        const flip = p.x + width - 40 > r.width - (pin.dataset.flip ? 60 : 8)
+        const flip = slug === 'vela' || p.x + width - 40 > r.width - (pin.dataset.flip ? 60 : 8)
         if (flip) pin.dataset.flip = 'true'
         else delete pin.dataset.flip
-        pin.style.translate = `${(flip ? p.x - width + 80 : p.x).toFixed(1)}px ${(p.y - r.top).toFixed(1)}px`
+        tags.push({ slug, pin, tag: pin.lastElementChild as HTMLElement, x: flip ? p.x - width + 80 : p.x, y: p.y - r.top })
+      }
+      // Two names about to cover each other: the lower one gives way.
+      const boxes = tags.map((t) => ({ ...t, left: t.x + t.tag.offsetLeft, top: t.y + t.tag.offsetTop, wide: t.tag.offsetWidth, high: t.tag.offsetHeight, by: 0 })).sort((a, b) => a.top - b.top)
+      boxes.forEach((b, i) => {
+        for (const a of boxes.slice(0, i)) {
+          const across = Math.min(a.left + a.wide, b.left + b.wide) - Math.max(a.left, b.left)
+          const down = a.top + a.by + a.high + 5 - (b.top + b.by)
+          if (down > 0 && across > -28) b.by += down * Math.min(1, (across + 28) / 24)
+        }
+      })
+      for (const { slug, pin, tag, x, y, by } of boxes) {
+        const last = nudge.current[slug] ?? 0
+        const next = (nudge.current[slug] = Math.abs(by - last) < 0.1 ? by : last + (by - last) * ease)
+        pin.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`
+        tag.style.translate = next ? `0 ${next.toFixed(1)}px` : ''
       }
     }
     tick()

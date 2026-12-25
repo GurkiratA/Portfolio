@@ -339,7 +339,7 @@ dialog::backdrop { background: color-mix(in srgb, var(--color-black) 98%, transp
   .bench { position: absolute; left: clamp(1.25rem, 4vw, 4rem); bottom: 1.75rem; max-width: 24rem; padding: 0.9rem 1.2rem; border-radius: 6px; background: color-mix(in srgb, var(--color-midnight) 72%, transparent); font-size: 0.9375rem; } }
 @media (max-width: 63.99rem) { .bench { padding-block: 0.6rem; font-size: 0.875rem; line-height: 1.45; } }
 @media (max-width: 63.99rem) {
-  .player { translate: none !important; }
+  .player, .player > span:last-child { translate: none !important; }
   .flat-pitch { top: 24%; left: 5%; width: 90%; }
   .player .shirt { width: 2rem; height: 2rem; font-size: 1rem; }
   .lineup nav { background: linear-gradient(to top, var(--color-midnight) 80%, transparent); padding-top: 3rem; }

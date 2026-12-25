@@ -424,6 +424,9 @@ export function floodlights(shared: Uniforms & { uOn: { value: number } }) {
 
 /** Posts, bar and net, on the goal line at both ends. */
 export function goals(shared: Uniforms) {
+  // From above the players are drawn far larger than life, and the goals have to grow with them. Away from the line, up, and across.
+  const uBig = { value: new THREE.Vector3(1, 1, 1) }
+  const grow = 'uniform vec3 uBig; vec3 grow(vec3 p) { return vec3(sign(p.x) * (52.5 + (abs(p.x) - 52.5) * uBig.x), p.yz * uBig.yz); }'
   const post = new THREE.CylinderGeometry(0.06, 0.06, 1, 10)
   const frame: THREE.Matrix4[] = []
   const net: number[] = []
@@ -463,8 +466,8 @@ export function goals(shared: Uniforms) {
   const posts = new THREE.InstancedMesh(
     post,
     new THREE.ShaderMaterial({
-      uniforms: shared,
-      vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
+      uniforms: { ...shared, uBig },
+      vertexShader: `${grow} void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(grow((instanceMatrix * vec4(position, 1.0)).xyz), 1.0); }`,
       fragmentShader: 'uniform float uLight; void main() { gl_FragColor = vec4(vec3(0.78, 0.86, 1.0) * (0.12 + 0.75 * uLight), 1.0); }',
     }),
     frame.length,
@@ -477,15 +480,15 @@ export function goals(shared: Uniforms) {
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
-      uniforms: { ...shared, uHit: { value: new THREE.Vector4(0, 0, 0, 0) } },
-      vertexShader: `
+      uniforms: { ...shared, uBig, uHit: { value: new THREE.Vector4(0, 0, 0, 0) } },
+      vertexShader: `${grow}
         varying vec3 vPos; varying vec2 vUv; uniform vec4 uHit; uniform float uTime;
         void main() {
           vUv = uv; vec3 p = position;
           float held = smoothstep(52.5, 53.6, abs(p.x));
           vec3 off = p - uHit.xyz;
           p.x += sign(p.x) * held * (uHit.w * 0.95 * exp(-dot(off, off) * 0.55) + 0.02 * sin(uTime * 1.4 + p.z * 2.0 + p.y * 1.5));
-          vPos = p; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+          p = grow(p); vPos = p; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         }`,
       fragmentShader: `varying vec3 vPos; varying vec2 vUv; uniform float uLight;
         void main() {
