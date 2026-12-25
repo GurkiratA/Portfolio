@@ -26,6 +26,9 @@ const teamPhoto: Shot = {
 const all = certifications.flatMap(({ from, code, until, items }) => items.map((x) => ({ ...x, from, code, until })))
 const [top, rest] = [all.filter((x) => x.top), all.filter((x) => !x.top)]
 
+/** The files in public/images/achievements. */
+const sizes = { photo: [800, 600], tall: [468, 624], wide: [1200, 675] }
+
 /** The certificate itself, held up by a magnet. A course without one gets a plain card with its code. */
 function Certificate({ name, date, href, picture, from, code, until }: (typeof all)[number]) {
   // Anthropic's are whole certificates. The others are badges, and square.
@@ -104,8 +107,8 @@ export function Recognition() {
             <ol className="passes">
               {honours.map((h, i) => (
                 <li key={h.title} style={{ '--i': i } as React.CSSProperties}>
-                  <span className="pinned passes-photo" data-tall={h.tall}>
-                    <img src={asset(`/images/achievements/${h.picture}.webp`)} width={h.tall ? 468 : 800} height={h.tall ? 624 : 600} alt={h.alt} loading="lazy" decoding="async" />
+                  <span className="pinned passes-photo" data-shape={h.shape}>
+                    <img src={asset(`/images/achievements/${h.picture}.webp`)} width={sizes[h.shape ?? 'photo'][0]} height={sizes[h.shape ?? 'photo'][1]} alt={h.alt} loading="lazy" decoding="async" />
                   </span>
                   {i < honours.length - 1 && (
                     <span aria-hidden="true" className="passes-run">

@@ -35,7 +35,7 @@ The pictures in `public/images/certificates` were taken from the issuers' pages 
 
 The 18 entries, their dates and their links are from the list Gurkirat sent in December 2026. Sixteen are certificates. The two from Harvard are courses: Gurkirat finished both but didn't buy the certificate, so the site and the resume call them online courses. The 15 links were opened on 24 December 2026, and the course and date matched on each. OpenAI's three expire in June 2027, so update them then.
 
-The four award photos are Gurkirat's own. The scholarship slide is cropped above the sentence that names a family member. The Athletic Achievement Award took the place of Varsity Tennis MVP on the awards board at Gurkirat's request, and is from 2025. Its photo is cropped to Gurkirat alone. Tennis MVP stays in the timeline and the resume.
+The four award photos are Gurkirat's own. The scholarship slide is squared up from a photo of a screen. The sentence that names a family member and the mouse pointer are painted out, and the person is as in the photo. The Athletic Achievement Award took the place of Varsity Tennis MVP on the awards board at Gurkirat's request, and is from 2025. Its photo is cropped to Gurkirat alone. Tennis MVP stays in the timeline and the resume.
 
 ## Left out on purpose
 

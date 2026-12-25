@@ -133,9 +133,9 @@ async function controls(browser) {
   })
   check('Every certificate shows its picture', blank === 0, `${blank}`)
   // The first board waits under the header while the second slides over it. Reaching its link by keyboard brings it back.
-  const [one, two] = [page.locator('.boards-slot').nth(0), page.locator('.boards-slot').nth(1)]
+  const [one, two] = [page.locator('#recognition .boards-slot').nth(0), page.locator('#recognition .boards-slot').nth(1)]
   const top = async (x) => Math.round((await x.boundingBox()).y)
-  const scrollBoard = (by) => page.evaluate((y) => { const s = document.querySelector('.boards'); scrollTo({ top: s.getBoundingClientRect().top + scrollY + y, behavior: 'instant' }) }, by)
+  const scrollBoard = (by) => page.evaluate((y) => { const s = document.querySelector('#recognition .boards'); scrollTo({ top: s.getBoundingClientRect().top + scrollY + y, behavior: 'instant' }) }, by)
   await scrollBoard(200)
   const held = await top(one)
   await scrollBoard(600)
@@ -200,9 +200,15 @@ async function controls(browser) {
   check('Card settles face-on after a drag', (await side()) === 0, `at ${await side()} degrees`)
   await page.keyboard.press('Escape')
   check('Escape closes the card and returns focus', !(await page.locator('dialog[open]').count()) && (await page.evaluate(() => document.activeElement.className)).includes('me'))
-  await page.getByRole('button', { name: 'Hackathons' }).click()
-  await page.waitForTimeout(500)
-  check('Timeline filter', (await page.locator('#experience ol > li').count()) === 2)
+  const pages = page.locator('#experience .leaf')
+  check('Experience has a page for each kind', (await pages.evaluateAll((all) => all.map((p) => p.querySelectorAll('li').length).join())) === '3,2,3,2')
+  // Down the stack, then back up to a page that is covered.
+  for (const [name, i] of [['Sport', 3], ['Hackathons', 1]]) {
+    await page.locator('#experience nav').getByRole('link', { name }).click()
+    await page.waitForTimeout(900)
+    const seen = await pages.nth(i).evaluate((p) => [...p.querySelectorAll('.leaf-tab, li:first-of-type h4')].every((el) => { const b = el.getBoundingClientRect(); return p.contains(document.elementFromPoint(b.left + 20, b.top + b.height / 2)) }))
+    check(`The ${name} link brings up its page`, seen && (await page.locator('#experience nav [aria-current]').textContent()) === name)
+  }
   await page.getByRole('button', { name: 'GLSL' }).click()
   const used = await page.locator('#skills [aria-live] a').allTextContents()
   check('Skill shows its projects', used.join() === 'M.E.D.I.Q.,HoloHand,J.A.R.V.I.S.', used.join())

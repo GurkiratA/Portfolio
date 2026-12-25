@@ -161,12 +161,12 @@ export const skills: { group: string; items: Skill[] }[] = [
   },
 ]
 
-/** Oldest first. Pictures are in public/images/achievements: 800 by 600, or 468 by 624 when `tall`. */
-export const honours: { title: string; detail: string; year: string; picture: string; alt: string; tall?: true }[] = [
+/** Oldest first. Pictures are in public/images/achievements, 4:3 unless a `shape` is given. */
+export const honours: { title: string; detail: string; year: string; picture: string; alt: string; shape?: 'tall' | 'wide' }[] = [
   { title: 'ROPSSAA cricket gold', detail: 'Two regional titles', year: '2022 and 2023', picture: 'ropssaa-cricket-medal', alt: 'A gold ROPSSAA medal with a maple leaf, on a red ribbon.' },
   { title: 'DECA regional top ten', detail: 'Business role-plays', year: '2024', picture: 'deca', alt: 'Tall letters with light bulbs in them that spell DECA CA, with a red maple leaf between the words.' },
-  { title: 'Athletic Achievement Award', detail: 'High school', year: '2025', tall: true, picture: 'athletic-award-medal', alt: 'Gurkirat smiling and holding up a medal on a red ribbon, in front of balloons.' },
-  { title: 'Magna Don Walker Scholarship', detail: 'Awarded twice', year: '2025 and 2026', picture: 'don-walker-scholarship', alt: 'A slide that says 2025 Don Walker Scholarship Recipient, with a portrait of Gurkirat in a blue graduation gown.' },
+  { title: 'Athletic Achievement Award', detail: 'High school', year: '2025', shape: 'tall', picture: 'athletic-award-medal', alt: 'Gurkirat smiling and holding up a medal on a red ribbon, in front of balloons.' },
+  { title: 'Magna Don Walker Scholarship', detail: 'Awarded twice', year: '2025 and 2026', shape: 'wide', picture: 'don-walker-scholarship', alt: 'A Magna slide that says 2025 Don Walker Scholarship Recipient, with a portrait of Gurkirat in a blue graduation gown.' },
 ]
 
 type Certificate = { name: string; date: string; href?: string; picture?: string; top?: true }

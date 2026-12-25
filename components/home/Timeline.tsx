@@ -1,37 +1,30 @@
 'use client'
 
 import Link from 'next/link'
-import { AnimatePresence, LazyMotion, useReducedMotion } from 'motion/react'
-import * as m from 'motion/react-m'
 import { useEffect, useRef, useState } from 'react'
 import { timeline, type Kind } from '@/lib/profile'
 import { Board } from './Board'
+import { Boards, bring } from './Boards'
 
-/** The part that moves things comes after the page. Until then the filter works, without the glide. */
-const glide = () => import('./glide').then((x) => x.default)
-
-const kinds: ('Everything' | Kind)[] = ['Everything', 'Work', 'Hackathons', 'Community', 'Sport']
+const kinds: Kind[] = ['Work', 'Hackathons', 'Community', 'Sport']
+const pages = kinds.map((kind) => ({ kind, id: `experience-${kind.toLowerCase()}`, entries: timeline.filter((e) => e.kind === kind) }))
 
 export function Timeline() {
-  const [kind, setKind] = useState<(typeof kinds)[number]>('Everything')
-  const [year, setYear] = useState(timeline[0]!.year)
-  const list = useRef<HTMLOListElement>(null)
-  const still = useReducedMotion()
-  const shown = timeline.filter((e) => kind === 'Everything' || e.kind === kind)
+  const [now, setNow] = useState(0)
+  /** The year of the entry under the mouse. */
+  const [year, setYear] = useState<number>()
+  const stack = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const read = () => {
       const line = window.innerHeight * 0.45
-      let found: string | undefined
-      list.current?.querySelectorAll<HTMLElement>('[data-year]').forEach((el, i) => {
-        if (i === 0 || el.getBoundingClientRect().top < line) found = el.dataset.year
-      })
-      if (found) setYear(Number(found))
+      const tops = [...stack.current!.querySelectorAll('.leaf')].map((el) => el.getBoundingClientRect().top)
+      setNow(Math.max(0, tops.findLastIndex((top) => top < line)))
     }
     read()
     window.addEventListener('scroll', read, { passive: true })
     return () => window.removeEventListener('scroll', read)
-  }, [kind])
+  }, [])
 
   return (
     <section id="experience" aria-labelledby="experience-title" className="scene scene-right">
@@ -41,45 +34,46 @@ export function Timeline() {
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-28">
             <h2 id="experience-title" className="kit text-title"><span className="hoard" data-kit="red">Experience</span></h2>
-            <div className="mt-6 hidden w-64 lg:block"><Board value={year} /></div>
-            <div role="group" aria-label="Show" className="mt-8 flex flex-wrap gap-2 max-lg:mb-[34svh] lg:mt-6">
-              {kinds.map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={kind === k}
-                  onClick={() => setKind(k)}
-                  className="pick min-h-11 rounded-[3px] border border-line bg-navy/80 px-4 text-[0.9375rem] lg:max-xl:px-3 xl:max-2xl:px-3.5 text-white transition-colors hover:border-steel hover:text-white aria-pressed:border-white aria-pressed:bg-white aria-pressed:text-midnight"
+            <div className="mt-6 hidden w-64 lg:block"><Board value={year ?? pages[now]!.entries[0]!.year} /></div>
+            <nav aria-label="Experience" className="mt-8 flex flex-wrap gap-1.5 max-lg:mb-[34svh] sm:gap-2 lg:mt-6">
+              {pages.map(({ kind, id }, i) => (
+                <a
+                  key={id}
+                  href={`#${id}`}
+                  aria-current={i === now || undefined}
+                  onClick={(e) => { e.preventDefault(); bring(document.getElementById(id)!) }}
+                  className="pick inline-flex min-h-11 items-center rounded-[3px] border border-line bg-navy/80 px-2.5 text-[0.9375rem] sm:px-4 text-white transition-colors hover:border-steel aria-[current]:border-white aria-[current]:bg-white aria-[current]:text-midnight"
                 >
-                  {k}
-                </button>
+                  {kind}
+                </a>
               ))}
-            </div>
+            </nav>
           </div>
         </div>
-        <ol ref={list} className="panel mt-12 lg:col-span-7 lg:mt-0">
-          <LazyMotion features={glide} strict><AnimatePresence initial={false} mode="popLayout">
-            {shown.map((e) => (
-              <m.li
-                key={e.title + e.org}
-                data-year={e.year}
-                layout={still ? false : 'position'}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: still ? 0 : 0.28 }}
-                className="border-t border-line py-8 first:border-t-0 lg:first:pt-2"
-              >
-                <p className="text-[0.9375rem]">{e.when}</p>
-                <h3 className="semi mt-1 text-2xl">{e.title}</h3>
-                <p className="mt-1 text-white">{e.org}</p>
-                {e.points.map((p) => <p key={p} className="mt-3 max-w-[42rem]">{p}</p>)}
-                {e.skills && <p className="mt-3 text-[0.9375rem]">Skills: {e.skills.join(', ')}</p>}
-                {e.href && <p className="mt-4"><Link href={e.href} className="link">See the project</Link></p>}
-              </m.li>
+        <div ref={stack} className="leaves lg:col-span-7">
+          <Boards>
+            {pages.map(({ kind, id, entries }) => (
+              <section key={id} id={id} aria-labelledby={`${id}-title`} className="leaf">
+                {/* The tab of a page stays in view when the page is covered, and a press on it brings the page back. By keyboard the links above do the same. */}
+                <h3 id={`${id}-title`} className="leaf-tab" data-tab onClick={(e) => bring(e.currentTarget)}>{kind}</h3>
+                <ol>
+                  {entries.map((e) => (
+                    <li key={e.title + e.org} onPointerEnter={() => setYear(e.year)} onPointerLeave={() => setYear(undefined)}>
+                      <p className="text-[0.9375rem]">{e.when}</p>
+                      <div>
+                        <h4 className="semi text-xl">{e.title}</h4>
+                        <p className="mt-0.5 text-white">{e.org}</p>
+                        {e.points.map((p) => <p key={p} className="mt-2">{p}</p>)}
+                        {e.skills && <p className="mt-2 text-[0.9375rem]">Skills: {e.skills.join(', ')}</p>}
+                        {e.href && <p className="mt-2"><Link href={e.href} className="link">See the project</Link></p>}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </section>
             ))}
-          </AnimatePresence></LazyMotion>
-        </ol>
+          </Boards>
+        </div>
       </div>
     </section>
   )

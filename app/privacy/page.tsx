@@ -24,7 +24,6 @@ const parts = [
   { name: 'React', by: 'Meta Platforms, Inc. and affiliates', does: 'The interface', licence: 'MIT', href: 'https://react.dev' },
   { name: 'three.js', by: '2010–2026 three.js authors', does: 'The stadium and the ability card', licence: 'MIT', href: 'https://threejs.org' },
   { name: 'React Three Fiber', by: '2019–2025 Poimandres', does: 'Runs the 3D inside React', licence: 'MIT', href: 'https://github.com/pmndrs/react-three-fiber' },
-  { name: 'Motion', by: '2024 Motion B.V.', does: 'Moves the experience list when it is filtered', licence: 'MIT', href: 'https://motion.dev' },
   { name: 'Tailwind CSS', by: 'Tailwind Labs, Inc.', does: 'Styles', licence: 'MIT', href: 'https://tailwindcss.com' },
   { name: 'Archivo', by: '2020 The Archivo Project Authors', does: 'The typeface', licence: 'SIL Open Font License 1.1', href: 'https://github.com/Omnibus-Type/Archivo' },
 ]
