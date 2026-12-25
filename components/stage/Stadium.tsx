@@ -322,8 +322,10 @@ function Ground({ kit, calm, path, onReady, onRest }: Props & { kit: Kit }) {
     const landing = list[0]?.shot === cues.hero && y < size.height * 0.4
     if (!landing) s.walk = s.on = Math.max(s.walk, 1)
     if (!stage.waiting) {
-      s.walk = Math.min(1, s.walk + dt / gate.time)
-      s.on = Math.min(1, s.on + dt / 2.8)
+      // Longer steps than the rest may take, so the walk doesn't drag on a slow device.
+      const pace = Math.min(rawDt, 0.15)
+      s.walk = Math.min(1, s.walk + pace / gate.time)
+      s.on = Math.min(1, s.on + pace / 2.8)
     }
     // The page comes in halfway down the tunnel, so nobody waits for the end of the walk.
     if (s.walk > 0.32 && stage.out) {

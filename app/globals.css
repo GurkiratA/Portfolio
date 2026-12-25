@@ -228,11 +228,13 @@ dialog::backdrop { background: color-mix(in srgb, var(--color-black) 98%, transp
   object-fit: contain;
   object-position: bottom;
 }
-.me canvas { position: absolute; inset: 0; pointer-events: none; mask-image: linear-gradient(to bottom, #000 82%, transparent 97%); }
+.me canvas { position: absolute; inset: 0; pointer-events: none; }
+.me :is(img, canvas) { mask-image: linear-gradient(to bottom, #000 82%, transparent 97%); }
 .me img {
+  /* A mask cuts off at the edge of the box, and the glow with it. So the box is wider than the photo, but no easier to hit. */
+  pointer-events: none; box-sizing: content-box; max-width: none; padding-inline: 1.5rem; margin-inline: -1.5rem;
   /* Floodlit from behind: a cool edge keeps black cloth apart from the night. */
   filter: grayscale(1) contrast(1.06) brightness(1.14) drop-shadow(0 0 1px rgb(190 212 255 / 0.85)) drop-shadow(0 0 14px rgb(79 141 255 / 0.28));
-  mask-image: linear-gradient(to bottom, #000 82%, transparent 97%);
 }
 .me .btn { position: absolute; left: 0; bottom: 24%; white-space: nowrap; }
 @media (min-width: 64rem) and (max-width: 79.99rem) {
@@ -442,7 +444,23 @@ html[data-match='day'] .turf::after { mask-image: linear-gradient(transparent, #
 html[data-match='day'] .turf:has(+ .turf-end)::after { mask-image: linear-gradient(transparent, #000 4rem); }
 html[data-match='day'] .turf::before { filter: brightness(0) invert(1); opacity: 0.16; }
 html[data-match='day'] .move-lines path { stroke: #ffffff; }
-html[data-match='day'] .me img { filter: grayscale(1) contrast(1.04) brightness(1.1) drop-shadow(0 0 1px rgb(255 255 255 / 0.9)) drop-shadow(0 0.4rem 1.2rem rgb(7 19 46 / 0.28)); }
+html[data-match='day'] .me img { filter: grayscale(1) contrast(1.04) brightness(1.1); }
+/* By day the photo is solid all the way down. It stands behind the score bar, and on a phone behind the stripes. */
+html[data-match='day'] .me :is(img, canvas) { mask-image: none; }
+@media (min-width: 64rem) { html[data-match='day'] .ticker { z-index: 2; } }
+@media (max-width: 63.99rem) {
+  html[data-match='day'] .me { z-index: auto; }
+  html[data-match='day'] .hero-shade { z-index: 1; }
+  html[data-match='day'] :is(.me .btn, .hero-shade ~ .frame) { z-index: 2; }
+}
+/* On a phone on its side there is no room above the name, so the photo stands beside it. */
+@media (min-width: 40rem) and (max-width: 63.99rem) and (max-height: 30rem) {
+  .me { right: 5vw; height: calc(100svh - 5rem); }
+  .me .btn { left: 50%; right: auto; bottom: 0; translate: -50%; }
+  html[data-match='day'] .me { z-index: 1; }
+  html[data-match='day'] .me :is(img, canvas) { mask-image: linear-gradient(to bottom, #000 82%, transparent 97%); }
+  html[data-match='day'] .hero-shade { z-index: auto; }
+}
 
 /* ---------- the ball on a rope ---------- */
 .cord { position: fixed; z-index: 31; top: 0; right: 1.9rem; width: 0; height: 0; pointer-events: none; }
