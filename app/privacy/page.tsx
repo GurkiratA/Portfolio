@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     ...(site.url && { url: './' }),
     title: `Privacy & credits | ${site.name}`,
     description: about,
-    images: [{ url: asset('/images/link-preview.jpg'), width: 1200, height: 630, alt: site.name }],
+    images: [{ url: asset('/images/link-preview-signature.jpg'), width: 1200, height: 630, alt: site.name }],
   },
 }
 

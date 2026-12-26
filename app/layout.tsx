@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     locale: 'en_CA',
     title: `${site.name} | Portfolio`,
     description: site.description,
-    images: [{ url: asset('/images/link-preview.jpg'), width: 1200, height: 630, alt: site.name }],
+    images: [{ url: asset('/images/link-preview-signature.jpg'), width: 1200, height: 630, alt: site.name }],
   },
   twitter: { card: 'summary_large_image' },
 }
@@ -54,7 +54,7 @@ const person = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: site.name,
-  ...(site.url && { url: site.url, image: site.url + asset('/images/link-preview.jpg') }),
+  ...(site.url && { url: site.url, image: site.url + asset('/images/link-preview-signature.jpg') }),
   email: `mailto:${site.email}`,
   sameAs: [site.github, site.linkedin],
   affiliation: { '@type': 'CollegeOrUniversity', name: 'University of Guelph' },
