@@ -213,11 +213,9 @@ html:not([data-match='day']) :is(.hero::after, .me::before) { opacity: 0.2; }
 .lockers > li { flex: 0 0 calc((100% - 0.9rem) / 2); min-width: 0; }
 .locker { display: block; color: var(--color-soft); outline-offset: 0.4rem; }
 .locker-box { position: relative; display: block; aspect-ratio: 5 / 6.7; padding: 0.5rem 0.5rem 0.95rem; border-radius: 0.55rem; perspective: 46rem; background: linear-gradient(rgb(255 255 255 / 0.16), transparent 12%, transparent 88%, rgb(0 0 0 / 0.2)), repeating-linear-gradient(90deg, transparent 0 3px, rgb(60 34 8 / 0.07) 3px 4px), var(--bench); box-shadow: 0 1rem 1.6rem rgb(2 14 8 / 0.32), inset 0 0 0 1px rgb(60 34 8 / 0.3); }
-/* The back wall. Its light is off until the shirt is out of the way. */
-.locker-in { position: relative; display: block; height: 100%; overflow: hidden; border-radius: 0.2rem; background: var(--stall); }
-.locker-in > * { opacity: 0; }
-.locker-in::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0.7rem 0.9rem rgb(0 0 0 / 0.35), inset 0.3rem 0 0.6rem rgb(0 0 0 / 0.3), inset -0.3rem 0 0.6rem rgb(0 0 0 / 0.3); background: radial-gradient(90% 60% at 50% 0, rgb(255 236 190 / 0.2), transparent); }
-.locker-text { display: block; height: 100%; padding: 1.5rem 0.5rem 0 3rem; background: #0a0f0c; font-family: ui-monospace, monospace; font-size: 0.625rem; line-height: 1.65; white-space: pre; color: #cfe3d6; }
+/* The back wall. It goes black as the shirt turns, like a doorway. */
+.locker-in { position: relative; display: block; height: 100%; overflow: hidden; border-radius: 0.2rem; background: var(--stall); transition: background-color 0.3s; }
+.locker-in::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0.7rem 0.9rem rgb(0 0 0 / 0.35), inset 0.3rem 0 0.6rem rgb(0 0 0 / 0.3), inset -0.3rem 0 0.6rem rgb(0 0 0 / 0.3); background: radial-gradient(90% 60% at 50% 0, rgb(255 236 190 / 0.2), transparent); transition: opacity 0.3s; }
 .locker-kit { position: absolute; z-index: 1; inset: 1rem 0.25rem auto; display: block; }
 /* The bar it hangs from. */
 .locker-kit::before { content: ''; position: absolute; inset: -0.02rem 0.25rem auto; height: 0.28rem; background: linear-gradient(#e9eeea, #8d9a92); }
@@ -227,28 +225,30 @@ html:not([data-match='day']) :is(.hero::after, .me::before) { opacity: 0.2; }
 .locker-won { display: block; margin-top: 0.35rem; font-size: 0.9375rem; font-weight: 640; color: var(--color-accent); }
 .locker:is([data-open], :focus-visible) {
   & .locker-kit svg { transform: translateX(-33%) rotateY(74deg); }
-  & .locker-in > * { opacity: 1; }
+  & .locker-in { background: #000; }
+  & .locker-in::after { opacity: 0; }
   & .locker-name { color: var(--color-accent); }
 }
 @media (hover: hover) {
   .locker:hover {
     & .locker-kit svg { transform: translateX(-33%) rotateY(74deg); }
-    & .locker-in > * { opacity: 1; }
+    & .locker-in { background: #000; }
+  & .locker-in::after { opacity: 0; }
     & .locker-name { color: var(--color-accent); }
   }
 }
-.locker-in > * { transition: opacity 0.3s; }
 @media (prefers-reduced-motion: no-preference) { .locker-kit svg { transition: transform 0.45s cubic-bezier(0.3, 0.9, 0.35, 1); } }
 @media (min-width: 40rem) { .lockers > li { flex-basis: calc((100% - 2.7rem) / 4); } }
 @media (min-width: 64rem) { .lockers { flex-wrap: nowrap; } .lockers > li { flex: 1 1 0; } }
 .kit-name { font-stretch: 100%; font-weight: 720; letter-spacing: 0.02em; }
 .kit-no { font-stretch: 72%; font-weight: 800; letter-spacing: -0.02em; }
 
-/* Going into one. The old page zooms in until the locker is all there is, and the new page is behind it. */
-@keyframes into { 55% { opacity: 1; } to { transform: scale(var(--into)); opacity: 0; } }
+/* Going into one. The old page zooms in until it is all black, and the new page comes out of that. */
+@keyframes into { from { animation-timing-function: cubic-bezier(0.6, 0, 0.55, 1); } 65% { translate: var(--into-by); scale: var(--into); opacity: 1; } to { translate: var(--into-by); scale: var(--into); opacity: 0; } }
 html[data-going] {
+  scroll-behavior: auto;
   & .enter { animation-duration: 0s; }
-  &::view-transition-old(root) { z-index: 1; animation: into 0.75s cubic-bezier(0.6, 0.05, 0.3, 1) both; transform-origin: var(--into-x) var(--into-y); }
+  &::view-transition-old(root) { z-index: 1; animation: into 0.9s ease-out both; transform-origin: var(--into-x) var(--into-y); }
   &::view-transition-new(root), &::view-transition-new(header) { animation: none; mask-image: none; }
   &::view-transition-old(header) { display: none; }
 }

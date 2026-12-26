@@ -249,13 +249,13 @@ async function controls(browser) {
   check('The corner button goes up from anywhere, and its ring fills', !stuck.length, stuck.join('; '))
   await page.goto(base)
 
-  // Under the mouse a shirt turns out of the way and shows its project. A press goes in, and comes out on the project's page.
+  // Under the mouse a shirt turns out of the way, and it is dark behind. A press goes in, and comes out on the project's page.
   const slugs = ['vela', 'mediq', 'holohand', 'jarvis', 'vital', 'genomic-parser', 'checkers']
   const locker = (slug) => page.locator(`.locker[href="/work/${slug}/"]`)
   const state = (slug) => locker(slug).evaluate((el) => {
-    const [inside, shirt, box] = ['.locker-in > *', '.locker-kit svg', '.locker-box'].map((q) => el.querySelector(q))
+    const [inside, shirt, box] = ['.locker-in', '.locker-kit svg', '.locker-box'].map((q) => el.querySelector(q))
     const [a, b] = [shirt.getBoundingClientRect(), box.getBoundingClientRect()]
-    return { lit: getComputedStyle(inside).opacity === '1', wide: a.width / b.width, held: a.left >= b.left - 1, loaded: inside.tagName !== 'IMG' || inside.naturalWidth > 0 }
+    return { dark: getComputedStyle(inside).backgroundColor === 'rgb(0, 0, 0)', wide: a.width / b.width, held: a.left >= b.left - 1, empty: !inside.childElementCount }
   })
   const wrong = []
   await page.evaluate(() => document.getElementById('work').scrollIntoView({ behavior: 'instant' }))
@@ -264,9 +264,9 @@ async function controls(browser) {
     await locker(slug).hover()
     await page.waitForTimeout(650)
     const now = await state(slug)
-    if (shut.lit || shut.wide < 0.8 || !now.lit || now.wide > 0.45 || !now.held || !now.loaded) wrong.push(`${slug} ${JSON.stringify([shut, now])}`)
+    if (shut.dark || shut.wide < 0.8 || !now.dark || now.wide > 0.45 || !now.held || !now.empty) wrong.push(`${slug} ${JSON.stringify([shut, now])}`)
   }
-  check('Each shirt turns under the mouse and shows its project', !wrong.length, wrong.join('; '))
+  check('Each shirt turns under the mouse, and it is dark behind', !wrong.length, wrong.join('; '))
   const sizes = await page.$$eval('.locker-box', (els) => els.map((el) => Math.round(el.getBoundingClientRect().width)))
   check('All seven lockers are the same size', sizes.length === 7 && Math.max(...sizes) - Math.min(...sizes) <= 1, sizes.join(' '))
   const astray = []
@@ -287,7 +287,7 @@ async function controls(browser) {
   await page.goto('about:blank')
   await page.goto(`${base}/#mediq`)
   await page.waitForTimeout(900)
-  check('A link to a project opens its locker', (await state('mediq')).lit && !(await state('vela')).lit)
+  check('A link to a project opens its locker', (await state('mediq')).dark && !(await state('vela')).dark)
   const thin = []
   for (const path of paths.slice(1, -1)) {
     const text = await (await page.request.get(base + path)).text()
@@ -560,6 +560,21 @@ async function scene(browser, plain) {
   const held = await word()
   await again.waitForTimeout(3200)
   check('The board keeps changing, and waits under the mouse', words === 4 && (await word()) === held, `${words}`)
+
+  // The page must be at the top before the zoom starts, or the zoom slides along with the scrolling.
+  await again.evaluate(() => {
+    const start = document.startViewTransition
+    document.startViewTransition = function (f) {
+      const t = start.call(document, f)
+      void t.ready.then(() => { window.began = scrollY })
+      return t
+    }
+  })
+  await again.locator('.locker').nth(2).click()
+  await again.waitForURL('**/work/holohand/')
+  await again.waitForFunction(() => !('going' in document.documentElement.dataset), null, { timeout: 8000 }).catch(() => {})
+  const began = await again.evaluate(() => [window.began, scrollY, 'going' in document.documentElement.dataset].join())
+  check('Going into a locker zooms without sliding', began === '0,0,false', began)
 
   const none = []
   const flat = await open(plain, { viewport: { width: 1440, height: 900 } }, '/', none)

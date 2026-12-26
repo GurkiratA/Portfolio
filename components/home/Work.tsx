@@ -6,12 +6,11 @@ import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { goInto } from '@/lib/enter'
 import { projects } from '@/lib/projects'
-import { Picture } from '../ui/Picture'
 import { Kit } from './Kit'
 
 /**
- * The dressing room. Each project's shirt hangs in a locker. Under the mouse the shirt turns on its hook, and the
- * project is behind it. A press goes into the locker and comes out on the project's own page.
+ * The dressing room. Each project's shirt hangs in a locker. Under the mouse the shirt turns on its hook, and
+ * it is dark behind. A press goes into the locker and comes out on the project's own page.
  */
 export function Work() {
   const router = useRouter()
@@ -46,7 +45,7 @@ export function Work() {
     <section id="work" aria-labelledby="work-title" className="room">
       <div className="frame pt-14 pb-20 lg:pt-16 lg:pb-24">
         <h2 id="work-title" className="kit text-title">Things I’ve made</h2>
-        <p className="mt-2 text-lead">Each shirt is a project. Pick one to see what’s behind it.</p>
+        <p className="mt-2 text-lead">Each shirt is a project. Pick one to go in.</p>
         <ul ref={list} className="lockers">
           {projects.map((p) => (
             <li key={p.slug}>
@@ -64,11 +63,7 @@ export function Work() {
                 }}
               >
                 <span className="locker-box">
-                  <span className="locker-in" aria-hidden="true">
-                    {p.behind
-                      ? <Picture shot={p.behind} decorative sizes="(min-width: 1024px) 400px, 60vw" className="h-full w-full object-cover" />
-                      : <span className="locker-text">{p.study.terminal?.text}</span>}
-                  </span>
+                  <span className="locker-in" />
                   <span className="locker-kit"><Kit slug={p.slug} back={p.shirt.back} no={p.shirt.no} /></span>
                 </span>
                 <span className="locker-name" translate="no">{p.name}</span>

@@ -54,7 +54,7 @@ const person = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-CA" data-match="day" className={archivo.variable} suppressHydrationWarning>
+    <html lang="en-CA" data-match="day" data-scroll-behavior="smooth" className={archivo.variable} suppressHydrationWarning>
       <head>
         {/* Every visit starts by day. Before anything is drawn, so a visitor who chose the night never sees a flash of white. */}
         <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('kick-off')==='night')delete document.documentElement.dataset.match}catch{}" }} />

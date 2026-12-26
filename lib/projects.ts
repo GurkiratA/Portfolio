@@ -21,8 +21,6 @@ export type Project = {
   /** The shirt it has in the dressing room: number, the name across the back, and what the project is in a few words. */
   shirt: { no: number; back: string; what: string }
   cover?: Shot
-  /** What is behind the shirt. It shows as a tall slice from the middle. Without one it is the program's own output. */
-  behind?: Shot
   study: {
     overview: string
     problem: string
@@ -107,7 +105,6 @@ export const projects: Project[] = [
     links: [{ label: 'Code on GitHub', href: 'https://github.com/GurkiratA/Experience-Ventures-Hackathon-Project' }],
     shirt: { no: 9, back: 'VELA', what: 'Check-ins for new mothers' },
     cover: vela.nurse,
-    behind: vela.checkin,
     study: {
       overview: 'Vela is for the first six weeks after a mother leaves the hospital. She does a short check-in every day and has a printed card to measure things against. Her nurse and the family or friends she picks each get their own screen.',
       problem: 'New mothers are sent home with a list of warning signs that are hard to judge. One of them is “a clot larger than an egg”. That’s a measurement, but most people have to guess it, at home and tired.',
@@ -158,7 +155,6 @@ export const projects: Project[] = [
     links: [{ label: 'Code on GitHub', href: 'https://github.com/GurkiratA/MEDIQ' }],
     shirt: { no: 1, back: 'MEDIQ', what: 'Hospital assistant you talk to' },
     cover: mediq.chart,
-    behind: mediq.hud,
     study: {
       overview: 'M.E.D.I.Q. opens charts, checks drug interactions, tells you how many beds are free and drafts notes, all by voice. There’s also a normal dashboard behind it.',
       problem: 'Charting takes time away from patients, and typing with gloves on is awkward. A voice assistant helps with that, but you don’t want an AI changing medical records by itself.',
@@ -208,7 +204,6 @@ export const projects: Project[] = [
     links: [{ label: 'Code on GitHub', href: 'https://github.com/GurkiratA/HoloHand-Hologram' }],
     shirt: { no: 10, back: 'HOLOHAND', what: '3D models you move by hand' },
     cover: holo.hand,
-    behind: holo.hand,
     study: {
       overview: 'HoloHand uses your webcam to show you the inside of things. It works out what you’re holding, puts a 3D model over the video, and lets you take it apart with your hands.',
       problem: 'Exploded diagrams are a good way to see how a machine works, but they’re flat. Most 3D viewers fix that and then make you learn a lot of mouse controls.',
@@ -259,7 +254,6 @@ export const projects: Project[] = [
     links: [{ label: 'Code on GitHub', href: 'https://github.com/GurkiratA/JARVIS' }],
     shirt: { no: 6, back: 'JARVIS', what: 'Assistant that knows your voice' },
     cover: jarvis.ui,
-    behind: jarvis.reactor,
     study: {
       overview: 'J.A.R.V.I.S. is a voice assistant with a hologram-style screen. The browser listens and talks, and a small Node.js program on your computer does the work. I started from an open-source version and added to it.',
       problem: 'If a voice assistant can open your files, then anyone in the room can open your files. The version I started from also couldn’t see the screen, and its panels closed every time you asked something new.',
@@ -305,7 +299,6 @@ export const projects: Project[] = [
       { label: 'Code on GitHub', href: 'https://github.com/GurkiratA/VITAL' },
     ],
     cover: vital.chart,
-    behind: vital.chart,
     shirt: { no: 8, back: 'VITAL OS', what: 'ER charts by voice' },
     study: {
       overview: 'VITAL OS is for emergency room staff. You ask about a patient, it shows the answer on a dashboard and reads it out loud.',

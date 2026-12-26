@@ -12,10 +12,13 @@ export const arrived = () => {
 export function goInto(box: Element, go: () => void) {
   const html = document.documentElement
   if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return go()
+  // Straight at the dark part, right of the turned shirt, until it is all there is.
   const r = box.getBoundingClientRect()
-  html.style.setProperty('--into-x', `${r.left + r.width / 2}px`)
-  html.style.setProperty('--into-y', `${r.top + r.height / 2}px`)
-  html.style.setProperty('--into', String(Math.min(9, 1.1 * Math.max(window.innerWidth / r.width, window.innerHeight / r.height))))
+  const [x, y] = [r.left + r.width * 0.65, r.top + r.height * 0.52]
+  html.style.setProperty('--into-x', `${x}px`)
+  html.style.setProperty('--into-y', `${y}px`)
+  html.style.setProperty('--into-by', `${window.innerWidth / 2 - x}px ${window.innerHeight / 2 - y}px`)
+  html.style.setProperty('--into', String(Math.max(window.innerWidth / (r.width * 0.5), window.innerHeight / (r.height * 0.7))))
   html.dataset.going = ''
   const move = document.startViewTransition(() => new Promise<void>((done) => {
     // Rendering is on hold in here, so a frame would never come. The page itself is usually loaded already, and a slow one isn't waited for long.
