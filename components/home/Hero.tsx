@@ -12,7 +12,7 @@ export function Hero() {
     <section aria-labelledby="hero-name" className="hero">
       <div className="frame hero-in">
         <div className="hero-text">
-          <h1 id="hero-name" className="kit text-display">Hi, I’m <span translate="no" className="sm:block">Gurkirat Singh Ater.</span></h1>
+          <h1 id="hero-name" className="kit text-display">Hi, I’m <span translate="no" className="signature">Gurkirat Singh Ater</span></h1>
           <div className="hero-am mt-5">
             <p className="kit text-title"><span aria-hidden="true">I’m a</span><span className="sr-only">I’m a Computer Science student, web developer, soccer player and hackathon winner.</span></p>
             <Sign />

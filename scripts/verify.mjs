@@ -151,6 +151,14 @@ async function controls(browser) {
   check('The header tells the visitor their own time and date', [early, await now()].some((x) => clock === `Local time ${x}`), `${clock}; ${early}`)
 
   const px = (sel) => page.$eval(sel, (e) => parseFloat(getComputedStyle(e).fontSize))
+  const hand = await page.evaluate(async () => {
+    const el = document.querySelector('.signature')
+    await document.fonts.ready
+    const words = document.createRange()
+    words.selectNodeContents(el)
+    return [document.fonts.check(`60px ${getComputedStyle(el).fontFamily.split(',')[0]}`), words.getClientRects().length, el.textContent].join()
+  })
+  check('The name is written by hand, on one line', hand === 'true,1,Gurkirat Singh Ater', hand)
   check('The name is the largest thing on the first screen', (await px('#hero-name')) > 2 * (await px('.hero-text > p')))
   // Colour in the photo's overlay: 0 is black and white, 255 is fully its own colours.
   const paint = () => page.$eval('.me canvas', (c) => c.getContext('2d').getImageData(390, 380, 1, 1).data[3])

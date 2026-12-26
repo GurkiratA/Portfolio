@@ -19,11 +19,20 @@ const archivo = localFont({
   declarations: [{ prop: 'font-stretch', value: '62% 125%' }],
 })
 
+// Square Peg, cut down to the letters in his name.
+const signature = localFont({
+  src: './signature.woff2',
+  variable: '--font-signature',
+  weight: '400',
+  display: 'block',
+  adjustFontFallback: false,
+})
+
 export const metadata: Metadata = {
   metadataBase: new URL(site.url || 'http://localhost:3000'),
   // Names each page's one main address, so a search engine doesn't list the vercel.app copy as well.
   ...(site.url && { alternates: { canonical: './' } }),
-  title: { default: `${site.name} | Software and AI`, template: `%s | ${site.name}` },
+  title: { default: `${site.name} | Portfolio`, template: `%s | ${site.name}` },
   description: site.description,
   authors: [{ name: site.name, url: site.github }],
   creator: site.name,
@@ -32,7 +41,7 @@ export const metadata: Metadata = {
     ...(site.url && { url: './' }),
     siteName: site.name,
     locale: 'en_CA',
-    title: `${site.name} | Software and AI`,
+    title: `${site.name} | Portfolio`,
     description: site.description,
     images: [{ url: asset('/images/link-preview.jpg'), width: 1200, height: 630, alt: site.name }],
   },
@@ -54,7 +63,7 @@ const person = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-CA" data-match="day" data-scroll-behavior="smooth" className={archivo.variable} suppressHydrationWarning>
+    <html lang="en-CA" data-match="day" data-scroll-behavior="smooth" className={`${archivo.variable} ${signature.variable}`} suppressHydrationWarning>
       <head>
         {/* Every visit starts by day. Before anything is drawn, so a visitor who chose the night never sees a flash of white. */}
         <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('kick-off')==='night')delete document.documentElement.dataset.match}catch{}" }} />

@@ -182,6 +182,8 @@ dialog::backdrop { background: rgb(3 11 7 / 0.97); }
 .me::before { z-index: -1; left: 50%; bottom: -13rem; width: 40rem; aspect-ratio: 1; border-radius: 50%; translate: -50%; }
 html:not([data-match='day']) :is(.hero::after, .me::before) { opacity: 0.2; }
 .hero-in { position: relative; display: grid; align-items: center; padding-top: 5rem; padding-bottom: 3rem; }
+.signature { display: block; padding: 0.05em 0 0.07em; font-family: var(--font-signature), var(--font-sans); font-size: clamp(3rem, 16vw, 6.9rem); font-weight: 400; font-stretch: normal; font-variation-settings: normal; line-height: 1.1; letter-spacing: 0; word-spacing: 0.02em; -webkit-text-stroke: 0.005em; }
+@media (min-width: 64rem) { .signature { font-size: min(6.9rem, 10.3vw); } }
 .hero-am { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1.1rem; }
 @media (min-width: 64rem) { .hero-am { flex-wrap: nowrap; } .hero-am > p { flex: none; } .hero-text { max-width: min(44rem, 56vw); } }
 /* The board the fourth official holds up. */
@@ -201,7 +203,7 @@ html:not([data-match='day']) :is(.hero::after, .me::before) { opacity: 0.2; }
 @media (max-width: 79.99rem) { .me { right: 4vw; } }
 @media (max-width: 63.99rem) {
   .hero { min-height: 0; }
-  .hero-in { padding-top: 6.75rem; padding-bottom: 0; }
+  .hero-in { padding-top: 7.25rem; padding-bottom: 0; }
   .me { position: relative; right: auto; justify-self: center; height: min(58svh, 30rem); max-width: none; margin-top: 2.25rem; }
   .me::before { bottom: -8rem; width: 26rem; }
 }
@@ -307,7 +309,9 @@ html[data-going] {
 .cord-ball:hover .cord-tip, .cord-ball:focus-visible .cord-tip { opacity: 1; }
 /* On a phone it hangs over the first screen only, in the corner under the menu. */
 @media (max-width: 63.99rem) { .cord { position: absolute; right: 2.9rem; z-index: 2; } .cord-rope { left: -2.8rem; width: 5.6rem; overflow: hidden; } }
-@media (max-width: 23.5rem) { #hero-name { font-size: 2.125rem; } }
+/* The name starts below the ball. */
+@media (max-width: 39.99rem) { .hero-in { padding-top: 7.75rem; } }
+@media (max-width: 23.5rem) { #hero-name { font-size: 2.125rem; } .hero-in { padding-top: 8.5rem; } }
 @media print { .cord { display: none; } }
 
 /* ---------- the football at the mouse pointer ---------- */

@@ -26,6 +26,7 @@ const parts = [
   { name: 'React Three Fiber', by: '2019–2025 Poimandres', does: 'Runs the 3D inside React', licence: 'MIT', href: 'https://github.com/pmndrs/react-three-fiber' },
   { name: 'Tailwind CSS', by: 'Tailwind Labs, Inc.', does: 'Styles', licence: 'MIT', href: 'https://tailwindcss.com' },
   { name: 'Archivo', by: '2020 The Archivo Project Authors', does: 'The typeface', licence: 'SIL Open Font License 1.1', href: 'https://github.com/Omnibus-Type/Archivo' },
+  { name: 'Square Peg', by: '1995–2021 The Square Peg Project Authors', does: 'The handwriting on the home page', licence: 'SIL Open Font License 1.1', href: 'https://github.com/googlefonts/square-peg' },
 ]
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
