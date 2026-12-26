@@ -541,8 +541,25 @@ async function scene(browser, plain) {
   const shown = await again.waitForSelector('.intro', { timeout: 5000 }).then(() => true, () => false)
   await again.keyboard.press('Space')
   check('Any key skips the intro', shown && (await again.waitForSelector('.intro', { state: 'detached', timeout: 1800 }).then(() => again.evaluate(() => scrollY === 0), () => false)))
+  // More changes than the board has words, so it has to go round again. Then none with the mouse on it.
+  const turns = again.evaluate(() => new Promise((done) => {
+    const seen = []
+    const look = setInterval(() => {
+      const now = document.querySelector('.sign .on').getAttribute('d')
+      if (now !== seen.at(-1)) seen.push(now)
+      if (seen.length > 6) { clearInterval(look); done(new Set(seen).size) }
+    }, 100)
+    setTimeout(() => { clearInterval(look); done(`${seen.length} changes`) }, 22000)
+  }))
   const deep = await open(plain, {}, '/work/vela/', noise)
   check('No intro on other pages', !(await deep.locator('.intro').count()) || !(await deep.locator('.intro').isVisible()))
+
+  const words = await turns
+  await again.locator('.sign').hover()
+  const word = () => again.locator('.sign .on').getAttribute('d')
+  const held = await word()
+  await again.waitForTimeout(3200)
+  check('The board keeps changing, and waits under the mouse', words === 4 && (await word()) === held, `${words}`)
 
   const none = []
   const flat = await open(plain, { viewport: { width: 1440, height: 900 } }, '/', none)

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 /** Five by seven dots a letter, one row to a number, the leftmost dot highest. */
 const LETTERS: Record<string, number[]> = {
@@ -17,22 +17,23 @@ const WIDE = 16 * 6 + 1
 const dots = (word: string) =>
   [...word].flatMap((letter, n) => (LETTERS[letter] ?? []).flatMap((row, y) => [0, 1, 2, 3, 4].filter((x) => row & (16 >> x)).map((x) => `M${n * 6 + x + 1.06} ${y + 1.5}a.44 .44 0 1 0 .88 0a.44 .44 0 1 0 -.88 0`))).join('')
 
-/** What the board shows, one after the other. It goes through them once and stops, and a press shows the next. */
+/** What the board shows, one after the other, round and round. It waits while the mouse or the keyboard is on it, and a press shows the next. */
 export function Sign() {
   const [at, setAt] = useState(0)
+  const board = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let left = words.length
+    // Set again after every change, so a word that was asked for stays as long as the others.
     const timer = setInterval(() => {
-      // Nobody has seen it while the intro is still in front.
-      if (document.documentElement.dataset.intro || document.hidden) return
+      const el = board.current!
+      // Nobody has seen it while the intro is still in front, or from further down the page.
+      if (document.documentElement.dataset.intro || document.hidden || el.getBoundingClientRect().bottom < 0 || el.matches(':hover, :focus-visible')) return
       setAt((i) => i + 1)
-      if (!--left) clearInterval(timer)
     }, 2400)
     return () => clearInterval(timer)
-  }, [])
+  }, [at])
   return (
-    <button type="button" className="sign" aria-label="Show the next one" onClick={() => setAt((i) => i + 1)}>
+    <button ref={board} type="button" className="sign" aria-label="Show the next one" onClick={() => setAt((i) => i + 1)}>
       <svg viewBox={`0 0 ${WIDE} 9`} aria-hidden="true">
         <defs><pattern id="sign-off" width="1" height="1" patternUnits="userSpaceOnUse"><circle cx="0.5" cy="0.5" r="0.36" className="off" /></pattern></defs>
         <rect width={WIDE} height="9" fill="url(#sign-off)" />
