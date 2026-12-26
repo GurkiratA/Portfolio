@@ -49,7 +49,7 @@ npm run dev
 - An intro (`components/ui/Intro.tsx`) marks out the pitch on the home page, once a visit, for about two seconds. Any key, click or scroll skips it, and it is left out with reduced motion.
 - `components/ui/Cord.tsx` is the ball on the rope, and `components/ui/Cursor.tsx` the football that stands in for the mouse pointer. Its centre is the point that clicks. Typing fields keep the text cursor, and touch screens and reduced motion keep the browser's own. It is a popover, so that it stays above open dialogs, and it draws nothing while the mouse is still.
 - The ability card is the only 3D on the site. It is built from code, with no model files, and loads the first time it is opened. `public/images/card/` holds the pictures used where there is no WebGL; retake them if the card changes.
-- `public/images/og.jpg` is the picture in link previews. It is the first screen at 1200 by 630, without the header and buttons. Retake it if that changes.
+- `public/images/link-preview.jpg` is the picture in link previews. It is the first screen at 1200 by 630, without the header and buttons. Retake it if that changes, and give the file a new name, because LinkedIn and others can go on showing the old picture while the address is the same.
 
 ## Deploy
 

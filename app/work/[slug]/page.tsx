@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: `${project.name} by Gurkirat Singh Ater`,
       description: project.summary,
       // A JPEG in the shape link previews use. Several sites can't show WebP there.
-      images: project.cover ? [{ url: asset(`/images/og/${slug}.jpg`), width: 1200, height: 630, alt: project.cover.alt }] : [asset('/images/og.jpg')],
+      images: project.cover ? [{ url: asset(`/images/og/${slug}.jpg`), width: 1200, height: 630, alt: project.cover.alt }] : [asset('/images/link-preview.jpg')],
     },
   }
 }
