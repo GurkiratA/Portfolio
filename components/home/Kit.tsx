@@ -54,3 +54,20 @@ export function Kit({ slug, back, no }: { slug: string; back: string; no: number
     </svg>
   )
 }
+
+/** The same shirts for small sizes, without the name, number and folds. Drawn once, for MiniKit to use. */
+export function MiniKits() {
+  return (
+    <svg width="0" height="0" className="absolute" aria-hidden="true">
+      <clipPath id="mini-cut"><path d={CUT} /></clipPath>
+      {Object.entries(looks).map(([slug, k]) => (
+        <symbol key={slug} id={`mini-${slug}`} viewBox="2 16 196 196">
+          <g clipPath="url(#mini-cut)"><rect width="200" height="214" fill={k.base} />{k.art}</g>
+          <path d={CUT} fill="none" stroke="var(--rim)" strokeWidth="8" strokeLinejoin="round" />
+        </symbol>
+      ))}
+    </svg>
+  )
+}
+
+export const MiniKit = ({ slug, out }: { slug: string; out?: boolean }) => <svg className="mini" data-out={out || undefined} aria-hidden="true"><use href={`#mini-${slug}`} /></svg>

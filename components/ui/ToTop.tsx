@@ -3,6 +3,13 @@
 import { useState } from 'react'
 import { Football } from './Football'
 
+/** Also moves the keyboard's place to the top. */
+export function goUp() {
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: calm ? 'instant' : 'smooth' })
+  document.getElementById('main')?.focus({ preventScroll: true })
+}
+
 /** Boots the ball up the page, and the page follows it. */
 export function ToTop() {
   const [kicked, setKicked] = useState(false)
@@ -13,9 +20,7 @@ export function ToTop() {
       data-kicked={kicked || undefined}
       onClick={() => {
         setKicked(true)
-        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        setTimeout(() => window.scrollTo({ top: 0, behavior: calm ? 'instant' : 'smooth' }), calm ? 0 : 180)
-        document.getElementById('main')?.focus({ preventScroll: true })
+        setTimeout(goUp, 180)
         setTimeout(() => setKicked(false), 1400)
       }}
     >

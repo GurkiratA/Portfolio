@@ -24,7 +24,7 @@ export function Footer() {
         </nav>
       </div>
       <div className="frame">
-        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-line/70 py-5 text-[0.9375rem]">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-line/70 py-5 text-[0.9375rem] max-md:pb-20 md:max-[92rem]:pr-10">
           <p>© 2026 {site.name}</p>
           <Link href="/privacy/" className="link">Privacy &amp; credits</Link>
           <LocalTime className="local-plain" />

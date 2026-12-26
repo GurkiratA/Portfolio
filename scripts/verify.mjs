@@ -205,8 +205,13 @@ async function controls(browser) {
     const seen = await pages.nth(i).evaluate((p) => [...p.querySelectorAll('.leaf-tab, li:first-of-type h4')].every((el) => { const b = el.getBoundingClientRect(); return p.contains(document.elementFromPoint(b.left + 20, b.top + b.height / 2)) }))
     check(`The ${name} link brings up its page`, seen && (await page.locator('#experience nav [aria-current]').textContent()) === name)
   }
-  const listed = await page.locator('#skills dd').allTextContents()
+  const listed = await page.locator('.sheet section').allTextContents()
   check('Skills are listed in four groups', listed.length === 4 && ['TypeScript', 'MediaPipe', 'React', 'Linux'].every((x, i) => listed[i].includes(x)), listed.join(' | '))
+  const unproven = await page.$$eval('.sheet li', (els) => els.filter((el) => !el.querySelector('.mini') && !el.querySelector('small')).map((el) => el.textContent))
+  check('Every skill names a project or a course', !unproven.length && listed.join().includes('used in Vela, M.E.D.I.Q.'), unproven.join(', '))
+  await page.getByRole('link', { name: 'HoloHand', exact: true }).hover()
+  const faded = await page.$$eval('.sheet li', (els) => els.map((el) => [el.textContent.includes('HoloHand'), el.hasAttribute('data-out')]))
+  check('Pointing at a project picks out its skills', faded.some(([uses]) => uses) && faded.every(([uses, out]) => uses !== out))
   // The static build has no server to send from, so the form hands over to the visitor's email app.
   const form = page.locator('form.message')
   await form.getByRole('button', { name: 'Send Message' }).click()
@@ -225,9 +230,24 @@ async function controls(browser) {
     const top = await page.evaluate((x) => document.getElementById(x).getBoundingClientRect().top, id)
     check(`Navigation: ${name}`, top > -5 && top < 120, `top ${Math.round(top)}`)
   }
-  await page.getByRole('button', { name: 'Back to top' }).click()
+  await page.locator('.to-top').click()
   await page.waitForTimeout(400)
   check('Back to top', (await page.evaluate(() => scrollY)) === 0)
+  const up = page.locator('.up')
+  const stuck = []
+  for (const path of ['/', '/work/vela/', '/privacy/']) {
+    await page.goto(base + path)
+    await page.waitForTimeout(300)
+    if (await up.isVisible()) stuck.push(`${path} shows at the top`)
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+    await up.waitFor({ state: 'visible', timeout: 3000 }).catch(() => stuck.push(`${path} never shows`))
+    const full = await page.evaluate(() => Math.abs(parseFloat(document.querySelector('.up-ring').style.strokeDashoffset)) < 0.02)
+    await up.click()
+    await page.waitForFunction(() => scrollY === 0, null, { timeout: 5000 }).catch(() => stuck.push(`${path} did not go up`))
+    if (!full) stuck.push(`${path} ring not full at the end`)
+  }
+  check('The corner button goes up from anywhere, and its ring fills', !stuck.length, stuck.join('; '))
+  await page.goto(base)
 
   // Under the mouse a shirt turns out of the way and shows its project. A press goes in, and comes out on the project's page.
   const slugs = ['vela', 'mediq', 'holohand', 'jarvis', 'vital', 'genomic-parser', 'checkers']

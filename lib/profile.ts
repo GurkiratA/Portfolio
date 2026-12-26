@@ -109,16 +109,26 @@ export const timeline: Entry[] = [
   },
 ]
 
+/** About me, the way a player's page would put it: the label, the answer and a line of detail. */
+export const profile: [string, string, string?][] = [
+  ['Club', 'University of Guelph', '2025 to 2030'],
+  ['Position', 'Computer Science, specializing in AI', 'Bachelor of Computing (Honours, Co-op)'],
+  ['Next match', 'Ontario Public Service', 'Technical analyst co-op, starting January 2027'],
+  ['Also plays for', 'Guelph Cricket Team'],
+  ['Off the pitch', 'Punjabi Sikh Association and Guelph Punjabi Association'],
+]
+
 export type Skill = { name: string; used: string[]; note?: string }
 
 /** `used` holds project slugs. Every skill names a project or a credential. */
-export const skills: { group: string; items: Skill[] }[] = [
+export const skills: { id: string; group: string; items: Skill[] }[] = [
   {
+    id: 'languages',
     group: 'Languages',
     items: [
       { name: 'TypeScript', used: ['vela', 'mediq', 'holohand', 'jarvis', 'vital'] },
       { name: 'JavaScript', used: ['mediq', 'jarvis'] },
-      { name: 'Python', used: [], note: 'Pong and Snake games, and Harvard’s CS50 AI course' },
+      { name: 'Python', used: [], note: 'Harvard’s CS50 AI course' },
       { name: 'C', used: ['genomic-parser'] },
       { name: 'Java', used: ['checkers'] },
       { name: 'HTML and CSS', used: ['vela', 'mediq', 'holohand', 'jarvis', 'vital'] },
@@ -127,6 +137,7 @@ export const skills: { group: string; items: Skill[] }[] = [
     ],
   },
   {
+    id: 'ai',
     group: 'AI and computer vision',
     items: [
       { name: 'Claude Agent SDK', used: ['mediq', 'jarvis'] },
@@ -138,18 +149,20 @@ export const skills: { group: string; items: Skill[] }[] = [
     ],
   },
   {
+    id: 'web',
     group: 'Web and 3D',
     items: [
       { name: 'React', used: ['vela', 'mediq', 'holohand', 'jarvis', 'vital'] },
-      { name: 'Next.js', used: ['vital'], note: 'This site' },
-      { name: 'Three.js', used: ['holohand', 'mediq', 'jarvis'], note: 'This site' },
-      { name: 'React Three Fiber', used: ['holohand'], note: 'This site' },
-      { name: 'Tailwind CSS', used: ['vela', 'vital'], note: 'This site' },
+      { name: 'Next.js', used: ['vital'], note: 'And this site' },
+      { name: 'Three.js', used: ['holohand', 'mediq', 'jarvis'], note: 'And this site' },
+      { name: 'React Three Fiber', used: ['holohand'], note: 'And this site' },
+      { name: 'Tailwind CSS', used: ['vela', 'vital'], note: 'And this site' },
       { name: 'Node.js', used: ['mediq', 'jarvis', 'holohand'] },
       { name: 'Express', used: ['holohand'] },
     ],
   },
   {
+    id: 'tools',
     group: 'Tools and practice',
     items: [
       { name: 'Git and GitHub', used: ['vela', 'mediq', 'holohand', 'jarvis', 'genomic-parser', 'checkers'] },

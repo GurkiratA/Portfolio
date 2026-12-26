@@ -42,6 +42,8 @@ npm run dev
 
 - `components/home/Work.tsx` is the lockers, and `behind` in `lib/projects.ts` the picture in each. `lib/enter.ts` zooms into one with a view transition while the next page loads. Where a browser has none, or with reduced motion, the page just changes.
 - The colours are at the top of `app/globals.css`, night first and then day. `.paper` is a white sheet for longer reading, and `.dusk` is the dark end of the page. `lib/match.ts` remembers which match a visitor chose.
+- `components/ui/UpButton.tsx` is the round button in the corner. Its ring is how far down the page you are.
+- The shirts under Skills come from `used` in `lib/profile.ts`, and About me from `profile` in the same file.
 - The number beside the name in the header is how far down the page you are, as a match clock from 0 to 90.
 - `components/home/Boards.tsx` stacks the pages under Experience and the tactics boards under Awards. Each stops under the header while the next slides over it.
 - An intro (`components/ui/Intro.tsx`) marks out the pitch on the home page, once a visit, for about two seconds. Any key, click or scroll skips it, and it is left out with reduced motion.
